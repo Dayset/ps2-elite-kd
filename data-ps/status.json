@@ -2,29 +2,32 @@
   "room": "ps",
   "running": false,
   "lastRun": {
-    "runId": "46218376699",
+    "runId": "46221067979",
     "kind": "discovery",
-    "startedAt": "2026-11-29T03:01:34.920Z",
-    "endedAt": "2026-11-29T03:03:49.308Z",
-    "seconds": 134,
+    "startedAt": "2026-11-29T03:36:24.844Z",
+    "endedAt": "2026-11-29T03:39:40.271Z",
+    "seconds": 195,
     "added": [],
     "updated": [
-      "[B2W] Bloodii",
-      "[WKRD] RecklessRhys",
-      "[Segs] Shadowlicker",
-      "[iCOM] Kobzar",
-      "[MIVU] VaNNuLoVe",
-      "[UNP] Pervez",
-      "[3X3] JustCarlo"
+      "No2waker",
+      "[BCBG] GamerBoy80",
+      "[Atnt] GrilledXheese",
+      "[VLD] SebastianJB",
+      "DROIDxMICHAELZ",
+      "[XxFx] Tryagainboi",
+      "[Ey3] TRbag",
+      "[SURA] ChandlerLeader",
+      "[DGTF] Destructus",
+      "[USAC] G1326"
     ],
     "failed": [],
     "stoppedEarly": null,
     "indexSize": 2660,
     "assists": {
       "calls": 1,
-      "rows": 304,
-      "players": 157,
-      "skipped": 117,
+      "rows": 45,
+      "players": 29,
+      "skipped": 16,
       "error": null
     },
     "servers": {
@@ -41,7 +44,7 @@
     }
   },
   "outlierGuard": {
-    "checkedAt": "2026-11-29T03:03:52.524Z",
+    "checkedAt": "2026-11-29T03:39:44.435Z",
     "rule": "robust z beyond ±6 AND past p99 + 3×(p99 − median) (or the mirror below p01)",
     "unexplained": 3,
     "explained": 15,
@@ -168,7 +171,7 @@
         "id": "inflation",
         "value": 55.488,
         "bound": 22.84,
-        "z": 137.637,
+        "z": 137.679,
         "side": "high",
         "explained": true,
         "reason": "Also in 🚩 red flags (rampage), listed there",
@@ -221,6 +224,20 @@
       {
         "slug": "silentvidx",
         "name": "SiLenTViDx",
+        "id": "s_kpm",
+        "value": 12.212,
+        "bound": 5.09,
+        "z": 57.261,
+        "side": "high",
+        "explained": true,
+        "reason": "Also in 🚩 red flags (rampage), listed there",
+        "red": [
+          "rampage"
+        ]
+      },
+      {
+        "slug": "silentvidx",
+        "name": "SiLenTViDx",
         "id": "own",
         "value": 13.537,
         "bound": 5.137,
@@ -247,26 +264,12 @@
         ]
       },
       {
-        "slug": "silentvidx",
-        "name": "SiLenTViDx",
-        "id": "s_kpm",
-        "value": 12.212,
-        "bound": 5.09,
-        "z": 57.02,
-        "side": "high",
-        "explained": true,
-        "reason": "Also in 🚩 red flags (rampage), listed there",
-        "red": [
-          "rampage"
-        ]
-      },
-      {
         "slug": "jeremygc2",
         "name": "JeremyGC2",
         "id": "inflation",
         "value": 23.299,
         "bound": 22.84,
-        "z": 54.53,
+        "z": 54.547,
         "side": "high",
         "explained": true,
         "reason": "In 📉 chart anomalies only († adjusted — needs review)",
@@ -375,6 +378,14 @@
             "side": "high"
           },
           {
+            "id": "s_kpm",
+            "label": "🧪 Session KPM",
+            "value": 12.212,
+            "bound": 5.09,
+            "z": 57.261,
+            "side": "high"
+          },
+          {
             "id": "own",
             "label": "own KPM",
             "value": 13.537,
@@ -389,14 +400,6 @@
             "bound": 5.137,
             "z": 57.257,
             "side": "high"
-          },
-          {
-            "id": "s_kpm",
-            "label": "🧪 Session KPM",
-            "value": 12.212,
-            "bound": 5.09,
-            "z": 57.02,
-            "side": "high"
           }
         ]
       },
@@ -408,14 +411,14 @@
         "red": [
           "rampage"
         ],
-        "maxZ": 137.637,
+        "maxZ": 137.679,
         "metrics": [
           {
             "id": "inflation",
             "label": "🎈 Inflation",
             "value": 55.488,
             "bound": 22.84,
-            "z": 137.637,
+            "z": 137.679,
             "side": "high"
           },
           {
@@ -506,14 +509,14 @@
         "explained": true,
         "reason": "In 📉 chart anomalies only († adjusted — needs review)",
         "red": [],
-        "maxZ": 54.53,
+        "maxZ": 54.547,
         "metrics": [
           {
             "id": "inflation",
             "label": "🎈 Inflation",
             "value": 23.299,
             "bound": 22.84,
-            "z": 54.53,
+            "z": 54.547,
             "side": "high"
           }
         ]
@@ -586,7 +589,7 @@
     ]
   },
   "bins": {
-    "checkedAt": "2026-11-29T03:03:53.056Z",
+    "checkedAt": "2026-11-29T03:39:45.222Z",
     "red": 18,
     "padding": 0,
     "adjusted": 291,
@@ -597,7 +600,7 @@
     "forensics": 0
   },
   "sessionStats": {
-    "checkedAt": "2026-11-29T03:03:52.531Z",
+    "checkedAt": "2026-11-29T03:39:44.446Z",
     "min": {
       "MIN_KILLS": 100,
       "SESSION_SEC": 600,
@@ -613,8 +616,8 @@
       "players": 2660,
       "withSessions": 2202,
       "measured": 1335,
-      "sessions": 37685,
-      "kills": 788552,
+      "sessions": 37714,
+      "kills": 789117,
       "xpPlayers": 0,
       "xpMeasured": 0,
       "xpSessions": 0
@@ -759,11 +762,11 @@
         "max": 15.266
       },
       "s_kpmCv": {
-        "n": 1173,
+        "n": 1174,
         "min": 0,
         "p01": 0.027,
         "p05": 0.092,
-        "median": 0.285,
+        "median": 0.286,
         "p95": 0.561,
         "p99": 0.786,
         "max": 1.739
@@ -1118,7 +1121,7 @@
             "label": "🧪 Session KPM",
             "value": 12.212,
             "bound": 5.09,
-            "z": 57.02,
+            "z": 57.261,
             "side": "high"
           }
         ]
@@ -1191,7 +1194,7 @@
     "outliersUnexplained": 0
   },
   "forensics": {
-    "checkedAt": "2026-11-29T03:03:52.537Z",
+    "checkedAt": "2026-11-29T03:39:44.455Z",
     "candidates": [
       "thingzzvs",
       "wertytr",
@@ -1286,7 +1289,7 @@
     "players": []
   },
   "review": {
-    "checkedAt": "2026-11-29T03:03:52.545Z",
+    "checkedAt": "2026-11-29T03:39:44.466Z",
     "count": 301,
     "players": [
       {
@@ -3760,15 +3763,15 @@
         "balanced": 0.715
       },
       "share": {
-        "threshold": 0.554,
+        "threshold": 0.555,
         "dir": "<=",
-        "vehicleCaught": 0.562,
-        "infantryCleared": 0.804,
-        "balanced": 0.683
+        "vehicleCaught": 0.575,
+        "infantryCleared": 0.792,
+        "balanced": 0.684
       }
     },
     "tagMin": 20,
-    "checkedAt": "2026-11-29T03:03:52.658Z",
+    "checkedAt": "2026-11-29T03:39:44.633Z",
     "coverage": {
       "players": 2653,
       "withSessions": 2199,
@@ -4078,7 +4081,7 @@
     }
   },
   "padderPenalty": {
-    "checkedAt": "2026-11-29T03:03:52.549Z",
+    "checkedAt": "2026-11-29T03:39:44.472Z",
     "ranked": 2640,
     "penalty": 0.1,
     "ref": 610.6,
@@ -4088,18 +4091,18 @@
     "players": []
   },
   "vehicleCut": {
-    "checkedAt": "2026-11-29T03:03:52.558Z",
+    "checkedAt": "2026-11-29T03:39:44.483Z",
     "ranked": 2640,
-    "cut": 1505,
+    "cut": 1504,
     "buckets": {
-      "≤5%": 353,
+      "≤5%": 352,
       "5–10%": 264,
       "10–25%": 502,
       "25–50%": 278,
       ">50%": 108
     },
     "parts": {
-      "vehicle": 1483,
+      "vehicle": 1482,
       "max": 116,
       "both": 94
     },
@@ -6364,7 +6367,7 @@
     "watch": []
   },
   "infantry": {
-    "checkedAt": "2026-11-29T03:03:53.274Z",
+    "checkedAt": "2026-11-29T03:39:45.578Z",
     "players": 2660,
     "counts": {
       "infantry": 1693,
@@ -6383,7 +6386,7 @@
   },
   "burst": {
     "rule": "KPM ≥ 5 and ≥ 15 kills in ≥ 2 min (one stored session, no 10-minute floor); skipped when within the player's own normal (≥ 5 other sessions of ≥ 10 min, ≤ 2× their median KPM, career K/D < 10); 🛡️ established players (account ≥ 1 year, eKPM ≥ 0.75, ≥ 3 stored sessions) show as cleared automatically",
-    "checkedAt": "2026-11-29T03:03:53.620Z",
+    "checkedAt": "2026-11-29T03:39:46.086Z",
     "sessions": 33,
     "ownNormalSkipped": 0,
     "flaggedPlayers": 10,
@@ -6869,7 +6872,7 @@
     "caught": []
   },
   "hut": {
-    "builtAt": "2026-11-29T03:03:52.449Z",
+    "builtAt": "2026-11-29T03:39:44.334Z",
     "cuts": {
       "actMedian": 0.2204,
       "actMult": 1.333,
@@ -7073,21 +7076,21 @@
       {
         "name": "Tryagainboi",
         "slug": "tryagainboi",
-        "act": 0.226835,
+        "act": 0.226079,
         "dpm": 0.163,
-        "acc": 17.117548,
-        "inf": 90.9,
+        "acc": 17.123704,
+        "inf": 90.8,
         "diffRaw": 38,
         "iviPct": 66,
-        "playH": 711,
+        "playH": 713,
         "exp": 1,
         "cut": 1.263,
-        "factor": 0.144,
-        "w": 0.884,
-        "wDpm": 0.884,
+        "factor": 0.148,
+        "w": 0.88,
+        "wDpm": 0.88,
         "wInf": 1,
         "wAcc": 1,
-        "diff": 5,
+        "diff": 6,
         "marked": true
       },
       {
@@ -7594,7 +7597,7 @@
     "cleared": []
   },
   "newbieDiff": {
-    "builtAt": "2026-11-29T03:03:52.472Z",
+    "builtAt": "2026-11-29T03:39:44.374Z",
     "loH": 6.2,
     "hiH": 245.4,
     "n": 2646,
@@ -9267,10 +9270,10 @@
       {
         "name": "No2waker",
         "slug": "no2waker",
-        "h": 78.9,
-        "factor": 0.692,
+        "h": 93.6,
+        "factor": 0.738,
         "diffRaw": -39,
-        "diff": -27
+        "diff": -29
       },
       {
         "name": "Saffron0001",
@@ -16309,7 +16312,7 @@
     "cleared": []
   },
   "vehDiff": {
-    "builtAt": "2026-11-29T03:03:52.459Z",
+    "builtAt": "2026-11-29T03:39:44.353Z",
     "start": 14.2,
     "damped": 628,
     "dieHardHut": 266,
@@ -16515,17 +16518,6 @@
         "diff": 19
       },
       {
-        "name": "NessoChan",
-        "slug": "nessochan",
-        "veh": 47.5,
-        "factor": 0.612,
-        "hut": null,
-        "by": "veh",
-        "diffRaw": 57,
-        "diffHut": 57,
-        "diff": 35
-      },
-      {
         "name": "XxzanoxX",
         "slug": "xxzanoxx",
         "veh": 59.7,
@@ -16568,6 +16560,17 @@
         "diffRaw": 56,
         "diffHut": 56,
         "diff": 18
+      },
+      {
+        "name": "NessoChan",
+        "slug": "nessochan",
+        "veh": 47.5,
+        "factor": 0.612,
+        "hut": null,
+        "by": "veh",
+        "diffRaw": 56,
+        "diffHut": 56,
+        "diff": 34
       },
       {
         "name": "PegaDister",
@@ -23228,7 +23231,7 @@
     "cleared": []
   },
   "zergRevive": {
-    "builtAt": "2026-11-29T03:03:52.478Z",
+    "builtAt": "2026-11-29T03:39:44.382Z",
     "zergScored": 1330,
     "measured": 0,
     "measuredZerg": 0,
@@ -23252,7 +23255,7 @@
     "cleared": []
   },
   "assistGap": {
-    "checkedAt": "2026-11-29T03:03:52.659Z",
+    "checkedAt": "2026-11-29T03:39:44.634Z",
     "start": "2026-04-01T13:00:00.000Z",
     "end": "2026-05-07T05:00:00.000Z",
     "url": "https://www.planetside2.com/patch-notes/may-6-hotfix-2026",
@@ -23262,7 +23265,7 @@
     "players": []
   },
   "tractorMark": {
-    "checkedAt": "2026-11-29T03:03:52.482Z",
+    "checkedAt": "2026-11-29T03:39:44.386Z",
     "rule": "🚜 = infantry % < p25 (72.9%) and (vehicle repair/min ≥ p75 (null) or vehicle kills/min ≥ p75 (null) of the 0 players with 2+ h of XP detail), or infantry % < p2 (22.4%)",
     "cuts": {
       "cut": 72.9,
