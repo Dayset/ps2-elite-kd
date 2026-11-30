@@ -2,23 +2,27 @@
   "room": "ps",
   "running": false,
   "lastRun": {
-    "runId": "46427435439",
+    "runId": "46433388241",
     "kind": "discovery",
-    "startedAt": "2026-11-30T13:21:18.209Z",
-    "endedAt": "2026-11-30T13:21:29.033Z",
-    "seconds": 11,
+    "startedAt": "2026-11-30T13:56:20.223Z",
+    "endedAt": "2026-11-30T13:57:34.197Z",
+    "seconds": 74,
     "added": [],
     "updated": [
-      "Lizzardx"
+      "Poeticplayz",
+      "BigBossCruzz",
+      "[lNI] Stinkpot",
+      "BigBossCruzVs",
+      "[WPGZ] WesleyR1"
     ],
     "failed": [],
     "stoppedEarly": null,
     "indexSize": 2707,
     "assists": {
       "calls": 1,
-      "rows": 15,
-      "players": 9,
-      "skipped": 5,
+      "rows": 10,
+      "players": 8,
+      "skipped": 2,
       "error": null
     },
     "servers": {
@@ -35,7 +39,7 @@
     }
   },
   "outlierGuard": {
-    "checkedAt": "2026-11-30T13:21:33.357Z",
+    "checkedAt": "2026-11-30T13:57:38.425Z",
     "rule": "robust z beyond ±6 AND past p99 + 3×(p99 − median) (or the mirror below p01)",
     "unexplained": 3,
     "explained": 20,
@@ -708,7 +712,7 @@
     ]
   },
   "bins": {
-    "checkedAt": "2026-11-30T13:21:34.259Z",
+    "checkedAt": "2026-11-30T13:57:39.210Z",
     "red": 19,
     "padding": 0,
     "adjusted": 294,
@@ -719,7 +723,7 @@
     "forensics": 0
   },
   "sessionStats": {
-    "checkedAt": "2026-11-30T13:21:33.366Z",
+    "checkedAt": "2026-11-30T13:57:38.436Z",
     "min": {
       "MIN_KILLS": 100,
       "SESSION_SEC": 600,
@@ -733,10 +737,10 @@
     "ruleText": "[session pattern] in recent Honu sessions (≥ 100 kills counted): assists per kill ≤ 0.1, headshot share ≥ 50% (headshot XP per kill; Census lifetime HSR when no XP detail) and K/D ≥ 7 (session deaths; Census lifetime KD when none). A very one-sided record; a lead for manual review, not proof.",
     "coverage": {
       "players": 2707,
-      "withSessions": 2251,
+      "withSessions": 2252,
       "measured": 1376,
-      "sessions": 39109,
-      "kills": 818737,
+      "sessions": 39117,
+      "kills": 818852,
       "xpPlayers": 0,
       "xpMeasured": 0,
       "xpSessions": 0
@@ -1350,7 +1354,7 @@
     "outliersUnexplained": 0
   },
   "forensics": {
-    "checkedAt": "2026-11-30T13:21:33.375Z",
+    "checkedAt": "2026-11-30T13:57:38.445Z",
     "candidates": [
       "thingzzvs",
       "wertytr",
@@ -1446,7 +1450,7 @@
     "players": []
   },
   "review": {
-    "checkedAt": "2026-11-30T13:21:33.387Z",
+    "checkedAt": "2026-11-30T13:57:38.457Z",
     "count": 304,
     "players": [
       {
@@ -3954,10 +3958,10 @@
       }
     },
     "tagMin": 20,
-    "checkedAt": "2026-11-30T13:21:33.656Z",
+    "checkedAt": "2026-11-30T13:57:38.623Z",
     "coverage": {
       "players": 2700,
-      "withSessions": 2248,
+      "withSessions": 2249,
       "measured": 1370,
       "measuredPct": 50.7
     },
@@ -4264,7 +4268,7 @@
     }
   },
   "padderPenalty": {
-    "checkedAt": "2026-11-30T13:21:33.393Z",
+    "checkedAt": "2026-11-30T13:57:38.463Z",
     "ranked": 2686,
     "penalty": 0.1,
     "ref": 610.6,
@@ -4274,7 +4278,7 @@
     "players": []
   },
   "vehicleCut": {
-    "checkedAt": "2026-11-30T13:21:33.403Z",
+    "checkedAt": "2026-11-30T13:57:38.473Z",
     "ranked": 2686,
     "cut": 1526,
     "buckets": {
@@ -4698,7 +4702,7 @@
         "before": 1744.2,
         "after": 973.2,
         "rankBefore": 77,
-        "rankAfter": 446
+        "rankAfter": 447
       },
       {
         "slug": "goodbutbot",
@@ -6126,6 +6130,21 @@
         "rankAfter": 299
       },
       {
+        "slug": "stinkpot",
+        "name": "Stinkpot",
+        "cid": "5428703494380112081",
+        "share": 33.3,
+        "veh": 33.2,
+        "max": 0.1,
+        "cutVeh": 23.2,
+        "cutMax": 0,
+        "cut": 23.2,
+        "before": 1270.6,
+        "after": 975.8,
+        "rankBefore": 312,
+        "rankAfter": 445
+      },
+      {
         "slug": "valkyriearx",
         "name": "ValkyrieARX",
         "cid": "5429757021202367617",
@@ -6137,7 +6156,7 @@
         "cut": 38.8,
         "before": 1268.7,
         "after": 776.5,
-        "rankBefore": 312,
+        "rankBefore": 313,
         "rankAfter": 619
       },
       {
@@ -6152,7 +6171,7 @@
         "cut": 2.8,
         "before": 1266.1,
         "after": 1230.7,
-        "rankBefore": 313,
+        "rankBefore": 314,
         "rankAfter": 270
       },
       {
@@ -6167,23 +6186,8 @@
         "cut": 0.1,
         "before": 1263,
         "after": 1261.8,
-        "rankBefore": 315,
+        "rankBefore": 316,
         "rankAfter": 250
-      },
-      {
-        "slug": "stinkpot",
-        "name": "Stinkpot",
-        "cid": "5428703494380112081",
-        "share": 33.6,
-        "veh": 33.5,
-        "max": 0.1,
-        "cutVeh": 23.5,
-        "cutMax": 0,
-        "cut": 23.5,
-        "before": 1260.3,
-        "after": 964.1,
-        "rankBefore": 317,
-        "rankAfter": 452
       },
       {
         "slug": "preamycussy",
@@ -6318,7 +6322,7 @@
         "before": 1226.4,
         "after": 769,
         "rankBefore": 338,
-        "rankAfter": 628
+        "rankAfter": 627
       },
       {
         "slug": "trfabiancoc",
@@ -6333,7 +6337,7 @@
         "before": 1226,
         "after": 971,
         "rankBefore": 340,
-        "rankAfter": 449
+        "rankAfter": 450
       },
       {
         "slug": "joshua216",
@@ -6550,7 +6554,7 @@
     "watch": []
   },
   "infantry": {
-    "checkedAt": "2026-11-30T13:21:34.620Z",
+    "checkedAt": "2026-11-30T13:57:39.550Z",
     "players": 2707,
     "counts": {
       "infantry": 1721,
@@ -6569,7 +6573,7 @@
   },
   "burst": {
     "rule": "KPM ≥ 5 and ≥ 15 kills in ≥ 2 min (one stored session, no 10-minute floor); skipped when within the player's own normal (≥ 5 other sessions of ≥ 10 min, ≤ 2× their median KPM, career K/D < 10); 🛡️ established players (account ≥ 1 year, eKPM ≥ 0.75, ≥ 3 stored sessions) show as cleared automatically",
-    "checkedAt": "2026-11-30T13:21:35.188Z",
+    "checkedAt": "2026-11-30T13:57:40.067Z",
     "sessions": 36,
     "ownNormalSkipped": 0,
     "flaggedPlayers": 11,
@@ -7097,7 +7101,7 @@
     "caught": []
   },
   "hut": {
-    "builtAt": "2026-11-30T13:21:33.250Z",
+    "builtAt": "2026-11-30T13:57:38.325Z",
     "cuts": {
       "actMedian": 0.2204,
       "actMult": 1.333,
@@ -7822,7 +7826,7 @@
     "cleared": []
   },
   "newbieDiff": {
-    "builtAt": "2026-11-30T13:21:33.292Z",
+    "builtAt": "2026-11-30T13:57:38.364Z",
     "loH": 6.2,
     "hiH": 240.8,
     "n": 2691,
@@ -16691,7 +16695,7 @@
     "cleared": []
   },
   "vehDiff": {
-    "builtAt": "2026-11-30T13:21:33.269Z",
+    "builtAt": "2026-11-30T13:57:38.344Z",
     "start": 14.2,
     "damped": 635,
     "dieHardHut": 271,
@@ -19858,8 +19862,8 @@
       {
         "name": "Stinkpot",
         "slug": "stinkpot",
-        "veh": 33.5,
-        "factor": 0.775,
+        "veh": 33.2,
+        "factor": 0.779,
         "hut": null,
         "by": "veh",
         "diffRaw": 27,
@@ -21319,6 +21323,17 @@
         "diff": 15
       },
       {
+        "name": "VulgenNSO",
+        "slug": "vulgennso",
+        "veh": 16.7,
+        "factor": 0.971,
+        "hut": null,
+        "by": "veh",
+        "diffRaw": 20,
+        "diffHut": 20,
+        "diff": 19
+      },
+      {
         "name": "Poiijhgji",
         "slug": "poiijhgji",
         "veh": 21.8,
@@ -21466,17 +21481,6 @@
         "slug": "naz9365",
         "veh": 18.3,
         "factor": 0.952,
-        "hut": null,
-        "by": "veh",
-        "diffRaw": 19,
-        "diffHut": 19,
-        "diff": 18
-      },
-      {
-        "name": "VulgenNSO",
-        "slug": "vulgennso",
-        "veh": 16.7,
-        "factor": 0.971,
         "hut": null,
         "by": "veh",
         "diffRaw": 19,
@@ -23002,6 +23006,17 @@
         "diff": 8
       },
       {
+        "name": "ODSDsupport",
+        "slug": "odsdsupport",
+        "veh": 36,
+        "factor": 0.746,
+        "hut": null,
+        "by": "veh",
+        "diffRaw": 9,
+        "diffHut": 9,
+        "diff": 7
+      },
+      {
         "name": "Scytheop",
         "slug": "scytheop",
         "veh": 38.2,
@@ -23077,17 +23092,6 @@
         "diffRaw": 8,
         "diffHut": 8,
         "diff": 7
-      },
-      {
-        "name": "ODSDsupport",
-        "slug": "odsdsupport",
-        "veh": 36,
-        "factor": 0.746,
-        "hut": null,
-        "by": "veh",
-        "diffRaw": 8,
-        "diffHut": 8,
-        "diff": 6
       },
       {
         "name": "RUMrum",
@@ -23687,7 +23691,7 @@
     "cleared": []
   },
   "zergRevive": {
-    "builtAt": "2026-11-30T13:21:33.301Z",
+    "builtAt": "2026-11-30T13:57:38.373Z",
     "zergScored": 1369,
     "measured": 0,
     "measuredZerg": 0,
@@ -23711,7 +23715,7 @@
     "cleared": []
   },
   "assistGap": {
-    "checkedAt": "2026-11-30T13:21:33.657Z",
+    "checkedAt": "2026-11-30T13:57:38.624Z",
     "start": "2026-04-01T13:00:00.000Z",
     "end": "2026-05-07T05:00:00.000Z",
     "url": "https://www.planetside2.com/patch-notes/may-6-hotfix-2026",
@@ -23721,7 +23725,7 @@
     "players": []
   },
   "tractorMark": {
-    "checkedAt": "2026-11-30T13:21:33.307Z",
+    "checkedAt": "2026-11-30T13:57:38.378Z",
     "rule": "🚜 = infantry % < p25 (72.8%) and (vehicle repair/min ≥ p75 (null) or vehicle kills/min ≥ p75 (null) of the 0 players with 2+ h of XP detail), or infantry % < p2 (22.8%)",
     "cuts": {
       "cut": 72.8,
