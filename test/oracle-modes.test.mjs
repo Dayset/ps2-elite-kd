@@ -104,8 +104,8 @@ test("page wiring: no blind 30-s poll, /health only without a hint, modes in the
 
 test("Worker: shorter Census limits per call, ahead plan in the same commander row", () => {
   const w = read("../oracle-worker/src/index.js");
-  assert.match(w, /CENSUS_MAP_MS = 8000, CENSUS_EVENT_MS = 12000/);
-  assert.match(w, /map\/\?world_id=\$\{w\}&zone_ids=\$\{ZONES\.join\(","\)\}`, CENSUS_MAP_MS\)/);
+  assert.match(w, /CENSUS_MAP_MS = 11000, CENSUS_EVENT_MS = 12000, CENSUS_HEDGE_MS = 3000/);
+  assert.match(w, /censusHedged\(sid, `map\/\?world_id=\$\{w\}&zone_ids=\$\{ZONES\.join\(","\)\}`, CENSUS_MAP_MS\)/);
   assert.equal((w.match(/, CENSUS_EVENT_MS\)/g) || []).length, 2);
   assert.match(w, /cmd\.focus_ahead = focusPlan\(\{ \.\.\.focusArgs, t: focusArgs\.t \+ AHEAD_CLOCK_MIN/);
 });
