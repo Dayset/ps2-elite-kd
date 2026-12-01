@@ -71,7 +71,7 @@ export class KillMonitor {
     this.planSw = new PlanSwitch({ initial: this.meta("plan") });
   }
   streamOn(ns) {
-    if (ns === "ps2") return !!this.pc.ws;
+    if (ns === "ps2") return this.pc.on();
     return !!(this.ps.ws && this.ps.ws[ns]);
   }
   meta(k, v) {
@@ -152,6 +152,18 @@ export class KillMonitor {
   async fetch(request) {
     const url = new URL(request.url);
     this.meter.op("fetch");
+    // 📡 Batches from the relay cron (pc-relay.js). POST only: monitorRoute forwards public requests as GET.
+    if (url.pathname === "/monitor/ingest") {
+      if (request.method !== "POST") return new Response(null, { status: 405 });
+      let b = {};
+      try { b = await request.json(); } catch {}
+      const plan = await this.planSw.get(this.env);
+      this.pc.plan = plan;
+      const msgs = Array.isArray(b.msgs) ? b.msgs.filter((m) => typeof m === "string") : [];
+      this.pc.ingest(msgs, b.level, Date.now());
+      this.saveMeter();
+      return Response.json({ want: this.pc.wanted(Date.now(), plan) });
+    }
     // Live map reads answer from memory: no reconnect work on the hot path (the alarm does that).
     if (url.pathname === "/live/locate") {
       const ns = url.searchParams.get("ns");
@@ -214,7 +226,7 @@ export class KillMonitor {
     const sql = this.ctx.storage.sql;
     if (url.pathname === "/monitor/usage") {
       const now = Date.now();
-      const u = this.meter.usage(now);
+      const u = this.meter.usage(now, { relay: this.pc.relay() });
       return Response.json({ v: 1, at: Math.floor(now / 1000), plan: this.planSw.state(now), ...u, today: { ps2: this.meter.today("ps2", now), ps2ps4us: this.meter.today("ps2ps4us", now), ps2ps4eu: this.meter.today("ps2ps4eu", now) },
         pc: this.pc.status(now), ps: Object.fromEntries(Object.entries(this.ps.status().envs).map(([k, v]) => [k, { connected: v.connected, lastMsgAgoS: v.lastMsgAgoS }])), live: this.live.stats(), rosters: this.rost.info(), caps: this.caps.info(), killClasses: this.kc.info(now), collect: this.col.info(now) });
     }
