@@ -790,3 +790,32 @@ test("#114: an Aerial Anomalies that ends early at 10,000 points settles (not a 
   await runCycle(env, (T0 + 2000) * 1000);
   assert.equal(DB.raw.prepare("SELECT status FROM alert WHERE key='1-8-900'").get().status, "settled");
 });
+
+test("2026-12-01 audit: hedged Census calls, unchanged maps and metagame rows are not rewritten", { skip }, async () => {
+  const { runCycle, censusHedged } = await import("../oracle-worker/src/index.js");
+  // Hedge: a slow first call gets one backup, the first answer wins; a fast failure retries once.
+  let n = 0;
+  const slow = (sid, path, ms) => (++n === 1 ? new Promise((r) => setTimeout(() => r("first"), 300)) : Promise.resolve("backup"));
+  assert.equal(await censusHedged("s", "p", 2000, 50, slow), "backup");
+  n = 0;
+  const flaky = () => (++n === 1 ? Promise.reject(new Error("502")) : Promise.resolve("ok"));
+  assert.equal(await censusHedged("s", "p", 2000, 1000, flaky), "ok");
+  await assert.rejects(censusHedged("s", "p", 2000, 10, () => Promise.reject(new Error("down"))), /down/);
+  // Dedupe: same map for 3 minutes = 1 row; changed map or SNAP_KEEP_S later = new row; metagame rows written once.
+  const DB = fakeD1();
+  const T0 = 1_792_560_000;
+  const census = { map: { 1: 30, 2: 30, 3: 28 }, metagame: [mg(951, 153, "started", T0)], flips: [] };
+  installCensus(census);
+  let writes = 0;
+  const batch = DB.batch;
+  DB.batch = async (list) => { const r = await batch(list); writes += r.reduce((s, x) => s + ((x && x.meta && x.meta.changes) || 0), 0); return r; };
+  for (const m of [1, 2, 3]) await runCycle({ DB }, (T0 + m * 60) * 1000);
+  assert.equal(DB.raw.prepare("SELECT COUNT(*) n FROM snap").get().n, 1);
+  assert.equal(DB.raw.prepare("SELECT COUNT(*) n FROM metagame").get().n, 1);
+  await runCycle({ DB }, (T0 + 5 * 60) * 1000);
+  assert.equal(DB.raw.prepare("SELECT COUNT(*) n FROM snap").get().n, 2, "kept again after SNAP_KEEP_S");
+  census.map = { 1: 32, 2: 28, 3: 28 };
+  await runCycle({ DB }, (T0 + 6 * 60) * 1000);
+  assert.equal(DB.raw.prepare("SELECT COUNT(*) n FROM snap").get().n, 3, "a change is stored at once");
+  assert.ok(writes > 0);
+});

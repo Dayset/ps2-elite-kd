@@ -75,7 +75,36 @@ const json = (data, status = 200, extra = {}) =>
 // whole cycle (and every alert's commander) for up to 20 s. A map call cut at 8 s (~3% of calls)
 // falls back to that world's last stored snapshot; a cut event call (~3%) is picked up next minute
 // (the event query reaches back far enough). Worst case wait drops from 20 s to 12 s.
-export const CENSUS_MAP_MS = 8000, CENSUS_EVENT_MS = 12000;
+// 2026-12-01 audit: 10-25 % of live-alert minutes still ran on an older map (Nov 27-30: snapshot rows
+// vs ticks, spread over every hour, not outages). Every cycle call is now hedged (censusHedged): a
+// call with no answer after CENSUS_HEDGE_MS, or one that failed sooner, gets one identical backup and
+// the first answer wins. The map limit is 11 s so the backup has time; the cycle still waits at most
+// CENSUS_EVENT_MS. Subrequests are free on Workers.
+export const CENSUS_MAP_MS = 11000, CENSUS_EVENT_MS = 12000, CENSUS_HEDGE_MS = 3000;
+/** A world map equal to its latest stored row is stored again only after this many seconds (snapshot dedupe). */
+export const SNAP_KEEP_S = 240;
+
+/** census() with one backup request; the first good answer wins, both stop `ms` after the start. */
+export function censusHedged(sid, path, ms, hedgeMs = CENSUS_HEDGE_MS, call = census) {
+  const t0 = Date.now();
+  return new Promise((resolve, reject) => {
+    let started = 0, open = 0, done = false, timer = null;
+    const start = () => {
+      clearTimeout(timer);
+      started++; open++;
+      call(sid, path, Math.max(1000, ms - (Date.now() - t0))).then(
+        (v) => { if (!done) { done = true; clearTimeout(timer); resolve(v); } },
+        (e) => {
+          open--;
+          if (done) return;
+          if (started < 2 && ms - (Date.now() - t0) > 1000) start();
+          else if (!open) { done = true; reject(e); }
+        });
+    };
+    start();
+    timer = setTimeout(() => { if (!done && started < 2) start(); }, hedgeMs);
+  });
+}
 
 async function census(sid, path, ms = 20000) {
   const res = await fetch(`${CENSUS}/s:${sid}/get/ps2:v2/${path}`, {
@@ -254,11 +283,11 @@ export async function runCycle(env, nowMs = Date.now()) {
   // 1) Census, all in parallel.
   const worldIds = WORLDS.join(",");
   const [maps, mg, fac, ws, prevCycle, schedMeta] = await Promise.all([
-    Promise.allSettled(WORLDS.map((w) => census(sid, `map/?world_id=${w}&zone_ids=${ZONES.join(",")}`, CENSUS_MAP_MS))),
-    census(sid, `world_event/?world_id=${worldIds}&type=METAGAME&c:limit=60`, CENSUS_EVENT_MS).catch((e) => e),
-    census(sid, `world_event/?world_id=${worldIds}&type=FACILITY&c:limit=250`, CENSUS_EVENT_MS).catch((e) => e),
+    Promise.allSettled(WORLDS.map((w) => censusHedged(sid, `map/?world_id=${w}&zone_ids=${ZONES.join(",")}`, CENSUS_MAP_MS))),
+    censusHedged(sid, `world_event/?world_id=${worldIds}&type=METAGAME&c:limit=60`, CENSUS_EVENT_MS).catch((e) => e),
+    censusHedged(sid, `world_event/?world_id=${worldIds}&type=FACILITY&c:limit=250`, CENSUS_EVENT_MS).catch((e) => e),
     // Maintenance check (t721u): world up/locked, one small call.
-    census(sid, `world/?world_id=${worldIds}&c:show=world_id,state`, CENSUS_MAP_MS).catch((e) => e),
+    censusHedged(sid, `world/?world_id=${worldIds}&c:show=world_id,state`, CENSUS_MAP_MS).catch((e) => e),
     getMeta(db, "last_cycle").catch(() => null),
     getMeta(db, "maint_sched").catch(() => null),
   ]);
@@ -320,8 +349,15 @@ export async function runCycle(env, nowMs = Date.now()) {
     snapRows.push({ world: w, ts: now, zones: JSON.stringify(zones) });
   });
   if (snapRows.length) {
+    // 2026-12-01 audit: 70-89 % of minutes repeat the world's previous map, and snapshots were 457 of the
+    // database's 552 MB (over the free plan's 500 MB, which the fallback needs). A map equal to the world's
+    // latest row is stored again only after SNAP_KEEP_S, so "latest row at or before t" reads keep working;
+    // how fresh the latest map is comes from servers[w].last_ok (seenAt).
     stmts.push(db.prepare(`INSERT OR IGNORE INTO snap (world, ts, zones)
-      SELECT json_extract(value,'$.world'), json_extract(value,'$.ts'), json_extract(value,'$.zones') FROM json_each(?)`).bind(JSON.stringify(snapRows)));
+      SELECT json_extract(j.value,'$.world'), json_extract(j.value,'$.ts'), json_extract(j.value,'$.zones') FROM json_each(?1) AS j
+      WHERE NOT (COALESCE((SELECT MAX(ts) FROM snap WHERE world = json_extract(j.value,'$.world')), 0) > json_extract(j.value,'$.ts') - ?2
+        AND (SELECT zones FROM snap WHERE world = json_extract(j.value,'$.world') ORDER BY ts DESC LIMIT 1) = json_extract(j.value,'$.zones'))`)
+      .bind(JSON.stringify(snapRows), SNAP_KEEP_S));
   }
   let mgRows = [];
   if (mg instanceof Error) report.errors.push(`metagame: ${mg.message}`);
@@ -329,8 +365,10 @@ export async function runCycle(env, nowMs = Date.now()) {
     mgRows = parseMetagame(mg);
     // #26: Census may correct an ended row later (scores filled in or changed): take the
     // new scores. Alerts already settled are skipped by the cycle, so they never change.
+    // Only rows whose scores changed are written: the same ~60 rows rewritten every minute were ~70 % of
+    // all D1 row writes (2026-12-01 audit; the free plan allows 100k a day).
     if (mgRows.length) stmts.push(bulkInsert(db, "metagame", ["world", "zone", "instance_id", "event_id", "state", "ts", "vs", "nc", "tr"], mgRows,
-      "ON CONFLICT(world, instance_id, state, event_id) DO UPDATE SET vs=excluded.vs, nc=excluded.nc, tr=excluded.tr WHERE excluded.vs IS NOT NULL"));
+      "ON CONFLICT(world, instance_id, state, event_id) DO UPDATE SET vs=excluded.vs, nc=excluded.nc, tr=excluded.tr WHERE excluded.vs IS NOT NULL AND (metagame.vs IS NOT excluded.vs OR metagame.nc IS NOT excluded.nc OR metagame.tr IS NOT excluded.tr)"));
   }
   if (fac instanceof Error) report.errors.push(`facility: ${fac.message}`);
   else {
@@ -391,7 +429,9 @@ export async function runCycle(env, nowMs = Date.now()) {
       if (servers[a.world] && servers[a.world].down) { out.push({ ...base, status: "live", flags: ["server_down"] }); (report.frozen ||= []).push(a.key); continue; }
       // Live alert: compute the state.
       if (!hasTree(a.zone)) continue;
-      const snapNow = fresh[a.world] || (await latestSnap(db, a.world, now));
+      // No fresh map this minute: the latest row, as fresh as the last good map (an unchanged map is not stored again).
+      const last = fresh[a.world] ? null : await latestSnap(db, a.world, now);
+      const snapNow = fresh[a.world] || (last && servers[a.world] && servers[a.world].last_ok > last.ts ? { ...last, ts: servers[a.world].last_ok } : last);
       const zNow = snapNow && snapNow.zones[String(a.zone)];
       if (!zNow) { out.push({ ...base, status: "live" }); continue; }
       if (!(a.world in snap15)) snap15[a.world] = await latestSnap(db, a.world, now - 900);
@@ -935,6 +975,7 @@ async function handle(request, env) {
   if (url.pathname.startsWith("/privacy/")) return handlePrivacy(request, env, url, json, now, authed);
 
   if (url.pathname === "/" || url.pathname === "/health") {
+    await planSw.get(env); // a fresh isolate would otherwise report the default "free"
     const last = await getMeta(db, "last_cycle");
     const lastOk = await getMeta(db, "last_ok");
     const ageS = last ? now - last.ts : null;
