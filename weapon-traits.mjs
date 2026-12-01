@@ -1,5 +1,6 @@
 // weapon-traits.mjs: the few numbers that say how to fight with a weapon, from the Census data the site
-// already has (no DOM, no i18n). Used by the guide page (weapon-guide.mjs) and the comparison page.
+// already has (no DOM, no i18n). Used by the weapons page (weapon-compare.mjs): the verdict rows, the ways-to-fire
+// graph and the class ranking (the separate guide page was folded into it on 2026-12-01).
 //
 // Reach = how far every shot still lands on the body: the cone half-angle reaches the 0.3 m body
 // half-width (the simulator's target) at 0.3 / tan(cone / 2). It is the honest "accurate to" distance
@@ -105,3 +106,6 @@ export function classStanding(curves, me, tol = 0.1) {
 
 /** Lower-case slug of a weapon name, the way the old guide pages were named (weapon-sage-<slug>.html). */
 export const slugOf = (name) => String(name).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+
+/** Old guide slugs that are not the weapon name's slug: slug -> Census item id. */
+export const SLUG_ALIAS = Object.freeze({ "gd22s": 7233, "equinox-ve2-burst": 7150, "moonshot": 1969 });

@@ -8,8 +8,7 @@ right to that content.
 
 1. PlanetSide 2 game content: Daybreak Game Company LLC
    - assets/weapons/*.webp (weapon images, converted from the Daybreak Census
-     API image files), assets/weapons/*.png (the full-size Census renders
-     used as the Sage guide heroes) and assets/weapons/catalog.json (item names and ids)
+     API image files) and assets/weapons/catalog.json (item names and ids)
    - Daybreak game data in data/ and data-ps/ (character names and ids, stats,
      weapon, map, base and alert data from the Census API and streaming API)
    - assets/site-bg.webp: PlanetSide 2 key art used as the page background
@@ -41,29 +40,21 @@ right to that content.
    distribution only). The maths here is our own (weapons-model.mjs); weapon data
    and images are Daybreak's (item 1).
 
-6. Ideal ADAD calculator page (weapon-adad.html): method paraphrased from
-   Iridar's Weapon Mechanics guide (cmdrcyrious.com, archived copy linked on
-   the page); the 2018 weapon numbers come from the Stats sheet of Iridar's
-   Toolbox v6h (Stats sheet dated 2018-08-19), the current numbers from the
-   Census API via the site's weapon snapshot (item 1). No code was copied.
+6. Ideal ADAD calculator (a tab of weapon-compare.html; weapon-adad.html only
+   forwards there): method paraphrased from Iridar's Weapon Mechanics guide
+   (cmdrcyrious.com); the numbers come from the Census API via the site's
+   weapon snapshot (item 1). No code was copied.
 
-7. Sage guide pages (weapon-sage-*.html, 218 guns): the cone-of-fire method (free
-   shots standing still, burst length by distance) paraphrased from Iridar's
-   Weapon Mechanics guide (same lineage as item 6); the weapon numbers come
-   from the Census API (item 1) and the PlanetSide 2 Wiki, the starter
-   comparison figures from the Census API; the weapon renders are Daybreak's
-   (item 1). The text is our own.
+7. Weapon guide (part of weapon-compare.html; weapon-guide.html and the old
+   weapon-sage-*.html links forward there): every number is computed from the
+   Census API (item 1) and the attachment effects of the PlanetSide 2 Wiki.
+   The text is our own.
 
 Vendored code (served from this site, not loaded from elsewhere):
 - oracle/js/vendor/qrcode.mjs: qrcode-generator 2.0.4, Copyright (c) 2009
   Kazuhiko Arase, MIT license (https://github.com/kazuhikoarase/qrcode-generator).
   Draws the one-time sign-in QR code on the oracle page (#82). "QR Code" is a
   registered trademark of DENSO WAVE INCORPORATED.
-- assets/fonts/*.woff2: Rajdhani (Copyright (c) 2014, Indian Type Foundry) and
-  Barlow (Copyright (c) 2017, Jeremy Tribby), both SIL Open Font License 1.1,
-  fetched from Google Fonts and served locally so the Sage guide pages render
-  in the fonts their layouts were measured against without any third-party
-  request (2026-11-11 text-trim fix).
 
 Runtime dependencies: none besides the vendored file above. The site loads no
 third-party scripts, styles or fonts. Build and test tools (wrangler, cwebp, Playwright) are used only in

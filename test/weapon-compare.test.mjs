@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, existsSync } from "node:fs";
-import { parseState, stateToSearch, niceTicks, viewMax, rangeStep, MAX_WEAPONS, MAX_RANGE, attList, burstRowsShown, resPresetFor } from "../weapon-compare.mjs";
+import { parseState, stateToSearch, niceTicks, viewMax, rangeStep, MAX_WEAPONS, MAX_RANGE, attList, burstRowsShown, resPresetFor, fpsOptions, FPS_STEPS, waysRows, WAYS, rankClassRows, nearestIndex } from "../weapon-compare.mjs";
 
 const read = (p) => readFileSync(new URL("../" + p, import.meta.url), "utf8");
 
@@ -37,21 +37,43 @@ test("niceTicks starts at 0, ends at or above the max and is short", () => {
   }
 });
 
-test("the page is wired: stylesheet, module, language menu, footer link, credits", () => {
+test("the page is wired: one header with the picker, one settings bar, the table, two graphs, three folds", () => {
   const html = read("weapon-compare.html");
-  for (const id of ["wcSearch", "wcChips", "wcAcc", "wcHsr", "wcRange", "wcHp", "wcTtk", "wcCdf", "wcDiff", "wcSimLegend", "wcDeepBox", "langSelect", "wcFps", "wcFpsRange", "wcFpsNote"]) assert.match(html, new RegExp(`id="${id}"`), id);
-  assert.match(html, /<footer[^>]*wc-foot/);
+  for (const id of ["wcCat", "wcSearch", "wcAcc", "wcHsr", "wcRange", "wcFar", "wcHp", "wcSimAim", "wcSimStance", "wcFps", "wcTable", "wcTtk", "wcCdf", "wcWays",
+    "wcClassBox", "wcClassCat", "wcClass", "wcTools", "wcToolW", "wcSimBox", "wcSim", "wcSimLegend", "wcAdad", "wcDeepBox", "wcDeep", "langSelect"]) assert.match(html, new RegExp(`id="${id}"`), id);
   assert.match(html, /weapon-compare\.css\?v=/);
   assert.match(html, /weapon-compare\.mjs\?v=/);
   assert.match(html, /Izubrr\/planetside_weapon_compare/);
   assert.match(html, /B4rrCH\/Ps2TtkCalculator/);
   assert.match(read("index.html"), /href="weapon-compare\.html"/);
-  // the Ideal ADAD calculator is a folded section of this page; the old page only forwards here
-  assert.match(html, /<details class="[^"]*dist-section[^"]*" id="wcAdad">/);
-  assert.doesNotMatch(html, /<details[^>]*id="wcAdad"[^>]* open/);
-  for (const id of ["calcH", "gunName", "inStill", "wtable", "adadTbl"]) assert.match(html, new RegExp(`id="${id}"`), id);
-  assert.match(read("weapon-adad.html"), /weapon-compare\.html#adad/);
+  // the picker lives in the header: no separate weapon cards (the table's column headers name the weapons)
+  const head = html.slice(html.indexOf('<header class="wc-panel wc-head"'), html.indexOf("</header>", html.indexOf('<header class="wc-panel wc-head"')));
+  for (const id of ["wcCat", "wcSearch", "langSelect"]) assert.match(head, new RegExp(`id="${id}"`), `${id} in the header`);
+  assert.doesNotMatch(html, /id="wcChips"|id="wcCards"/);
+  // the folds: class ranking, firing tools (simulator | ADAD | burst tables as tabs), how it works; all closed
+  for (const id of ["wcClassBox", "wcTools"]) {
+    assert.match(html, new RegExp(`<details class="[^"]*dist-section[^"]*" id="${id}">`), id);
+    assert.doesNotMatch(html, new RegExp(`<details[^>]*id="${id}"[^>]* open`), `${id} starts closed`);
+  }
+  const tools = html.slice(html.indexOf('id="wcTools"'), html.indexOf("</details>", html.indexOf('id="wcDeepBox"')));
+  for (const id of ["wcTabSim", "wcTabAdad", "wcTabDeep", "wcSimBox", "wcAdad", "wcDeepBox", "inStill", "inMove", "inBloom", "inRpm", "inMax", "nBig", "chart", "costChart", "costAt"]) assert.match(tools, new RegExp(`id="${id}"`), `${id} in the tools fold`);
+  assert.match(read("weapon-adad.html"), /weapon-compare\.html[^"]*#adad/);
   assert.match(read("NOTICE"), /weapon-compare\.html/);
+});
+
+test("one settings bar holds every setting of the page", () => {
+  const html = read("weapon-compare.html");
+  const bar = html.slice(html.indexOf('<section class="wc-panel wc-bar wc-sticky"'), html.indexOf("</section>", html.indexOf('<section class="wc-panel wc-bar wc-sticky"')));
+  for (const id of ["wcAcc", "wcHsr", "wcRange", "wcFar", "wcHp", "wcSimAim", "wcSimStance", "wcFps"]) assert.match(bar, new RegExp(`id="${id}"`), `${id} in the bar`);
+  // the only other sliders: the recoil compensation of the simulator tab
+  const ranges = [...html.matchAll(/<input id="([^"]+)" type="range"/g)].map((m) => m[1]).filter((id) => !bar.includes(`id="${id}"`));
+  assert.deepEqual(ranges.sort(), ["wcSimComp", "wcSimCompX"]);
+  assert.doesNotMatch(html, /id="wcFpsRange"|id="costDist"|id="btnAds"|id="btnStand"|id="tiersAds"/, "no second set of aim, stance, FPS or distance controls");
+  // one flat slider look: square thumb, filled track
+  const css = read("weapon-compare.css");
+  assert.match(css, /input\[type="range"\]::-webkit-slider-thumb \{[^}]*border-radius: 0/);
+  assert.match(css, /input\[type="range"\]::-moz-range-thumb \{[^}]*border-radius: 0/);
+  assert.match(css, /var\(--p\)/);
 });
 
 test("range view: 100 m, 200 m for weapons that still fall off past 100 m, 500 m with the option", () => {
@@ -60,6 +82,12 @@ test("range view: 100 m, 200 m for weapons that still fall off past 100 m, 500 m
   assert.equal(viewMax([AR, SNIPER], false), 200);
   assert.equal(viewMax([AR], true), 500);
   assert.deepEqual([rangeStep(100), rangeStep(200), rangeStep(500)], [2, 4, 5]);
+});
+
+test("the FPS menu: off, the steps, and a linked rate that is not a step", () => {
+  assert.deepEqual(fpsOptions(60, false), ["", ...FPS_STEPS.map(String)]);
+  assert.deepEqual(fpsOptions(57, true), ["", "30", "45", "57", "60", "75", "90", "120", "144", "165", "240"]);
+  assert.deepEqual(fpsOptions(60, true), ["", ...FPS_STEPS.map(String)], "a step is not added twice");
 });
 
 test("the FPS limit survives the link, off by default", () => {
@@ -92,11 +120,10 @@ test("loadout in the link: a<id>=Name,Name, only for chosen weapons, at most thr
   assert.deepEqual(attList({ barrel: "", rail: "Forward Grip" }), ["Forward Grip"]);
 });
 
-test("one aim rule on the page: no separate aim point, no DPS block repeating the table, the deep dive is folded", () => {
+test("one aim rule on the page: no separate aim point, no DPS block repeating the table, the burst tables are a closed tab", () => {
   const html = read("weapon-compare.html");
   for (const gone of ["wcSimAimX", "wcSimAimY", "wcSimTarget", "wcDps", "wcSimSum"]) assert.doesNotMatch(html, new RegExp(`id="${gone}"`), gone);
-  assert.match(html, /<details class="[^"]*dist-section[^"]*" id="wcDeepBox">/);
-  assert.doesNotMatch(html, /<details[^>]*id="wcDeepBox"[^>]* open/);
+  assert.match(html, /<div id="wcDeepBox" role="tabpanel"[^>]* hidden>/);
 });
 
 test("burst analysis keeps only the shots that still hit, plus two", () => {
@@ -128,43 +155,53 @@ test("screen-height presets: 1080p, 1440p, 2160p (4K); anything else is custom",
   assert.equal(resPresetFor(4320), "custom");
 });
 
-test("tier lists: a folded section after the ADAD calculator, wired to the page state", () => {
-  const html = read("weapon-compare.html"), mjs = read("weapon-compare.mjs"), css = read("weapon-compare.css");
-  const en = JSON.parse(read("i18n/en.json"));
-  for (const id of ["wcTiers", "tiersAds", "tiersHip", "tiersMeta", "tiersBody"]) assert.match(html, new RegExp(`id="${id}"`), id);
-  assert.match(html, /<details class="[^"]*dist-section[^"]*" id="wcTiers">/);
-  assert.doesNotMatch(html, /<details[^>]*id="wcTiers"[^>]* open/);
-  assert.match(html, /id="tiersAds" aria-checked="true"/);
-  assert.match(html, /data-i18n="wc\.tiers\.sum"/);
-  assert.match(html, /data-i18n="wc\.how\.tiers"/);
-  assert.match(mjs, /from "\.\/weapon-tiers\.mjs\?v=/);
-  assert.match(mjs, /computeTiers\(\[\.\.\.weapons\.values\(\)\], recoil, tierOpts\(\)\)/);
-  assert.match(mjs, /if \(range\) renderTiers\(\);/);
-  assert.match(mjs, /tiersBody/);
-  assert.match(css, /\.wc-tier-table/);
-  assert.match(css, /\.wc-tier-S/);
-  for (const k of ["wc.tiers.sum", "wc.tiers.sub", "wc.tiers.meta", "wc.tiers.fpsOn", "wc.tiers.fpsOff",
-    "wc.tiers.col.tier", "wc.tiers.col.weapon", "wc.tiers.col.faction", "wc.tiers.col.eff", "wc.tiers.col.loss",
-    "wc.tiers.col.free", "wc.tiers.count", "wc.tiers.group", "wc.tiers.few", "wc.tiers.caveat", "wc.how.tiers"]) {
-    assert.ok(typeof en[k] === "string" && en[k].length, k);
-  }
-});
-
-test("guides: every weapon card links to the one data-driven guide page; no per-weapon guide files", () => {
+test("one weapons page: no tier lists, no weapon cards, no plain-words lines, no separate guide script", () => {
   const html = read("weapon-compare.html"), mjs = read("weapon-compare.mjs");
-  assert.doesNotMatch(html, /id="wcGuides"|wcGuideFind/);
-  assert.match(mjs, /class="wc-guide" href="weapon-guide\.html\?w=\$\{w\.id\}"/);
-  assert.doesNotMatch(mjs, /weapon-sage-[a-z0-9-]+\.html|SAGE_GUIDES/);
-  assert.ok(existsSync(new URL("../weapon-guide.html", import.meta.url)));
-  // old guide links still land: the 404 page forwards weapon-sage-<slug>.html to the guide
-  assert.match(read("404.html"), /weapon-guide\.html\?n=/);
+  assert.doesNotMatch(html, /id="wcTiers"|id="wcChips"|wc-guide|id="adadTbl"|id="wtable"|adadVerHist/);
+  assert.doesNotMatch(mjs, /weapon-tiers\.mjs|weapon-sage\.mjs|weapon-guide\.html|SAGE_GUIDES|sageLines/);
+  assert.doesNotMatch(read("weapon-sim-worker.mjs"), /weapon-sage/);
+  for (const f of ["weapon-tiers.mjs", "weapon-sage.mjs", "weapon-guide.mjs", "weapon-guide.css", "assets/weapons/adad-2018.json", "assets/fonts"]) assert.ok(!existsSync(new URL("../" + f, import.meta.url)), `${f} is gone`);
 });
 
-test("range wins and moving rows sit in the headline of the stat table", () => {
+test("old guide links land on this page: ?w=, ?n=<slug>, ?c=<type>", () => {
+  const fwd = read("weapon-guide.html");
+  assert.match(fwd, /location\.replace\("weapon-compare\.html" \+ \(location\.search/);
+  assert.match(read("404.html"), /weapon-compare\.html\?n=/);
+  assert.doesNotMatch(read("404.html"), /weapon-guide\.html/);
+  const s = parseState("?n=SMG-46-armistice&c=SMG");
+  assert.equal(s.slug, "smg-46-armistice");
+  assert.equal(s.cls, "SMG");
+  assert.equal(s.hasW, false);
+  assert.equal(parseState("").slug, "");
+});
+
+test("the verdict rows: kill time, with recoil, range wins, class, moving, hip-fire, jumping", () => {
   const mjs = read("weapon-compare.mjs");
   const en = JSON.parse(read("i18n/en.json"));
-  for (const k of ["wc.rangeWin", "wc.rangeShare", "wc.rangeClass", "wc.moveRow", "wc.moveFree", "wc.moveCost", "wc.airLine", "wc.moveTip", "wc.adad.free", "wc.adad.freeTip"]) {
+  for (const k of ["wc.v.kill", "wc.v.sim", "wc.rangeWin", "wc.classRow", "wc.moveRow", "wc.moveFree", "wc.moveCost", "wg.col.hip", "wg.r.air", "wc.classTip", "wc.moveTip2", "wc.hipTip", "wc.airTip"]) {
     assert.ok(mjs.includes(`"${k}"`), k);
     assert.ok(typeof en[k] === "string" && en[k].length, k);
   }
+});
+
+test("ways to fire: aimed rows only when a weapon can aim, one cell per weapon in a fixed order", () => {
+  const smg = { ads: true, ways: [{ way: "adsMove", reach: 115, cone: 0.3 }, { way: "adsAir", reach: 11, cone: 3 }, { way: "hipMove", reach: 23, cone: 1.5 }] };
+  const hipOnly = { ads: false, ways: [{ way: "hipMove", reach: 17, cone: 2 }] };
+  const rows = waysRows([smg, hipOnly, null]);
+  assert.deepEqual(rows.map((r) => r.way), WAYS);
+  const move = rows.find((r) => r.way === "adsMove");
+  assert.equal(move.cells[0].reach, 115);
+  assert.equal(move.cells[1], null);
+  assert.equal(move.cells[2], null);
+  assert.deepEqual(waysRows([hipOnly]).map((r) => r.way), ["hipStill", "hipMove", "hipAir"], "no aimed rows when nothing can aim");
+});
+
+test("class ranking order: fastest share, then within 10 %, then the kill time here, then the name", () => {
+  const rows = rankClassRows([
+    { name: "B", best: 0, near: 0.5, kill: 600 }, { name: "A", best: 0, near: 0.5, kill: 600 },
+    { name: "C", best: 0.4, near: 0.4, kill: 700 }, { name: "D", best: 0, near: 0.9, kill: null },
+  ]);
+  assert.deepEqual(rows.map((r) => r.name), ["C", "D", "A", "B"]);
+  assert.equal(nearestIndex([0, 2, 4, 6], 3.2), 2);
+  assert.equal(nearestIndex([0, 2, 4, 6], 99), 3);
 });

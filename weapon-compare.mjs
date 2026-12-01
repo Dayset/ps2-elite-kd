@@ -1,19 +1,24 @@
 /**
- * weapon-compare.html: weapon comparison as a stat table and graphs. Data: assets/weapons/catalog.json
- * (names, categories, factions, images), profiles.json (fire profiles), cadence.json (bursts, wind-up) and
- * recoil.json (cones, recoil, attachments), all built from Census by scripts/build-weapon-catalog.mjs.
- * The maths is in weapons-model.mjs (exact time to kill), weapon-stats.mjs (table rows) and weapon-sim.mjs
- * (recoil simulator, run in weapon-sim-worker.mjs so the page never freezes). This file reads the controls and
- * draws plain SVG (no chart library, no third-party code). Every visible text goes through tr().
+ * weapon-compare.html: the one weapons page. Data: assets/weapons/catalog.json (names, categories, factions,
+ * images), profiles.json (fire profiles), cadence.json (bursts, wind-up) and recoil.json (cones, recoil,
+ * attachments), all built from Census by scripts/build-weapon-catalog.mjs. The maths is in weapons-model.mjs
+ * (exact time to kill), weapon-stats.mjs (table rows), weapon-traits.mjs (how far each way of firing still hits,
+ * the class race) and weapon-sim.mjs (recoil simulator, run in weapon-sim-worker.mjs so the page never freezes).
+ * This file reads the controls and draws plain HTML and SVG (no chart library). Every visible text goes through tr().
  *
- * Speed (owner 2026-11-06 "page is very slow"): every control change only marks what is stale and draws once per
- * animation frame; time-to-kill curves are cached per weapon and setting; the simulator runs in a worker that
- * drops stale work, and its results are cached per weapon, attachments and settings.
+ * Owner 2026-12-01 ("the weapons guide and stats calculations feel scattered in different sections, too much text,
+ * too much unnecessary data, make it dense and tidy"): one page instead of the comparison + the guide page + the
+ * tier lists + the ADAD weapon table. Top to bottom:
+ *   header with the picker -> ONE settings bar (accuracy, headshots, range, health, aim, stance, FPS: every number on
+ *   the page follows it) -> the table (weapons as columns: the verdict rows on top, the detailed groups as chips) ->
+ *   two graphs (time to kill by range or time | ways to fire) -> three folds: the class ranking (the old guide's
+ *   class table, with free shots), the firing tools (recoil simulator | ADAD calculator | burst tables, as tabs),
+ *   how it is calculated. One weapon chosen = the old guide; old guide links (?n=<slug>, ?c=<type>) land here.
  *
- * Tidy-up (owner 2026-11-08 "flooded with text, spaghetti logic"): one loadout per weapon (attachments picked on
- * the weapon's card) feeds EVERY number on the page (table, graphs, simulator); one aim rule everywhere (headshot
- * rate = share of shots aimed at the head, the rest at the chest); no repeated blocks; the deep dive is folded and
- * only works while open; all simulator jobs of one draw go to the worker in one message.
+ * Speed (owner 2026-11-06): controls only mark what is stale and draw once per animation frame; curves are cached;
+ * the simulator runs in a worker that drops stale work. One loadout per weapon (attachments in the table's
+ * Attachments group) feeds every number on the page; one aim rule everywhere (headshot rate = share of shots aimed
+ * at the head, the rest at the chest).
  */
 import { t as tr, currentLang, ready } from "./i18n.mjs";
 import { paletteColor } from "./palette.mjs";
@@ -22,33 +27,42 @@ import {
   HP_PRESETS, ttkDistribution, quantileMs, rangeAxis, ttkCurve, winnerStrip, slowerPct, withCadence,
   FPS_LIMIT, fpsFireRateDrop, withFpsLimit, deepBands, minShots, hitDamage,
 } from "./weapons-model.mjs?v=20261112-pellet1";
-import { METRICS, GROUPS, GROUP_EN, NO_BLOOM, statValues, bestOf, rank, classBests, rowAllSame } from "./weapon-stats.mjs?v=20261112-pellet1";
-import { computeTiers, TIER_MIN_CLASS } from "./weapon-tiers.mjs?v=20261122-skin1";
+import { METRICS, GROUPS, GROUP_EN, NO_BLOOM, statValues, bestOf, rank, classBests, rowAllSame, freeShots } from "./weapon-stats.mjs?v=20261112-pellet1";
 import {
   simParams, compareBursts, burstAnalysis, deepTimings, sprayPattern, attEffects, SLOTS, slotOf, canon, TARGET, STANCES,
   stylesFor, loadoutEffects, loadoutProfile, loadoutRec, pelletConeOf,
 } from "./weapon-sim.mjs?v=20261112-pellet1";
-import { sageLines, SAGE_TEXT } from "./weapon-sage.mjs?v=20261107-sage1";
-import { verdict, rangeShares, classStanding } from "./weapon-traits.mjs?v=20261122-guide1";
+import { verdict, rangeShares, classStanding, slugOf, SLUG_ALIAS } from "./weapon-traits.mjs?v=20261201-dense1";
 
 export const MAX_WEAPONS = 4;
 export const MAX_RANGE = 500;        // hard cap (the 500 m option); the chart shows 100 / 200 / 500, see viewMax()
 export const DEFAULTS = Object.freeze({ acc: 100, hsr: 100, range: 20, hp: 1000 });
 export const SIM_RUNS = 300;
 export const GHOST_SPRAYS = 4;       // extra sprays drawn faintly behind the main one, each with its own random numbers
+/** The FPS menu: off, then these frame rates (a link with another rate adds it). */
+export const FPS_STEPS = Object.freeze([30, 45, 60, 75, 90, 120, 144, 165, 240]);
+/** The seven ways to fire, in the graph's fixed order (aim first, then hip; the air last of each). */
+export const WAYS = Object.freeze(["adsStill", "adsCrouch", "adsMove", "adsAir", "hipStill", "hipMove", "hipAir"]);
+/** The class race: every weapon of a type, stock, all body hits, 1,000 health (the old guide's numbers). */
+export const RACE = Object.freeze({ acc: 1, hsr: 0, hp: 1000 });
+export const NEAR = 0.1;             // "within 10 % of the fastest"
 const DEFAULT_IDS = [4, 14, 20];          // NC1 Gauss Rifle, T1 Cycler, Pulsar VS1
 const MODE_EN = { auto: "Automatic", semi: "Semi-auto", burst: "Burst", bolt: "Bolt action" };
+const WAY_EN = { adsStill: "Aim, standing", adsCrouch: "Aim, crouched", adsMove: "Aim, moving", adsAir: "Aim, jumping", hipStill: "Hip, standing", hipMove: "Hip, moving", hipAir: "Hip, jumping" };
 const FACTION = { 0: "NS", 1: "VS", 2: "NC", 3: "TR" };
 const OPEN_KEY = "ps2-elite-kd-wc-open";
 const DIFF_KEY = "ps2-elite-kd-wc-diff";   // "0" = show the rows that are the same for every chosen weapon
-const FOLLOW_KEY = "ps2-elite-kd-wc-deep-follow";   // "1" = the deep dive follows the page headshot rate instead of chest aim
+const FOLLOW_KEY = "ps2-elite-kd-wc-deep-follow";   // "1" = the burst tables follow the page headshot rate instead of chest aim
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const nf = (v, d = 0) => Number(v).toLocaleString(currentLang(), { maximumFractionDigits: d, minimumFractionDigits: d });
 const fmtMs = (v) => (v == null ? tr("wc.never", "no kill") : tr("wc.ms", "{ms} ms", { ms: nf(v) }));
 const fmtM = (v) => tr("wc.m", "{m} m", { m: nf(v) });
+const fmtReach = (v) => (v == null ? "–" : v > 999 ? "999+ m" : fmtM(v));
+const pct = (x) => nf(Math.round(x * 100));
 
-/** Parse ?w=4,14&acc=60&hsr=10&hp=500&r=20&fps=60 (pure, tested). `fps` present = the FPS limit is on. */
+/** Parse ?w=4,14&acc=60&hsr=10&hp=500&r=20&fps=60 (pure, tested). `fps` present = the FPS limit is on.
+ *  The old guide's links: ?n=<slug> (one weapon) and ?c=<type> (the class ranking on that type). */
 export function parseState(search, known = () => true) {
   const q = new URLSearchParams(search);
   const num = (k, lo, hi, d) => { const v = Number(q.get(k)); return q.has(k) && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d; };
@@ -65,6 +79,8 @@ export function parseState(search, known = () => true) {
     fpsOn: q.has("fps"),
     hasW: q.has("w"),
     att: parseAtt(q, ids),
+    slug: (q.get("n") || "").trim().toLowerCase(),
+    cls: (q.get("c") || "").trim(),
   };
 }
 
@@ -97,7 +113,7 @@ export function stateToSearch(s) {
   return str ? "?" + str : "";
 }
 
-/** Longest range drawn: 100 m, 200 m when a chosen weapon still loses damage beyond 100 m (snipers), 500 m with the footer option. */
+/** Longest range drawn: 100 m, 200 m when a chosen weapon still loses damage beyond 100 m (snipers), 500 m with the option. */
 export function viewMax(profiles, far) {
   if (far) return 500;
   return profiles.some((p) => p.rangeMinDmg > 100) ? 200 : 100;
@@ -139,19 +155,47 @@ export const resPresetFor = (resY) => [1080, 1440, 2160].includes(resY) ? String
 /** Fresh random seed for the spray pictures (each draw shows new sprays, owner 2026-11-06). */
 export const newSeed = () => 1 + Math.floor(Math.random() * 2 ** 30);
 
+/** The FPS menu's values: "" (off) and the steps, plus the link's own rate when it is not one of them (pure, tested). */
+export function fpsOptions(fps, on) {
+  const out = ["", ...FPS_STEPS];
+  if (on && !FPS_STEPS.includes(fps)) out.push(fps);
+  return out.map(String).sort((a, b) => (a === "" ? -1 : b === "" ? 1 : a - b));
+}
+
+/** The ways-to-fire graph's rows (pure, tested): one per way in WAYS order, a cell per weapon (null when that weapon
+ *  cannot fire that way); aimed ways only when at least one weapon can aim. traits = weapon-traits verdict() or null. */
+export function waysRows(traits) {
+  const anyAds = traits.some((t) => t && t.ads);
+  return WAYS.filter((w) => anyAds || !w.startsWith("ads")).map((way) => ({
+    way, cells: traits.map((t) => (t && t.ways.find((x) => x.way === way)) || null),
+  }));
+}
+
+/** Index of the range point nearest `m` on an axis (pure, tested). */
+export const nearestIndex = (xs, m) => xs.reduce((bi, x, i) => (Math.abs(x - m) < Math.abs(xs[bi] - m) ? i : bi), 0);
+
+/**
+ * The class ranking's default order (pure, tested): share of ranges where the weapon is the fastest, then the share
+ * within 10 % of the fastest, then the kill time at the page range, then the name.
+ */
+export function rankClassRows(rows) {
+  return [...rows].sort((a, b) => b.best - a.best || b.near - a.near || (a.kill ?? Infinity) - (b.kill ?? Infinity) || a.name.localeCompare(b.name));
+}
+
 // ---------------------------------------------------------------- page --
 
 if (typeof document !== "undefined" && document.getElementById("wcTtk")) boot();
 
 async function boot() {
-  // Portal nav + sticky control bar heights, as CSS vars for the sticky
-  // offsets below them (.wc-sticky, .wc-table thead, .ranks-table thead).
+  // Portal nav + sticky settings bar heights, as CSS vars for the sticky offsets below them. On a phone the bar
+  // stays in the page (not sticky), so it adds nothing there.
   const syncNavVars = () => {
     const root = document.documentElement;
     const nav = document.querySelector(".site-nav");
     const bar = document.querySelector(".wc-bar");
+    const sticky = bar && getComputedStyle(bar).position === "sticky";
     root.style.setProperty("--nav-h", (nav ? Math.ceil(nav.getBoundingClientRect().height) : 0) + "px");
-    root.style.setProperty("--wc-bar-h", (bar ? Math.ceil(bar.getBoundingClientRect().height) : 0) + "px");
+    root.style.setProperty("--wc-bar-h", (sticky ? Math.ceil(bar.getBoundingClientRect().height) : 0) + "px");
   };
   syncNavVars();
   await ready;
@@ -166,13 +210,13 @@ async function boot() {
     ]);
     catalog = c.items; profiles = p.profiles; cadence = (cd && cd.cadence) || {};
   } catch {
-    const st = $("wcStatus");
-    st.textContent = tr("wc.loadFail", "Weapon data could not be loaded.");
-    st.classList.add("err");
+    const s = $("wcStatus");
+    s.textContent = tr("wc.loadFail", "Weapon data could not be loaded.");
+    s.classList.add("err");
     return;
   }
   $("wcStatus").hidden = true;
-  let recoil = null;           // assets/weapons/recoil.json: loaded after the first draw; the rows, attachments and the simulator wait for it
+  let recoil = null;           // assets/weapons/recoil.json: loaded after the first draw; cones, attachments and the simulator wait for it
   const recoilOf = (id) => {
     const r = recoil && recoil.weapons[id];
     if (!r) return null;
@@ -189,15 +233,22 @@ async function boot() {
     const item = catalog[id];
     const p = withCadence(toProfile(tuple), cadence[id], item && item[0]);
     if (!item || !p) continue;
-    weapons.set(Number(id), { id: Number(id), name: item[0], cat: item[1], fac: item[2], img: item[3], p });
+    weapons.set(Number(id), { id: Number(id), name: item[0], cat: item[1], fac: item[2], img: item[3], p, raw: `${item[2]}|${JSON.stringify(tuple)}|${JSON.stringify(cadence[id] || null)}` });
   }
   const label = (w) => `${w.name} · ${FACTION[w.fac] ?? ""} · ${w.cat}`;
   const byLabel = new Map([...weapons.values()].map((w) => [label(w).toLowerCase(), w]));
   const sorted = [...weapons.values()].sort((a, b) => a.name.localeCompare(b.name));
   const byCat = new Map();
   for (const w of sorted) (byCat.get(w.cat) || byCat.set(w.cat, []).get(w.cat)).push(w);
+  const cats = [...byCat.keys()].sort();
+  const bySlug = new Map(sorted.map((w) => [slugOf(w.name), w]));
 
   const st = parseState(location.search, (id) => weapons.has(id));
+  // an old guide link (?n=<slug>) opens that one weapon
+  if (!st.hasW && st.slug) {
+    const w = bySlug.get(st.slug) || weapons.get(SLUG_ALIAS[st.slug]);
+    if (w) { st.ids = [w.id]; st.hasW = true; }
+  }
   if (!st.hasW) st.ids = DEFAULT_IDS.filter((id) => weapons.has(id));
   // attachments: { itemId: { slot: name } } — the one loadout every number on the page uses
   const linkAtt = st.att;
@@ -205,23 +256,31 @@ async function boot() {
   for (const [id, names] of Object.entries(linkAtt)) for (const n of names) { const sl = slotOf(n); if (sl) (st.att[id] ||= {})[sl] = n; }
 
   // ------------------------------------------------------------ controls --
-  const cats = [...byCat.keys()].sort();
-  const catSel = $("wcCat"), hpSel = $("wcHp");
+  const catSel = $("wcCat"), hpSel = $("wcHp"), fpsSel = $("wcFps");
   const fillCats = () => {
-    const v = catSel.value;
-    catSel.innerHTML = `<option value="">${esc(tr("wc.allCats", "All types"))}</option>` + cats.map((c) => `<option value="${esc(c)}">${esc(c)}</option>`).join("");
-    catSel.value = v;
+    const opts = `<option value="">${esc(tr("wc.allCats", "All types"))}</option>` + cats.map((c) => `<option value="${esc(c)}">${esc(c)}</option>`).join("");
+    for (const sel of [catSel, $("wcClassCat")]) { const v = sel.value; sel.innerHTML = opts; sel.value = v; }
+    $("wcClassCat").value = classCat;
   };
   const fillHp = () => {
     const opts = [...new Set([...HP_PRESETS, st.hp])].sort((a, b) => a - b);
     hpSel.innerHTML = opts.map((v) => `<option value="${v}">${nf(v)}</option>`).join("");
     hpSel.value = String(st.hp);
   };
+  const fillFps = () => {
+    fpsSel.innerHTML = fpsOptions(st.fps, st.fpsOn).map((v) => `<option value="${v}">${v === "" ? esc(tr("wc.fpsOffShort", "off")) : nf(+v)}</option>`).join("");
+    fpsSel.value = st.fpsOn ? String(st.fps) : "";
+    fpsSel.title = st.fpsOn
+      ? tr("wc.fpsReadout", "At {fps} FPS, a 600 rpm weapon loses {pct}% of its fire rate. Each weapon uses its own fire rate, so faster weapons lose more.", { fps: nf(st.fps), pct: nf(fpsFireRateDrop(st.fps, 600) * 100, 1) })
+      : tr("wc.fpsTip", "At low frame rates the game fires slower. The drop follows the fitted curve: faster weapons lose more.");
+  };
   const fillList = () => {
     const cat = catSel.value;
     $("wcList").innerHTML = sorted.filter((w) => !cat || w.cat === cat).map((w) => `<option value="${esc(label(w))}"></option>`).join("");
   };
-  fillCats(); fillHp(); fillList();
+  // the class ranking's type ("" = every type): a link's ?c=, else the first chosen weapon's type when it first opens
+  let classCat = cats.includes(st.cls) ? st.cls : "", classPicked = !!classCat;
+  fillCats(); fillHp(); fillFps(); fillList();
   $("wcAcc").value = st.acc; $("wcHsr").value = st.hsr; $("wcRange").value = st.range; $("wcFar").checked = st.far;
 
   const msg = (text, err = false) => { const m = $("wcMsg"); m.textContent = text || ""; m.classList.toggle("err", !!err); };
@@ -262,73 +321,47 @@ async function boot() {
   $("wcRange").addEventListener("input", () => { readControls(); invalidate("range"); });
   hpSel.addEventListener("change", () => { readControls(); invalidate("acc"); });
   $("wcFar").addEventListener("change", () => { st.far = $("wcFar").checked; invalidate("all"); });
-  // footer: the experimental FPS limit (checkbox enables it, slider sets the frame rate)
-  $("wcFps").addEventListener("change", () => { st.fpsOn = $("wcFps").checked; paintFps(); invalidate("all"); });
-  $("wcFpsRange").addEventListener("input", () => { st.fps = +$("wcFpsRange").value; paintFps(); invalidate("range"); });
+  fpsSel.addEventListener("change", () => {
+    st.fpsOn = fpsSel.value !== "";
+    if (st.fpsOn) st.fps = +fpsSel.value;
+    fillFps(); invalidate("all");
+  });
   window.addEventListener("resize", () => { syncNavVars(); clearTimeout(boot.rt); boot.rt = setTimeout(() => invalidate("charts"), 120); });
-  // Weapon-stats header pin (same pattern as the Rankings table): the thead
-  // sticks to its scroll box, so when the page scrolls past the box top the
-  // offset is pushed down and the weapon names stay below the nav + control bar.
+  let pinHead = () => {};
+  // Weapon-name header pin (same pattern as the Rankings table): the thead sticks to its scroll box, so when the page
+  // scrolls past the box top the offset is pushed down and the names stay below the nav + settings bar.
   {
     let queued = false, last = -1;
     const pin = () => {
       queued = false;
-      const wrap = $("wcCards");
+      const wrap = $("wcTable");
       const table = wrap && wrap.querySelector("table.wc-table");
       if (!wrap || !table) return;
       const r = wrap.getBoundingClientRect();
       const headH = table.tHead ? table.tHead.getBoundingClientRect().height : 0;
-      const navEl = document.querySelector(".site-nav");
-      const navH = navEl ? Math.ceil(navEl.getBoundingClientRect().height) : 0;
-      const bar = document.querySelector(".wc-bar");
-      const barH = bar ? Math.ceil(bar.getBoundingClientRect().height) : 0;
+      const css = getComputedStyle(document.documentElement);
+      const top = (parseFloat(css.getPropertyValue("--nav-h")) || 0) + (parseFloat(css.getPropertyValue("--wc-bar-h")) || 0);
       let off = 0;
-      if (r.top < 0 && r.bottom > headH) off = Math.min(-r.top + navH + barH, Math.max(0, wrap.clientHeight - headH));
+      if (r.top < top && r.bottom > headH + top) off = Math.min(top - r.top, Math.max(0, wrap.clientHeight - headH));
       off = Math.round(off);
       if (off !== last) { last = off; table.style.setProperty("--rk-head-top", off + "px"); }
     };
     const q = () => { if (!queued) { queued = true; requestAnimationFrame(pin); } };
     window.addEventListener("scroll", q, { passive: true });
     window.addEventListener("resize", q, { passive: true });
+    pinHead = () => { last = -1; q(); };
     q();
   }
-  window.addEventListener("ps2-lang", () => { fillCats(); fillHp(); paintSeg(); invalidate("all"); });
-  // the weapon cards: ✕ removes, the slot menus set the loadout
-  $("wcChips").addEventListener("click", (e) => { const b = e.target.closest("button[data-id]"); if (b) removeId(+b.dataset.id); });
-  $("wcChips").addEventListener("change", (e) => {
-    const sel = e.target.closest("select[data-w]");
-    if (!sel) return;
-    const id = Number(sel.dataset.w);
-    st.att[id] = { ...(st.att[id] || {}), [sel.dataset.slot]: sel.value };
-    invalidate("range");
-  });
-  $("wcCards").addEventListener("click", (e) => { const g = e.target.closest("button[data-g]"); if (g) toggleGroup(g.dataset.g); });
-  let onlyDiff = true;
-  try { onlyDiff = localStorage.getItem(DIFF_KEY) !== "0"; } catch {}
-  $("wcDiff").checked = onlyDiff;
-  $("wcDiff").addEventListener("change", () => {
-    onlyDiff = $("wcDiff").checked;
-    try { localStorage.setItem(DIFF_KEY, onlyDiff ? "1" : "0"); } catch {}
-    invalidate("range");
-  });
+  window.addEventListener("ps2-lang", () => { fillCats(); fillHp(); fillFps(); paintSeg(); invalidate("all"); });
 
+  // slider fill: the track is coloured up to the thumb (--p)
+  const paintRange = (el) => { const lo = +el.min || 0, hi = +el.max || 100; el.style.setProperty("--p", (((+el.value - lo) / (hi - lo || 1)) * 100).toFixed(1) + "%"); };
   function paintLabels() {
     $("wcAccV").textContent = nf(st.acc) + "%";
     $("wcHsrV").textContent = nf(st.hsr) + "%";
     $("wcRangeV").textContent = fmtM(st.range);
-    paintFps();
-  }
-
-  // footer: the experimental FPS limit. The slider is dead until the box is ticked.
-  function paintFps() {
-    const on = !!st.fpsOn;
-    $("wcFps").checked = on;
-    $("wcFpsRange").disabled = !on;
-    $("wcFpsRange").value = st.fps;
-    $("wcFpsV").textContent = tr("wc.fpsV", "{fps} FPS", { fps: nf(st.fps) });
-    $("wcFpsNote").textContent = on
-      ? tr("wc.fpsReadout", "At {fps} FPS, a 600 rpm weapon loses {pct}% of its fire rate. Each weapon uses its own fire rate, so faster weapons lose more.", { fps: nf(st.fps), pct: nf(fpsFireRateDrop(st.fps, 600) * 100, 1) })
-      : tr("wc.fpsOff", "Off: fire rates as listed in Census.");
+    $("wcFarV").textContent = fmtM(500);
+    for (const id of ["wcAcc", "wcHsr", "wcRange", "wcSimComp", "wcSimCompX"]) paintRange($(id));
   }
 
   // ---------------------------------------------------------- scheduling --
@@ -342,18 +375,19 @@ async function boot() {
   function flush() {
     frame = 0;
     const all = dirty.has("all"), acc = all || dirty.has("acc"), range = acc || dirty.has("range");
-    const sim = range || dirty.has("sim"), charts = range || dirty.has("charts"), cards = all || dirty.has("cards");
+    const sim = range || dirty.has("sim"), charts = range || dirty.has("charts"), cls = range || dirty.has("class");
+    const tool = sim || dirty.has("tools");
     dirty.clear();
-    if (cards) renderCards();
     if (range || !calc) compute();
-    if (range && !cards) paintCardMeta();
-    if (range) renderTable();
-    if (range) renderTiers();
-    if (charts) { drawTtk(); drawCdf(); }
+    if (range) { renderTable(); pinHead(); }
+    if (charts) { chartH = CH; drawWays(); drawTtk(); drawCdf(); fitTtk(); }
+    if (cls) renderClass();
+    if (tool) paintTools();
     // every simulator job this draw needs goes to the worker in ONE message (a second message would make the
     // first one's jobs stale in the worker)
-    if (sim || charts) postJobs([...drawSim(), ...drawDeep()]);
-    try { history.replaceState(null, "", location.pathname + stateToSearch(st)); } catch {}
+    if (sim || charts || tool) postJobs([...drawSim(), ...drawDeep()]);
+    if (tool) updateAdad();
+    try { history.replaceState(null, "", location.pathname + stateToSearch(st) + location.hash); } catch {}
   }
 
   // ------------------------------------------------------------- loadout --
@@ -385,205 +419,81 @@ async function boot() {
   }
   const SLOT_EN = { barrel: "Barrel", rail: "Rail", ammo: "Ammo" };
 
-  // ---- the ADAD badge: free still shots with this loadout; a click opens the calculator on this weapon ----
-  const FREE_ROW = (hip) => METRICS.find((m) => m.key === (hip ? "freeHip" : "freeAds"));
-  function adadBadge(w) {
-    if (!recoil) return { text: "", tip: "" };
-    const v = FREE_ROW(hipAim()).get({ rec: loadoutRec(recoilOf(w.id), effectsOf(w), hipAim()) });
-    if (!Number.isFinite(v)) return { text: "", tip: "" };
-    // 0 free shots because moving costs nothing at all reads as the opposite: say "strafe free" instead
-    const t = !hipAim() && v === 0 ? traitsOf(w) : null;
-    if (t && t.strafeFree) return { text: tr("wc.adad.free", "🎯 strafe free"), tip: tr("wc.adad.freeTip", "Aiming while moving costs no accuracy on this weapon. Click for the ADAD calculator.") };
-    return {
-      text: v >= NO_BLOOM ? tr("wc.adad.noBloom", "🎯 no bloom") : tr("wc.adad.badge", "🎯 {n} free shots", { n: nf(v) }),
-      tip: tr("wc.adad.badgeTip", "Shots you can fire standing still before strafing costs nothing. Click for the ADAD calculator."),
-    };
-  }
-  const openAtt = new Set();            // weapons whose attachment menus are unfolded (kept through a redraw)
-  const attCount = (id) => chosenAtt(id).length;
-  const attSummary = (id) => attCount(id) ? tr("wc.attSumN", "Attachments ({n})", { n: attCount(id) }) : tr("wc.attSum", "Attachments");
-  // badge and attachment count follow the loadout without redrawing the cards
-  function paintCardMeta() {
-    for (const w of selected()) {
-      const card = $("wcChips").querySelector(`[data-card="${w.id}"]`);
-      if (!card) continue;
-      const b = adadBadge(w), btn = card.querySelector("button[data-adad]");
-      if (btn) { btn.textContent = b.text; btn.title = b.tip; btn.hidden = !b.text; }
-      const sum = card.querySelector("summary");
-      if (sum) sum.textContent = attSummary(w.id);
-    }
-  }
-
-  // the picker's weapon cards: picture, name, ✕, the guide and ADAD links, and the attachment menus (folded)
-  function renderCards() {
-    $("wcChips").innerHTML = selected().map((w, i) => {
-      const tip = esc(tr("wc.remove", "Click to remove {name}", { name: w.name }));
-      const have = recoil ? attsOf(w.id) : {};
-      const mine = st.att[w.id] || {};
-      const slots = SLOTS.filter((sl) => have[sl]).map((sl) => `<label class="wc-att"><span title="${esc(tr("wc.sim.slot." + sl, SLOT_EN[sl]))}">${esc(tr("wc.sim.slot." + sl, SLOT_EN[sl]))}</span><select data-w="${w.id}" data-slot="${sl}"><option value="">${esc(tr("wc.sim.noAtt", "none"))}</option>${have[sl].map((n) => {
-        const fx = attEffects(n, descsOf(w.id)[n], w.name, hipAim());
-        const note = fx ? (Object.keys(fx).length ? "" : " · " + tr("wc.sim.noCombat", "no effect on killing")) : " · " + tr("wc.sim.noEffect", "not modelled");
-        return `<option value="${esc(n)}" ${mine[sl] === n ? "selected" : ""}>${esc(n + note)}</option>`;
-      }).join("")}</select></label>`).join("");
-      const b = adadBadge(w);
-      return `<div class="wc-wcard" role="listitem" data-card="${w.id}" style="--c:${color(i)}"><div class="wc-wtop">`
-        + `<img src="assets/weapons/${w.img}.webp" alt="" width="56" height="28" loading="lazy" onerror="this.style.visibility='hidden'" />`
-        + `<div class="wc-wtxt"><b>${esc(w.name)}</b><span class="wc-wmeta">${esc(FACTION[w.fac] ?? "")} · ${esc(w.cat)}</span></div>`
-        + `<button type="button" class="wc-rm" data-id="${w.id}" title="${tip}" aria-label="${tip}">✕</button></div>`
-        + `<div class="wc-wlinks">`
-        + `<a class="wc-guide" href="weapon-guide.html?w=${w.id}">${esc(tr("wc.guide.btn", "📖 Guide"))}</a>`
-        + `<button type="button" class="wc-adadbtn" data-adad="${w.id}" title="${esc(b.tip)}"${b.text ? "" : " hidden"}>${esc(b.text)}</button></div>`
-        + (slots ? `<details class="wc-attd" data-w="${w.id}"${openAtt.has(w.id) ? " open" : ""}><summary>${esc(attSummary(w.id))}</summary><div class="wc-atts">${slots}</div></details>` : recoil ? "" : `<p class="wc-dim wc-attwait">${esc(tr("wc.sim.wait", "Loading recoil data…"))}</p>`)
-        + `</div>`;
-    }).join("");
-  }
-  $("wcChips").addEventListener("toggle", (e) => {
-    const d = e.target.closest && e.target.closest("details[data-w]");
-    if (d) { if (d.open) openAtt.add(+d.dataset.w); else openAtt.delete(+d.dataset.w); }
-  }, true);
-
-  // ---- the ADAD calculator lives in the folded section below; it starts (and loads its data) when first opened ----
-  let adadMod = null;
-  async function loadAdad(id) {
-    try {
-      adadMod ||= await import("./weapon-adad.mjs?v=20261109-merge1");
-      const w = weapons.get(id);
-      if (w) await adadMod.selectWeapon({ id: w.id, name: w.name, fac: FACTION[w.fac] ?? "", cat: w.cat });
-      else await adadMod.startAdad();
-    } catch { $("adadMsg").textContent = tr("adad.loadFail", "Could not load the weapon data. Reload the page to try again."); }
-  }
-  $("wcAdad").addEventListener("toggle", () => { if ($("wcAdad").open && !adadMod) loadAdad(st.ids[0]); });
-  $("wcChips").addEventListener("click", (e) => {
-    const b = e.target.closest("button[data-adad]");
-    if (!b) return;
-    $("wcAdad").open = true;
-    loadAdad(+b.dataset.adad).then(() => $("wcAdad").scrollIntoView({ block: "start", behavior: "smooth" }));
-  });
-  // the calculator's own table has a Compare link per weapon: here that adds the weapon to this page
-  $("wcAdad").addEventListener("click", (e) => {
-    const a = e.target.closest('a[href^="weapon-compare.html?w="]');
-    if (!a) return;
-    e.preventDefault();
-    const id = Number(new URL(a.href, location.href).searchParams.get("w"));
-    if (weapons.has(id) && addId(id)) document.querySelector(".wc-pick").scrollIntoView({ block: "start", behavior: "smooth" });
-  });
-  if (location.hash === "#adad") $("wcAdad").open = true;
-
-  // ---- tier lists: every weapon ranked by strafing effective DPS, per class ----
-  let tierStance = "ads";
-  const tierOpen = new Set(); // classes the user opened (kept through a redraw)
-  const tierOpts = () => ({ range: st.range, fpsOn: st.fpsOn, fps: st.fps, stance: tierStance });
-  function paintTierStance() {
-    $("tiersAds").setAttribute("aria-checked", String(tierStance === "ads"));
-    $("tiersHip").setAttribute("aria-checked", String(tierStance === "hip"));
-  }
-  function renderTiers() {
-    const box = $("wcTiers");
-    if (!box || !box.open) return;
-    const body = $("tiersBody");
-    if (!recoil) {
-      $("tiersMeta").textContent = "";
-      body.innerHTML = `<p class="wc-dim">${esc(tr("wc.sim.wait", "Loading recoil data…"))}</p>`;
-      return;
-    }
-    const { classes, total } = computeTiers([...weapons.values()], recoil, tierOpts());
-    $("tiersMeta").textContent = tr("wc.tiers.meta", "At {m} m · {fps} · {n} weapons in {c} classes", {
-      m: nf(st.range),
-      fps: st.fpsOn ? tr("wc.tiers.fpsOn", "FPS limit on at {fps} FPS", { fps: nf(st.fps) }) : tr("wc.tiers.fpsOff", "FPS limit off"),
-      n: nf(total), c: nf(classes.length),
-    });
-    if (!tierOpen.size) tierOpen.add(((weapons.get(st.ids[0]) || {}).cat) || "Assault Rifle");
-    const th = (k, en) => `<th scope="col">${esc(tr("wc.tiers.col." + k, en))}</th>`;
-    let h = "";
-    for (const { cat, rows } of classes) {
-      // consecutive tier runs, like the rankings' tier groups
-      const groups = [];
-      for (const r of rows) {
-        const g = groups[groups.length - 1];
-        if (g && g.tier === r.tier) g.rows.push(r);
-        else groups.push({ tier: r.tier, rows: [r] });
-      }
-      const tierRows = groups.map((g) => {
-        const lo = Math.round(g.rows[g.rows.length - 1].eff), hi = Math.round(g.rows[0].eff);
-        const label = g.tier === null ? tr("wc.tiers.few", "Too few to tier — ranked only") : g.tier;
-        const head = `<tr class="rk-tier"><td colspan="6"><span class="rk-tier-label">${esc(label)}</span> <span class="rk-tier-meta">${esc(tr("wc.tiers.group", "{n} weapons · {lo}–{hi} DPS", { n: nf(g.rows.length), lo: nf(lo), hi: nf(hi) }))}</span></td></tr>`;
-        return head + g.rows.map((r) => `<tr><td class="${r.tier ? `wc-tier-${r.tier}` : ""}">${esc(r.tier ?? "–")}</td>`
-          + `<td class="wc-tier-name"><a href="weapon-compare.html?w=${r.id}">${esc(r.name)}</a></td>`
-          + `<td>${esc(FACTION[r.fac] ?? "")}</td>`
-          + `<td>${nf(Math.round(r.eff))}</td>`
-          + `<td>${r.loss == null ? "–" : (r.loss * 100).toFixed(1) + "%"}</td>`
-          + `<td>${r.nFree === Infinity ? esc(tr("wc.noBloom", "no bloom")) : nf(r.nFree)}</td></tr>`).join("");
-      }).join("");
-      h += `<details class="wc-tiercat" data-cat="${esc(cat)}"${tierOpen.has(cat) ? " open" : ""}><summary>${esc(cat)} <span class="wc-dim">${esc(tr("wc.tiers.count", "{n} weapons", { n: nf(rows.length) }))}</span>${rows.length < TIER_MIN_CLASS ? ` · ${esc(tr("wc.tiers.few", "Too few to tier — ranked only"))}` : ""}</summary>`
-        + `<div class="tscroll"><table class="ranks-table wc-tier-table"><thead><tr>${th("tier", "Tier")}${th("weapon", "Weapon")}${th("faction", "Faction")}${th("eff", "Effective DPS")}${th("loss", "Walk loss")}${th("free", "Free shots")}</tr></thead><tbody>${tierRows}</tbody></table></div></details>`;
-    }
-    body.innerHTML = h;
-  }
-  $("wcTiers").addEventListener("toggle", () => { if ($("wcTiers").open) renderTiers(); });
-  $("tiersAds").addEventListener("click", () => { tierStance = "ads"; paintTierStance(); renderTiers(); });
-  $("tiersHip").addEventListener("click", () => { tierStance = "hip"; paintTierStance(); renderTiers(); });
-  $("tiersBody").addEventListener("toggle", (e) => {
-    const d = e.target.closest && e.target.closest("details[data-cat]");
-    if (!d) return;
-    if (d.open) tierOpen.add(d.dataset.cat); else tierOpen.delete(d.dataset.cat);
-  }, true);
-  // a tier row's weapon opens the in-depth comparison, like the ADAD table's Compare links
-  $("wcTiers").addEventListener("click", (e) => {
-    const a = e.target.closest('a[href^="weapon-compare.html?w="]');
-    if (!a) return;
-    e.preventDefault();
-    const id = Number(new URL(a.href, location.href).searchParams.get("w"));
-    if (weapons.has(id) && addId(id)) document.querySelector(".wc-pick").scrollIntoView({ block: "start", behavior: "smooth" });
-  });
-
   // ------------------------------------------------------------- compute --
   let calc = null;
   const curveCache = new Map();
+  // the pellet spread + cone for one weapon (standing, this aim): the exact maths of a pellet weapon reads it
+  const coneFor = (id, A) => (recoil ? pelletConeOf(loadoutRec(recoilOf(id), A, hipAim()), hipAim(), A) : { spread: 0, cof: 0 });
   function compute() {
-    // the loadout's profile (attachments), slowed by the FPS limit when it is on: TTK, the table and the
-    // class comparison all read this one profile; the simulator applies the same numbers itself
+    // the loadout's profile (attachments), slowed by the FPS limit when it is on: time to kill, the table and the
+    // class race all read this one profile; the simulator applies the same numbers itself
     const ws = selected().map((w) => ({ ...w, p: fpsP(loadoutProfile(w.p, effectsOf(w), w.cat)), base: fpsP(w.p) }));
     const maxR = viewMax(ws.map((w) => w.p), st.far);
     $("wcRange").max = maxR;
-    if (st.range > maxR) { st.range = maxR; paintLabels(); }
+    if (st.range > maxR) st.range = maxR;
     $("wcRange").value = st.range;
+    paintLabels();
     const xs = rangeAxis(maxR, rangeStep(maxR));
     const opt = { acc: st.acc / 100, hsr: st.hsr / 100, hp: st.hp };
-    const okey = `${opt.acc}|${opt.hsr}|${opt.hp}|${maxR}|${st.fpsOn ? st.fps : 0}|${simState.aim}`;
+    const okey = `${opt.acc}|${opt.hsr}|${opt.hp}|${maxR}|${st.fpsOn ? st.fps : 0}|${simState.aim}|${recoil ? 1 : 0}`;
     if (curveCache.size > 200) curveCache.clear();
-    // the pellet spread + cone for each chosen weapon (standing, this aim):
-    // the TTK curve and the median at the chosen range read it, so a pellet
-    // weapon's exact maths finally knows about its cone
-    const coneOf = (w) => (recoil ? pelletConeOf(loadoutRec(recoilOf(w.id), effectsOf(w), hipAim()), hipAim(), effectsOf(w)) : { spread: 0, cof: 0 });
     const cs = ws.map((w) => {
       const k = w.id + "|" + chosenAtt(w.id).join("+") + "|" + okey;
-      if (!curveCache.has(k)) curveCache.set(k, ttkCurve(w.p, xs, { ...opt, ...coneOf(w) }));
+      if (!curveCache.has(k)) curveCache.set(k, ttkCurve(w.p, xs, { ...opt, ...coneFor(w.id, effectsOf(w)) }));
       return curveCache.get(k);
     });
-    const dists = ws.map((w) => ttkDistribution(w.p, { ...opt, range: st.range, ...coneOf(w) }));
+    const dists = ws.map((w) => ttkDistribution(w.p, { ...opt, range: st.range, ...coneFor(w.id, effectsOf(w)) }));
     const med = dists.map((d) => quantileMs(d, 0.5));
     const winners = winnerStrip(cs);
-    calc = { maxR, ws, xs, curves: cs, dists, med, winners, shares: rangeShares(winners, ws.length), okey };
+    calc = { maxR, ws, xs, curves: cs, dists, med, winners, shares: rangeShares(winners, ws.length) };
   }
 
-  // the whole class over the same ranges (stock weapons), for "fastest in class at N % of ranges". All body hits,
-  // 1,000 health, like the guide page: the class race does not follow the sliders (a full race at 30 % accuracy is
-  // ~2,500 exact distributions, seconds of work); the chosen weapon runs it with its loadout.
-  const RACE = { acc: 1, hsr: 0, hp: 1000 };
+  // the class race: every weapon of a type, stock, all body hits, 1,000 health, over the type's own ranges (0–100 m,
+  // 0–200 m when the type still loses damage past 100 m). It does not follow the accuracy sliders (a full race at
+  // 30 % accuracy is ~2,500 exact distributions, seconds of work); it follows the aim, the FPS limit and the cones.
   const raceCache = new Map();
-  const raceCurve = (p, id, A, xs) => ttkCurve(p, xs, { ...RACE, ...(recoil ? pelletConeOf(loadoutRec(recoilOf(id), A, hipAim()), hipAim(), A) : { spread: 0, cof: 0 }) });
-  function classShare(i) {
-    const { ws, xs } = calc, w = ws[i];
-    const key = w.cat + "|" + xs.length + "|" + xs[xs.length - 1] + "|" + (recoil ? 1 : 0) + "|" + simState.aim + "|" + (st.fpsOn ? st.fps : 0);
-    if (!raceCache.has(key)) {
-      if (raceCache.size > 40) raceCache.clear();
-      raceCache.set(key, new Map((byCat.get(w.cat) || []).map((x) => [x.id, raceCurve(fpsP(x.p), x.id, [], xs)])));
-    }
-    const field = raceCache.get(key);
-    const mine = raceCurve(w.p, w.id, effectsOf(w), xs);
-    const all = [...[...field].filter(([id]) => id !== w.id).map(([, c]) => c), mine];
-    return classStanding(all, all.length - 1).best;
+  function raceOf(cat) {
+    const key = `${cat}|${simState.aim}|${st.fpsOn ? st.fps : 0}|${recoil ? 1 : 0}`;
+    let r = raceCache.get(key);
+    if (r) return r;
+    if (raceCache.size > 30) raceCache.clear();
+    const ws = byCat.get(cat) || [];
+    const max = ws.some((w) => w.p.rangeMinDmg > 100) ? 200 : 100;
+    const xs = rangeAxis(max, rangeStep(max));
+    const curves = ws.map((w) => ttkCurve(fpsP(w.p), xs, { ...RACE, ...coneFor(w.id, []) }));
+    const stand = new Map(ws.map((w, i) => [w.id, classStanding(curves, i, NEAR)]));
+    const top = Math.max(0, ...[...stand.values()].map((s) => s.best));
+    r = { ws, xs, max, curves, stand, top };
+    raceCache.set(key, r);
+    return r;
   }
+  // one chosen weapon in its class race: with its loadout when it has one (against the stock class)
+  function classStand(w) {
+    const r = raceOf(w.cat);
+    const i = r.ws.findIndex((x) => x.id === w.id);
+    if (i < 0) return null;
+    if (!chosenAtt(w.id).length) return { ...r.stand.get(w.id), r };
+    const mine = ttkCurve(w.p, r.xs, { ...RACE, ...coneFor(w.id, effectsOf(w)) });
+    return { ...classStanding(r.curves.map((c, k) => (k === i ? mine : c)), i, NEAR), r };
+  }
+  // one weapon on the chart's range axis against its class race: 2 = fastest, 1 = within 10 %, 0 = neither (or out of
+  // the class's ranges)
+  function classStrip(w, xs) {
+    const r = raceOf(w.cat);
+    const i = r.ws.findIndex((x) => x.id === w.id);
+    if (i < 0) return xs.map(() => 0);
+    const mine = chosenAtt(w.id).length ? ttkCurve(w.p, r.xs, { ...RACE, ...coneFor(w.id, effectsOf(w)) }) : r.curves[i];
+    return xs.map((m) => {
+      if (m > r.max) return 0;
+      const j = nearestIndex(r.xs, m), v = mine[j];
+      let low = Infinity;
+      for (const c of r.curves) if (c[j] != null && c[j] < low) low = c[j];
+      if (v != null && v < low) low = v;
+      return v == null ? 0 : v <= low * 1.005 ? 2 : v <= low * (1 + NEAR) ? 1 : 0;
+    });
+  }
+  const bandText = (r, s) => (!s || !s.band ? "–" : s.band.from === s.band.to ? fmtM(r.xs[s.band.from]) : `${nf(r.xs[s.band.from])}–${fmtM(r.xs[s.band.to])}`);
+
   // how to fire it: does moving cost accuracy, how far the shots still hit in the air (weapon-traits.mjs)
   function traitsOf(w) {
     const r = recoil && loadoutRec(recoilOf(w.id), effectsOf(w), false);
@@ -591,6 +501,26 @@ async function boot() {
     const ads = r.adsStates || [];
     return verdict(r.states, ads, r.handling, { hip: pelletConeOf(r, true, effectsOf(w)).spread, ads: ads.length ? pelletConeOf(r, false, effectsOf(w)).spread : 0 });
   }
+  // the same, stock (the class ranking), cached once recoil.json is in
+  const stockCache = new Map();
+  function stockTraits(w) {
+    if (!recoil) return null;
+    if (!stockCache.has(w.id)) {
+      const r = recoilOf(w.id);
+      const ads = (r && r.adsStates) || [];
+      stockCache.set(w.id, r ? verdict(r.states, ads, r.handling, { hip: pelletConeOf(r, true, []).spread, ads: ads.length ? pelletConeOf(r, false, []).spread : 0 }) : null);
+    }
+    return stockCache.get(w.id);
+  }
+  // free still shots aiming (the ADAD count), stock
+  const stateMin = (rows, id) => { const x = (rows || []).find((s) => s.player_state_id === id); return x && Number.isFinite(x.cof_min) ? x.cof_min : null; };
+  function stockFree(w) {
+    const r = recoilOf(w.id);
+    if (!r || !r.adsFm) return null;
+    return freeShots(stateMin(r.adsStates, 0), stateMin(r.adsStates, 2), r.adsFm.cof_recoil);
+  }
+  // cosmetic twins (same faction, profile, rhythm and cones) fold into one row of the class ranking
+  const twinKey = (w) => { const t = stockTraits(w); return w.raw + "|" + (t ? t.ways.map((x) => x.cone).join(",") : ""); };
 
   // ------------------------------------------------------------ the table --
   const deg = (v) => tr("wc.deg", "{v}°", { v: nf(v, 2) });
@@ -620,111 +550,199 @@ async function boot() {
     }
     return classCache.get(key);
   }
-  const DEFAULT_OPEN = new Set(["kill"]);
   let openGroups;
-  try { const j = JSON.parse(localStorage.getItem(OPEN_KEY) || "null"); openGroups = new Set(Array.isArray(j) ? j : DEFAULT_OPEN); } catch { openGroups = new Set(DEFAULT_OPEN); }
+  try { const j = JSON.parse(localStorage.getItem(OPEN_KEY) || "null"); openGroups = new Set(Array.isArray(j) ? j : []); } catch { openGroups = new Set(); }
   function toggleGroup(g) {
     if (openGroups.has(g)) openGroups.delete(g); else openGroups.add(g);
     try { localStorage.setItem(OPEN_KEY, JSON.stringify([...openGroups])); } catch {}
-    const body = $("wcCards").querySelector(`tbody[data-g="${g}"]`);
-    if (body) { body.classList.toggle("open", openGroups.has(g)); body.querySelector("button[data-g]").setAttribute("aria-expanded", String(openGroups.has(g))); }
+    invalidate("range");
   }
+  let onlyDiff = true;
+  try { onlyDiff = localStorage.getItem(DIFF_KEY) !== "0"; } catch {}
 
+  const ICON = { kill: "⏱", sim: "🎯", wins: "🏁", cls: "🏆", move: "🏃", hip: "🔫", air: "🦘" };
   function renderTable() {
     const { ws, med } = calc;
-    const box = $("wcCards");
-    const anyAtt = ws.some((w) => chosenAtt(w.id).length);
-    $("wcKey").innerHTML = ws.length ? `<span><span class="good">■</span> ${esc(tr("wc.goodTip", "Best of the chosen weapons"))}</span> <span><span class="gold">■</span> ${esc(tr("wc.goldKey", "Best of the whole class"))}</span>`
-      + (anyAtt ? ` <span><span class="wc-mod">123</span> ${esc(tr("wc.modKey", "changed by attachments"))}</span>` : "") : "";
-    if (!ws.length) { box.innerHTML = `<p class="wc-dim wc-empty">${esc(tr("wc.search", "Type a weapon name…"))}</p>`; return; }
+    const box = $("wcTable");
+    document.title = [...ws.map((w) => w.name), tr("wc.title", "⚖️ Weapons")].join(" · ");
+    if (!ws.length) { box.innerHTML = `<p class="wc-dim wc-empty">${esc(tr("wc.empty", "Add a weapon above, or pick one in the ranking below."))}</p>`; return; }
     const vals = ws.map((w) => statValues({ p: w.p, rec: loadoutRec(recoilOf(w.id), effectsOf(w), hipAim()), range: st.range, hp: st.hp, aim: simState.aim, att: effectsOf(w) }));
     const stock = ws.map((w) => (chosenAtt(w.id).length ? statValues({ p: w.base, rec: recoilOf(w.id), range: st.range, hp: st.hp, aim: simState.aim, att: [] }) : null));
     const chosenBest = {};
     for (const m of METRICS) chosenBest[m.key] = bestOf(vals.map((v) => v[m.key]), m.dir);
-    const best = bestOf(med, -1) ?? (med.filter((v) => v != null).length ? Math.min(...med.filter((v) => v != null)) : null);
     const cbs = ws.map((w) => classBestFor(w.cat));
-    const td = (cls, inner, tip) => `<td class="${cls}"${tip ? ` title="${esc(tip)}"` : ""}>${inner}</td>`;
-    const row = (lab, cells, cls = "") => `<tr class="${cls}"><th scope="row" class="wc-lab">${lab}</th>${cells}</tr>`;
+    const td = (cls, inner, tip, extra = "") => `<td class="${cls}"${tip ? ` title="${esc(tip)}"` : ""}${extra}>${inner}</td>`;
+    const row = (lab, cells, cls = "", tip = "") => `<tr class="${cls}"><th scope="row" class="wc-lab"${tip ? ` title="${esc(tip)}"` : ""}>${lab}</th>${cells}</tr>`;
+    const val = (b, small = "") => `<b>${esc(b)}</b>${small ? `<small>${esc(small)}</small>` : ""}`;
+    const n = ws.length;
 
-    let h = `<table class="ranks-table wc-table" style="--n:${ws.length}"><colgroup><col class="wc-lab-col" />${ws.map(() => "<col />").join("")}</colgroup><thead><tr><th class="wc-lab"></th>`;
+    let h = `<table class="ranks-table wc-table" style="--n:${n}"><colgroup><col class="wc-lab-col" />${ws.map(() => "<col />").join("")}</colgroup><thead><tr><th class="wc-lab"></th>`;
     h += ws.map((w, i) => {
       const mode = tr("wc.mode." + w.p.mode, MODE_EN[w.p.mode] || w.p.mode) + (w.p.pellets > 1 ? " · " + tr("wc.pellets", "{n} pellets", { n: nf(w.p.pellets) }) : "");
-      return `<th scope="col" class="wc-wh" style="--c:${color(i)}"><div class="wc-whead"><img src="assets/weapons/${w.img}.webp" alt="" width="56" height="28" loading="lazy" onerror="this.style.visibility='hidden'" />`
-        + `<span class="wc-wname">${esc(w.name)}</span><span class="wc-wmeta">${esc(FACTION[w.fac] ?? "")} · ${esc(w.cat)}</span><span class="wc-wmeta">${esc(mode)}</span></div></th>`;
+      const tip = tr("wc.remove", "Click to remove {name}", { name: w.name });
+      return `<th scope="col" class="wc-wh" style="--c:${color(i)}"><div class="wc-whead"><img src="assets/weapons/${w.img}.webp" alt="" width="48" height="24" loading="lazy" onerror="this.style.visibility='hidden'" />`
+        + `<span class="wc-wname" title="${esc(w.name)}">${esc(w.name)}</span><span class="wc-wmeta" title="${esc(`${FACTION[w.fac] ?? ""} · ${w.cat} · ${mode}`)}">${esc(FACTION[w.fac] ?? "")} · ${esc(w.cat)} · ${esc(mode)}</span></div>`
+        + `<button type="button" class="wc-rm" data-rm="${w.id}" title="${esc(tip)}" aria-label="${esc(tip)}">✕</button></th>`;
     }).join("") + "</tr></thead>";
 
-    // headline: the kill time at the chosen range two ways — the exact maths (no recoil) and the simulator's best
-    // firing style (recoil, cone and bloom on); the simulator cells fill in as its results arrive (drawSim)
-    h += `<tbody class="wc-top open">`;
-    h += row(esc(tr("wc.medExact", "Median kill at {m} m, no recoil", { m: nf(st.range) })), ws.map((w, i) => {
+    // the verdict: how fast it kills here (exact, then with recoil), how much of the range it wins (against the
+    // chosen weapons, then against its whole class), and how it wants to be fired (moving, hip-fire, jumping)
+    h += `<tbody class="wc-top">`;
+    const best = bestOf(med, -1);   // null with one weapon, or when all are equal: no colour then
+    h += row(`${ICON.kill} ${esc(tr("wc.v.kill", "Kill at {m} m", { m: nf(st.range) }))}`, ws.map((w, i) => {
       const slower = slowerPct(med[i], best);
-      const cmp = med[i] == null || ws.length < 2 || best == null ? "" : slower === 0 || slower == null
-        ? tr("wc.fastest", "fastest") : tr("wc.slower", "{pct}% slower", { pct: nf(slower, slower < 10 ? 1 : 0) });
-      return td(`wc-med ${rank(med[i], -1, best, null)}`, `<b>${esc(fmtMs(med[i]))}</b>${cmp ? `<span class="wc-cmp">${esc(cmp)}</span>` : ""}`);
-    }).join(""), "wc-hl");
-    h += row(esc(tr("wc.medSim", "With recoil: best way to fire")), ws.map((w, i) => `<td class="wc-med" data-sim="${i}"><b>…</b></td>`).join(""), "wc-hl");
-    // range wins: the share of 0–max m each weapon kills fastest, here and against its whole class
-    const sh = calc.shares, shBest = Math.max(...sh);
-    h += row(esc(tr("wc.rangeWin", "Fastest at 0–{max} m", { max: nf(calc.maxR) })), ws.map((w, i) => td(`wc-med ${ws.length > 1 && sh[i] === shBest && shBest > 0 ? "good" : ""}`,
-      `<b>${esc(tr("wc.rangeShare", "{pct}% of ranges", { pct: nf(Math.round(sh[i] * 100)) }))}</b><span class="wc-cmp">${esc(tr("wc.rangeClass", "{pct}% against every {cat}, all body hits", { pct: nf(Math.round(classShare(i) * 100)), cat: w.cat }))}</span>`)).join(""), "wc-hl");
+      const cmp = med[i] == null || best == null || !slower ? "" : "+" + nf(slower, slower < 10 ? 1 : 0) + "%";
+      return td(rank(med[i], -1, best, null), val(fmtMs(med[i]), cmp), cmp ? tr("wc.slower", "{pct}% slower", { pct: nf(slower, slower < 10 ? 1 : 0) }) : "");
+    }).join(""), "wc-v", tr("wc.medExact", "Median kill at {m} m, no recoil", { m: nf(st.range) }));
+    h += row(`${ICON.sim} ${esc(tr("wc.v.sim", "With recoil"))}`, ws.map((w, i) => `<td class="wc-link" data-sim="${i}" data-tool="sim"><b>…</b></td>`).join(""), "wc-v", tr("wc.simTip", "The recoil simulator's best firing style, with cone, bloom and recoil. Click to open it."));
+    if (n > 1) {
+      const sh = calc.shares, shBest = Math.max(...sh);
+      h += row(`${ICON.wins} ${esc(tr("wc.rangeWin", "Fastest at 0–{max} m", { max: nf(calc.maxR) }))}`, ws.map((w, i) => td(sh[i] === shBest && shBest > 0 ? "good" : "",
+        val(pct(sh[i]) + "%"), tr("wc.rangeShare", "{pct}% of ranges", { pct: pct(sh[i]) }))).join(""), "wc-v");
+    }
+    const cs = ws.map(classStand);
+    const csBest = bestOf(cs.map((s) => (s ? s.best : null)), 1);
+    h += row(`${ICON.cls} ${esc(tr("wc.classRow", "Fastest in its class"))}`, ws.map((w, i) => {
+      const s = cs[i];
+      if (!s) return td("", "–");
+      const cls = s.best > 0 && s.best >= s.r.top - 1e-9 ? "gold" : csBest != null && s.best === csBest ? "good" : "";
+      return td(cls, val(pct(s.best) + "%"),
+        tr("wc.rangeClass", "{pct}% against every {cat}, all body hits", { pct: pct(s.best), cat: w.cat }) + " · " + tr("wg.col.band", "Best range") + ": " + bandText(s.r, s));
+    }).join(""), "wc-v", tr("wc.classTip", "Share of the type's ranges where this weapon kills fastest of every weapon of its type: stock, all body hits, 1,000 health."));
     const tv = ws.map(traitsOf);
     if (tv.some(Boolean)) {
-      h += row(esc(tr("wc.moveRow", "Moving while aiming")), ws.map((w, i) => {
-        const v = tv[i];
-        if (!v || !v.ads) return td("wc-med", "–");
-        const cost = v.strafeFree ? tr("wc.moveFree", "free") : tr("wc.moveCost", "+{pct}% cone", { pct: nf(Math.round((v.moveX - 1) * 100)) });
-        return td(`wc-med ${v.strafeFree ? "good" : ""}`, `<b>${esc(cost)}</b><span class="wc-cmp">${esc(tr("wc.airLine", "jumping: hits to {m} m", { m: nf(v.airM) }))}</span>`,
-          tr("wc.moveTip", "Moving widens the aimed cone this much. In the air every shot hits the body only up to this distance."));
-      }).join(""), "wc-hl");
+      const mx = tv.map((t) => (t && t.ads ? t.moveX : null)), hip = tv.map((t) => (t ? t.hipM : null)), air = tv.map((t) => (t ? t.airM : null));
+      const bMove = bestOf(mx, -1), bHip = bestOf(hip, 1), bAir = bestOf(air, 1);
+      h += row(`${ICON.move} ${esc(tr("wc.moveRow", "Moving while aiming"))}`, ws.map((w, i) => {
+        const t = tv[i];
+        if (!t || !t.ads) return td("", "–");
+        const cost = t.strafeFree ? tr("wc.moveFree", "free") : tr("wc.moveCost", "+{pct}% cone", { pct: nf(Math.round((t.moveX - 1) * 100)) });
+        return td(t.strafeFree || (bMove != null && t.moveX === bMove) ? "good" : "", val(cost));
+      }).join(""), "wc-v", tr("wc.moveTip2", "How much wider the aimed cone gets when you move. Free: aim and keep strafing."));
+      h += row(`${ICON.hip} ${esc(tr("wg.col.hip", "Hip moving"))}`, ws.map((w, i) => td(bHip != null && hip[i] === bHip ? "good" : "", val(fmtReach(hip[i])))).join(""), "wc-v",
+        tr("wc.hipTip", "Hip-fire on the move: every first shot still hits the body up to here."));
+      h += row(`${ICON.air} ${esc(tr("wg.r.air", "Jumping"))}`, ws.map((w, i) => td(bAir != null && air[i] === bAir ? "good" : "", val(fmtReach(air[i])))).join(""), "wc-v",
+        tr("wc.airTip", "In the air every shot hits the body only up to here: jump to dodge, land to shoot."));
     }
     h += "</tbody>";
 
-    for (const g of GROUPS) {
-      const ms = METRICS.filter((m) => m.group === g && vals.some((v) => v[m.key] != null) && !(onlyDiff && rowAllSame(vals, m.key)));
-      if (!ms.length) continue;
-      const open = openGroups.has(g);
-      h += `<tbody data-g="${g}" class="${open ? "open" : ""}"><tr class="wc-grp"><th colspan="${ws.length + 1}"><button type="button" data-g="${g}" aria-expanded="${open}"><span class="wc-caret" aria-hidden="true"></span>${esc(tr("wc.g." + g, GROUP_EN[g]))}</button></th></tr>`;
-      for (const m of ms) {
-        h += row(esc(tr("wc.k." + m.key, m.en)), ws.map((w, i) => {
-          const v = vals[i];
-          let cls = rank(v[m.key], m.dir, chosenBest[m.key], cbs[i][m.key]);
-          let tip = cls === "gold" ? tr("wc.goldTip", "Best of all {cat}", { cat: w.cat }) : cls === "good" ? tr("wc.goodTip", "Best of the chosen weapons") : "";
-          if (m.key === "windup" && w.p.delayHand) tip = tr("wc.windupHand", "Not in Census: typed in by hand");
-          const s0 = stock[i];
-          if (s0 && (s0[m.key] !== v[m.key] || s0[m.key + ":max"] !== v[m.key + ":max"])) {
-            cls += " wc-mod";
-            tip = tr("wc.modTip", "Changed by the attachments. Without them: {v}", { v: fmtUnit(m.unit, s0[m.key], s0[m.key + ":max"]) }) + (tip ? " · " + tip : "");
-          }
-          return td(cls, esc(fmtUnit(m.unit, v[m.key], v[m.key + ":max"])) + (m.key === "windup" && w.p.delayHand ? " ✍️" : ""), tip);
-        }).join(""));
+    // the detailed groups: one chip each; an open group's rows follow under the chips
+    const shown = (g) => METRICS.filter((m) => m.group === g && vals.some((v) => v[m.key] != null) && !(onlyDiff && rowAllSame(vals, m.key)));
+    const groups = [];
+    if (recoil && ws.some((w) => Object.keys(attsOf(w.id)).length)) groups.push({ g: "att", label: tr("wc.g.att", "Attachments") + (ws.some((w) => chosenAtt(w.id).length) ? ` (${nf(ws.reduce((m, w) => m + chosenAtt(w.id).length, 0))})` : "") });
+    for (const g of GROUPS) if (shown(g).length) groups.push({ g, label: tr("wc.g." + g, GROUP_EN[g]) });
+    const anyAtt = ws.some((w) => chosenAtt(w.id).length);
+    const key = `<span class="wc-key"><span><span class="good">■</span> ${esc(tr("wc.goodTip", "Best of the chosen weapons"))}</span><span><span class="gold">■</span> ${esc(tr("wc.goldKey", "Best of the whole class"))}</span>`
+      + (anyAtt ? `<span><span class="wc-mod">123</span> ${esc(tr("wc.modKey", "changed by attachments"))}</span>` : "") + `</span>`;
+    h += `<tbody class="wc-chipbody"><tr class="wc-chiprow"><th colspan="${n + 1}"><div class="wc-chips">`
+      + groups.map(({ g, label: l }) => `<button type="button" class="wc-chip" data-g="${g}" aria-expanded="${openGroups.has(g)}">${esc(l)}</button>`).join("")
+      + `<label class="wc-check"><input type="checkbox" id="wcDiff"${onlyDiff ? " checked" : ""} /> ${esc(tr("wc.onlyDiff", "Hide rows that are the same for all"))}</label>${key}</div></th></tr></tbody>`;
+    const head = (g, l) => `<tr class="wc-grp"><th colspan="${n + 1}"><button type="button" data-g="${g}" aria-expanded="true">${esc(l)}</button></th></tr>`;
+    for (const { g, label: l } of groups) {
+      if (!openGroups.has(g)) continue;
+      h += `<tbody data-g="${g}">` + head(g, l);
+      if (g === "att") {
+        for (const sl of SLOTS) {
+          if (!ws.some((w) => attsOf(w.id)[sl])) continue;
+          h += row(esc(tr("wc.sim.slot." + sl, SLOT_EN[sl])), ws.map((w) => {
+            const have = attsOf(w.id)[sl];
+            if (!have) return td("", "–");
+            const mine = (st.att[w.id] || {})[sl] || "";
+            return td("", `<select data-w="${w.id}" data-slot="${sl}" aria-label="${esc(w.name + " · " + tr("wc.sim.slot." + sl, SLOT_EN[sl]))}"><option value="">${esc(tr("wc.sim.noAtt", "none"))}</option>${have.map((nm) => {
+              const fx = attEffects(nm, descsOf(w.id)[nm], w.name, hipAim());
+              const note = fx ? (Object.keys(fx).length ? "" : " · " + tr("wc.sim.noCombat", "no effect on killing")) : " · " + tr("wc.sim.noEffect", "not modelled");
+              return `<option value="${esc(nm)}" ${mine === nm ? "selected" : ""}>${esc(nm + note)}</option>`;
+            }).join("")}</select>`);
+          }).join(""));
+        }
+      } else {
+        for (const m of shown(g)) {
+          h += row(esc(tr("wc.k." + m.key, m.en)), ws.map((w, i) => {
+            const v = vals[i];
+            let cls = rank(v[m.key], m.dir, chosenBest[m.key], cbs[i][m.key]);
+            let tip = cls === "gold" ? tr("wc.goldTip", "Best of all {cat}", { cat: w.cat }) : cls === "good" ? tr("wc.goodTip", "Best of the chosen weapons") : "";
+            if (m.key === "windup" && w.p.delayHand) tip = tr("wc.windupHand", "Not in Census: typed in by hand");
+            const s0 = stock[i];
+            if (s0 && (s0[m.key] !== v[m.key] || s0[m.key + ":max"] !== v[m.key + ":max"])) {
+              cls += " wc-mod";
+              tip = tr("wc.modTip", "Changed by the attachments. Without them: {v}", { v: fmtUnit(m.unit, s0[m.key], s0[m.key + ":max"]) }) + (tip ? " · " + tip : "");
+            }
+            // the free-shot counts open the ADAD calculator on that weapon
+            const adad = m.group === "strafe" ? ` data-tool="adad" data-w="${w.id}"` : "";
+            if (adad) { cls += " wc-link"; tip = (tip ? tip + " · " : "") + tr("wc.adadTip", "Click for the ADAD calculator"); }
+            return td(cls, esc(fmtUnit(m.unit, v[m.key], v[m.key + ":max"])) + (m.key === "windup" && w.p.delayHand ? " ✍️" : ""), tip, adad);
+          }).join(""));
+        }
       }
       h += "</tbody>";
     }
     box.innerHTML = h + "</table>";
   }
+  // the table's own controls: ✕, attachment menus, group chips, the "same rows" box, the cells that open a tool
+  $("wcTable").addEventListener("click", (e) => {
+    const rm = e.target.closest("button[data-rm]");
+    if (rm) { removeId(+rm.dataset.rm); return; }
+    const g = e.target.closest("button[data-g]");
+    if (g) { toggleGroup(g.dataset.g); return; }
+    const cell = e.target.closest("td[data-tool]");
+    if (cell) openTool(cell.dataset.tool, cell.dataset.w ? +cell.dataset.w : null);
+  });
+  $("wcTable").addEventListener("change", (e) => {
+    if (e.target.id === "wcDiff") {
+      onlyDiff = e.target.checked;
+      try { localStorage.setItem(DIFF_KEY, onlyDiff ? "1" : "0"); } catch {}
+      invalidate("range");
+      return;
+    }
+    const sel = e.target.closest("select[data-w]");
+    if (!sel) return;
+    const id = Number(sel.dataset.w);
+    st.att[id] = { ...(st.att[id] || {}), [sel.dataset.slot]: sel.value };
+    invalidate("range");
+  });
 
   // -------------------------------------------------------------- charts --
   const svgOpen = (W, H, aria) => `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${esc(aria)}" xmlns="http://www.w3.org/2000/svg">`;
   const plotBg = (L, T, W, H) => `<rect class="plot" x="${L}" y="${T}" width="${Math.max(0, W).toFixed(1)}" height="${Math.max(0, H).toFixed(1)}"/>`;
-  const legend = () => `<div class="wc-legend">${calc.ws.map((w, i) => `<span><span class="sw" style="background:${color(i)}"></span>${esc(w.name)}</span>`).join("")}</div>`;
+  const legend = (extra = "") => `<div class="wc-legend">${calc.ws.map((w, i) => `<span><span class="sw" style="background:${color(i)}"></span>${esc(w.name)}</span>`).join("")}${extra}</div>`;
   const chartWidth = (el) => Math.max(280, Math.floor(el.clientWidth || el.parentElement.clientWidth || 600));
-  const CH = 240;   // both line charts share one height, so the two panels side by side match
+  const CH = 220;   // both time-to-kill views start at this height; fitTtk() stretches them to the ways graph beside
+  let chartH = CH;
+  // side by side, the time-to-kill graph takes the height of the ways-to-fire graph, so both panels end on one line
+  function fitTtk() {
+    const grid = $("wcWays").closest(".wc-grid2");
+    const content = (p) => [...p.children].reduce((m, el) => m + (el.hidden ? 0 : el.offsetHeight), 0);
+    const two = getComputedStyle(grid).gridTemplateColumns.split(" ").length > 1;
+    const want = two ? Math.max(CH, Math.min(380, chartH + content($("wcWays").closest(".wc-panel")) - content($("wcTtk").closest(".wc-panel")))) : CH;
+    if (Math.abs(want - chartH) < 4) return;
+    chartH = want;
+    drawTtk(); drawCdf();
+  }
+  let ttkTab = "range";
+  const paintTtkTab = () => {
+    $("wcTabRange").setAttribute("aria-selected", String(ttkTab === "range"));
+    $("wcTabTime").setAttribute("aria-selected", String(ttkTab === "time"));
+    $("wcTtk").hidden = ttkTab !== "range";
+    $("wcCdf").hidden = ttkTab !== "time";
+  };
+  for (const [id, k] of [["wcTabRange", "range"], ["wcTabTime", "time"]]) $(id).addEventListener("click", () => { ttkTab = k; paintTtkTab(); $("wcReadout").innerHTML = ""; invalidate("charts"); });
 
   function drawTtk() {
     const el = $("wcTtk");
     const { ws, xs, curves, winners, maxR } = calc;
     if (!ws.length) { el.innerHTML = ""; $("wcReadout").innerHTML = ""; return; }
-    const W = chartWidth(el), H = CH, L = 56, R = 16, T = 10, STRIP = 12, B = 30 + STRIP + 18;
+    if (ttkTab !== "range") return;
+    const W = chartWidth(el), H = chartH, L = 50, R = 14, T = 8, STRIP = 10, B = 26 + STRIP + 14;
     const vals = curves.flat().filter((v) => v != null);
     const yMax = Math.max(100, ...vals) * 1.08;
-    const yt = niceTicks(yMax, 5), yTop = yt[yt.length - 1];
+    const yt = niceTicks(yMax, 4), yTop = yt[yt.length - 1];
     const X = (r) => L + (r / maxR) * (W - L - R);
     const Y = (v) => T + (1 - v / yTop) * (H - T - B);
     let s = svgOpen(W, H, tr("wc.ariaTtk", "Graph: time to kill by range for the chosen weapons")) + plotBg(L, T, W - L - R, H - T - B);
     for (const v of yt) s += `<line class="grid" x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}"/><text class="ax" x="${L - 6}" y="${Y(v) + 4}" text-anchor="end">${nf(v)}</text>`;
-    for (const r of niceTicks(maxR, 5)) s += `<line class="grid" x1="${X(r)}" x2="${X(r)}" y1="${T}" y2="${H - B}"/><text class="ax" x="${X(r)}" y="${H - B + 14}" text-anchor="middle">${nf(r)}</text>`;
+    for (const r of niceTicks(maxR, 5)) s += `<line class="grid" x1="${X(r)}" x2="${X(r)}" y1="${T}" y2="${H - B}"/><text class="ax" x="${X(r)}" y="${H - B + 13}" text-anchor="middle">${nf(r)}</text>`;
     s += `<text class="ax" x="${W - R}" y="${H - 2}" text-anchor="end">${esc(tr("wc.xRange", "Range (m)"))}</text>`;
-    s += `<text class="ax" transform="translate(12 ${(T + H - B) / 2}) rotate(-90)" text-anchor="middle">${esc(tr("wc.yMs", "Time to kill (ms)"))}</text>`;
+    s += `<text class="ax" transform="translate(11 ${(T + H - B) / 2}) rotate(-90)" text-anchor="middle">${esc(tr("wc.yMs", "Time to kill (ms)"))}</text>`;
     curves.forEach((c, i) => {
       let d = "", pen = false;
       c.forEach((v, k) => {
@@ -733,16 +751,20 @@ async function boot() {
       });
       s += `<path d="${d}" fill="none" stroke="${color(i)}" stroke-width="2" stroke-linejoin="round"/>`;
     });
-    // winner strip: who kills fastest at each range
+    // the strip under the plot: who kills fastest at each range; with one weapon, where it is the fastest of its whole
+    // class (gold) or within 10 % of it (green): the class race, stock class, all body hits
     const cw = (W - L - R) / (xs.length - 1);
-    winners.forEach((w, k) => {
-      const x = Math.max(L, X(xs[k]) - cw / 2), x2 = Math.min(W - R, X(xs[k]) + cw / 2);
-      s += `<rect x="${x.toFixed(1)}" y="${H - B + 20}" width="${(x2 - x).toFixed(1)}" height="${STRIP - 4}" fill="${w < 0 ? "var(--border)" : color(w)}"/>`;
+    const one = ws.length === 1 ? classStrip(ws[0], xs) : null;
+    xs.forEach((r, k) => {
+      const x = Math.max(L, X(r) - cw / 2), x2 = Math.min(W - R, X(r) + cw / 2);
+      const fill = one ? (one[k] === 2 ? "var(--wc-gold)" : one[k] === 1 ? "var(--wc-good)" : "var(--border)") : winners[k] < 0 ? "var(--border)" : color(winners[k]);
+      s += `<rect x="${x.toFixed(1)}" y="${H - B + 18}" width="${(x2 - x).toFixed(1)}" height="${STRIP - 3}" fill="${fill}"/>`;
     });
-    s += `<text class="ax" x="${L}" y="${H - 2}" text-anchor="start">${esc(tr("wc.winner", "Fastest at each range"))}</text>`;
+    s += `<text class="ax" x="${L}" y="${H - 2}" text-anchor="start">${esc(one ? tr("wc.classRow", "Fastest in its class") : tr("wc.winner", "Fastest at each range"))}</text>`;
     s += `<line class="mark" x1="${X(st.range)}" x2="${X(st.range)}" y1="${T}" y2="${H - B}"/><text class="ax mark-t" x="${Math.min(W - R, X(st.range) + 5)}" y="${T + 12}" ${X(st.range) > W - 70 ? 'text-anchor="end" dx="-10"' : ""}>${esc(fmtM(st.range))}</text>`;
     s += `<line class="cursor" id="wcCur" x1="0" x2="0" y1="${T}" y2="${H - B}" visibility="hidden"/></svg>`;
-    el.innerHTML = s + `<div class="wc-legend">${calc.ws.map((w, i) => `<span><span class="sw" style="background:${color(i)}"></span>${esc(w.name)}</span>`).join("")}<span><span class="sw" style="background:var(--border)"></span>${esc(tr("wc.tie", "tie / no kill"))}</span></div>`;
+    el.innerHTML = s + legend(ws.length > 1 ? `<span><span class="sw" style="background:var(--border)"></span>${esc(tr("wc.tie", "tie / no kill"))}</span>`
+      : `<span><span class="sw" style="background:var(--wc-gold)"></span>${esc(tr("wc.goldTip", "Best of all {cat}", { cat: ws[0].cat }))}</span><span><span class="sw" style="background:var(--wc-good)"></span>${esc(tr("wg.col.near", "Within 10 %"))}</span>`);
     const svg = el.querySelector("svg"), cur = el.querySelector("#wcCur"), out = $("wcReadout");
     const idx = (clientX) => {
       const box = svg.getBoundingClientRect();
@@ -755,7 +777,7 @@ async function boot() {
       out.innerHTML = `<b>${esc(tr("wc.readoutAt", "At {m} m", { m: nf(r) }))}</b>` + ws.map((w, i) => `<span><span class="sw" style="background:${color(i)}"></span>${esc(w.name)}: ${esc(fmtMs(curves[i][k]))}</span>`).join("");
     };
     svg.addEventListener("pointermove", (e) => show(idx(e.clientX)));
-    svg.addEventListener("pointerdown", (e) => {          // a click or tap sets the range for the other graphs and the table
+    svg.addEventListener("pointerdown", (e) => {          // a click or tap sets the range for everything else
       const k = idx(e.clientX);
       show(k);
       st.range = Math.round(xs[k]);
@@ -767,10 +789,10 @@ async function boot() {
 
   function drawCdf() {
     const el = $("wcCdf");
-    $("wcCdfNote").textContent = tr("wc.cdfNote2", "At {m} m. Further left is better; the dot marks the median.", { m: nf(st.range) });
     const { ws, dists, med } = calc;
     if (!ws.length) { el.innerHTML = ""; return; }
-    const W = chartWidth(el), H = CH, L = 56, R = 16, T = 10, B = 30;
+    if (ttkTab !== "time") return;
+    const W = chartWidth(el), H = chartH, L = 50, R = 14, T = 8, B = 28;
     const reach = dists.map((d) => quantileMs(d, 0.99) ?? quantileMs(d, 0.5) ?? 0);
     const xMax = Math.max(200, ...reach) * 1.05;
     const xt = niceTicks(xMax, 6), xTop = xt[xt.length - 1];
@@ -778,9 +800,9 @@ async function boot() {
     const Y = (p) => T + (1 - p) * (H - T - B);
     let s = svgOpen(W, H, tr("wc.ariaCdf", "Graph: chance of having killed by a given time")) + plotBg(L, T, W - L - R, H - T - B);
     for (const p of [0, 0.25, 0.5, 0.75, 1]) s += `<line class="grid" x1="${L}" x2="${W - R}" y1="${Y(p)}" y2="${Y(p)}"/><text class="ax" x="${L - 6}" y="${Y(p) + 4}" text-anchor="end">${nf(p * 100)}%</text>`;
-    for (const v of xt) s += `<line class="grid" x1="${X(v)}" x2="${X(v)}" y1="${T}" y2="${H - B}"/><text class="ax" x="${X(v)}" y="${H - B + 14}" text-anchor="middle">${nf(v)}</text>`;
+    for (const v of xt) s += `<line class="grid" x1="${X(v)}" x2="${X(v)}" y1="${T}" y2="${H - B}"/><text class="ax" x="${X(v)}" y="${H - B + 13}" text-anchor="middle">${nf(v)}</text>`;
     s += `<text class="ax" x="${(L + W - R) / 2}" y="${H - 2}" text-anchor="middle">${esc(tr("wc.xMs", "Time (ms)"))}</text>`;
-    s += `<text class="ax" transform="translate(12 ${(T + H - B) / 2}) rotate(-90)" text-anchor="middle">${esc(tr("wc.yChance", "Chance killed"))}</text>`;
+    s += `<text class="ax" transform="translate(11 ${(T + H - B) / 2}) rotate(-90)" text-anchor="middle">${esc(tr("wc.yChance", "Chance killed"))}</text>`;
     dists.forEach((d, i) => {
       let path = `M${X(0)} ${Y(0)}`, prev = 0;
       d.ms.forEach((t, k) => {
@@ -793,6 +815,167 @@ async function boot() {
       if (med[i] != null && med[i] <= xTop) s += `<circle cx="${X(med[i]).toFixed(1)}" cy="${Y(0.5)}" r="4" fill="${color(i)}"><title>${esc(ws[i].name)}: ${esc(fmtMs(med[i]))}</title></circle>`;
     });
     el.innerHTML = s + "</svg>" + legend();
+    $("wcReadout").textContent = tr("wc.cdfNote2", "At {m} m. Further left is better; the dot marks the median.", { m: nf(st.range) });
+  }
+
+  // ways to fire: how far every first shot still lands on the body, per way and weapon (square-root scale, so the
+  // 11 m of a jump and the 115 m of an aimed strafe both read)
+  function drawWays() {
+    const el = $("wcWays");
+    if (!calc || !calc.ws.length) { el.innerHTML = ""; return; }
+    if (!recoil) { el.innerHTML = `<p class="wc-dim">${esc(tr("wc.sim.wait", "Loading recoil data…"))}</p>`; return; }
+    const rows = waysRows(calc.ws.map(traitsOf));
+    const all = rows.flatMap((r) => r.cells.filter(Boolean).map((c) => c.reach)).filter(Number.isFinite);
+    const cap = Math.min(150, Math.max(10, ...all));
+    const f = (m) => (Number.isFinite(m) ? Math.sqrt(Math.min(cap, m)) / Math.sqrt(cap) : 1);
+    el.innerHTML = `<ol class="wc-ways">` + rows.map((r) => `<li class="wc-way${/Air$/.test(r.way) ? " wc-air" : ""}"><span class="wc-wl">${esc(tr("wg.way." + r.way, WAY_EN[r.way]))}</span><span class="wc-wbars">`
+      + r.cells.map((c, i) => (c
+        ? `<span class="wc-wbar" style="--c:${color(i)}" title="${esc(`${calc.ws[i].name}: ${fmtReach(c.reach)} · ${deg(c.cone)}`)}"><span class="wc-wtrack"><i style="width:${(f(c.reach) * 100).toFixed(1)}%"></i></span><b>${esc(fmtReach(c.reach))}</b></span>`
+        : `<span class="wc-wbar"><span class="wc-wtrack"></span><b>–</b></span>`)).join("")
+      + `</span></li>`).join("") + `</ol>`;
+  }
+
+  // --------------------------------------------------------- class ranking --
+  let classSort = null;   // { key, dir } once a header is clicked; null = the default order (fastest first)
+  const CLASS_COLS = [
+    ["rank", "#", 1], ["name", "wg.col.weapon", 1], ["kill", "wc.v.kill", 1], ["best", "wg.col.best", -1], ["near", "wg.col.near", -1],
+    ["band", "wg.col.band", 1], ["move", "wg.col.move", 1], ["free", "wc.col.free", -1], ["hip", "wg.col.hip", -1],
+  ];
+  const COL_EN = { "wg.col.weapon": "Weapon", "wc.v.kill": "Kill at {m} m", "wg.col.best": "Fastest", "wg.col.near": "Within 10 %", "wg.col.band": "Best range", "wg.col.move": "Moving cost", "wc.col.free": "Free shots", "wg.col.hip": "Hip moving" };
+  function renderClass() {
+    const box = $("wcClassBox");
+    if (!box.open) return;
+    if (!classPicked && selected().length) { classCat = selected()[0].cat; classPicked = true; }
+    $("wcClassCat").value = classCat;
+    const table = $("wcClass");
+    if (!classCat) { typesTable(table); return; }
+    const r = raceOf(classCat);
+    const k = nearestIndex(r.xs, Math.min(st.range, r.max));
+    const killAt = r.xs[k];
+    $("wcClassNote").textContent = tr("wc.class.note", "Stock, all body hits, 1,000 health. Click a name to compare it.");
+    // one row per set of identical twins, named by a chosen one or the shortest name
+    const sets = new Map();
+    for (const w of r.ws) { const key = twinKey(w); (sets.get(key) || sets.set(key, []).get(key)).push(w); }
+    const chosen = new Set(st.ids);
+    let rows = [...sets.values()].map((g) => {
+      const w = g.find((x) => chosen.has(x.id)) || [...g].sort((a, b) => a.name.length - b.name.length)[0];
+      const i = r.ws.indexOf(w), s = r.stand.get(w.id), t = stockTraits(w);
+      return { w, g, name: w.name, s, best: s.best, near: s.near, band: s.band ? r.xs[s.band.from] : null, kill: r.curves[i][k],
+        move: t && t.ads ? t.moveX : null, strafeFree: !!(t && t.strafeFree), free: stockFree(w), hip: t ? t.hipM : null };
+    });
+    rows = rankClassRows(rows);
+    rows.forEach((x, i) => { x.rank = i + 1; });
+    if (classSort) {
+      const { key, dir } = classSort;
+      const v = (x) => (key === "free" && x.free >= NO_BLOOM ? Infinity : x[key]);
+      rows.sort((a, b) => {
+        const va = v(a), vb = v(b);
+        if (va == null && vb == null) return a.rank - b.rank;
+        if (va == null) return 1;
+        if (vb == null) return -1;
+        return (typeof va === "string" ? va.localeCompare(vb) : va - vb) * dir || a.rank - b.rank;
+      });
+    }
+    const killBest = Math.min(...rows.map((x) => x.kill).filter((v) => v != null));
+    const head = CLASS_COLS.map(([key, k]) => {
+      const text = key === "rank" ? "#" : tr(k, COL_EN[k], { m: nf(killAt) });
+      const sort = classSort && classSort.key === key ? ` aria-sort="${classSort.dir > 0 ? "ascending" : "descending"}"` : "";
+      return `<th scope="col" data-sort="${key}"${sort}>${esc(text)}</th>`;
+    }).join("");
+    table.innerHTML = `<thead><tr>${head}</tr></thead><tbody>` + rows.map((x) => {
+      const others = x.g.filter((y) => y !== x.w).map((y) => y.name);
+      const more = others.length ? ` <span class="wc-more" title="${esc(tr("wg.sameAs", "Same numbers: {names}", { names: others.join(", ") }))}">+${nf(others.length)}</span>` : "";
+      const move = x.move == null ? "–" : x.strafeFree ? tr("wg.free", "free") : "+" + nf(Math.round((x.move - 1) * 100)) + "%";
+      const free = x.free == null ? "–" : x.free >= NO_BLOOM ? tr("wc.noBloom", "no bloom") : nf(x.free);
+      const cur = x.g.some((y) => chosen.has(y.id));
+      return `<tr${cur ? ' class="wc-cur"' : ""}><td>${x.rank}</td><td class="wc-cn"><a href="?w=${x.w.id}" data-add="${x.w.id}">${esc(x.w.name)}</a>${more} <span class="wc-wmeta">${esc(FACTION[x.w.fac] ?? "")}</span></td>`
+        + `<td class="${x.kill != null && x.kill === killBest ? "gold" : ""}">${esc(fmtMs(x.kill))}</td><td class="${x.best > 0 && x.best >= r.top - 1e-9 ? "gold" : ""}">${pct(x.best)}%</td><td>${pct(x.near)}%</td>`
+        + `<td>${esc(bandText(r, x.s))}</td><td>${esc(move)}</td><td>${esc(free)}</td><td>${esc(fmtReach(x.hip))}</td></tr>`;
+    }).join("") + `</tbody>`;
+  }
+  // every type: how it wants to be fired (the old guide's front table); a row opens that type
+  function typesTable(table) {
+    $("wcClassNote").textContent = tr("wc.class.typesNote", "Medians of every weapon of the type. Click a type to rank its weapons.");
+    const med = (xs) => { const s = xs.filter((x) => x != null && Number.isFinite(x)).sort((a, b) => a - b); return s.length ? s[s.length >> 1] : null; };
+    const th = (k, en) => `<th scope="col">${esc(tr(k, en))}</th>`;
+    table.innerHTML = `<thead><tr>${th("wg.col.type", "Type")}${th("wg.col.n", "Weapons")}${th("wg.col.free", "Strafe-free aim")}${th("wg.col.adsMove", "Aim moving")}${th("wg.col.hip", "Hip moving")}${th("wg.col.air", "Jumping")}</tr></thead><tbody>`
+      + cats.map((c) => {
+        const ws = byCat.get(c), t = ws.map(stockTraits), a = t.filter((x) => x && x.ads);
+        return `<tr><td class="wc-cn"><a href="?c=${encodeURIComponent(c)}" data-cat="${esc(c)}">${esc(c)}</a></td><td>${nf(ws.length)}</td>`
+          + `<td>${a.length ? pct(a.filter((x) => x.strafeFree).length / a.length) + "%" : "–"}</td><td>${esc(fmtReach(med(a.map((x) => x.adsMoveM))))}</td>`
+          + `<td>${esc(fmtReach(med(t.map((x) => x && x.hipM))))}</td><td>${esc(fmtReach(med(t.map((x) => x && x.airM))))}</td></tr>`;
+      }).join("") + `</tbody>`;
+  }
+  $("wcClassBox").addEventListener("toggle", () => { if ($("wcClassBox").open) invalidate("class"); });
+  $("wcClassCat").addEventListener("change", () => { classCat = $("wcClassCat").value; classPicked = true; classSort = null; invalidate("class"); });
+  $("wcClass").addEventListener("click", (e) => {
+    const a = e.target.closest("a[data-add], a[data-cat]");
+    if (a) {
+      if (e.ctrlKey || e.metaKey || e.shiftKey) return;   // a new tab gets the weapon (or type) on its own
+      e.preventDefault();
+      if (a.dataset.cat) { classCat = a.dataset.cat; classSort = null; invalidate("class"); return; }
+      const id = +a.dataset.add;
+      if (st.ids.includes(id) || addId(id)) document.querySelector(".wc-statbox").scrollIntoView({ block: "start", behavior: "smooth" });
+      return;
+    }
+    const th = e.target.closest("th[data-sort]");
+    if (!th) return;
+    const key = th.dataset.sort, col = CLASS_COLS.find((c) => c[0] === key);
+    classSort = classSort && classSort.key === key ? { key, dir: -classSort.dir } : { key, dir: col ? col[2] : 1 };
+    invalidate("class");
+  });
+
+  // ------------------------------------------------------------ firing tools --
+  // one fold, three tabs: the recoil simulator (every chosen weapon), the ADAD calculator and the burst tables (one
+  // weapon, picked in the fold's own menu)
+  const tools = { tab: "sim", w: null };
+  const TABS = [["wcTabSim", "sim", "wcSimBox"], ["wcTabAdad", "adad", "wcAdad"], ["wcTabDeep", "deep", "wcDeepBox"]];
+  const toolsOpen = (tab) => $("wcTools").open && tools.tab === tab;
+  function paintTools() {
+    for (const [btn, k, box] of TABS) { $(btn).setAttribute("aria-selected", String(tools.tab === k)); $(box).hidden = tools.tab !== k; }
+    const ws = selected();
+    if (!ws.some((w) => w.id === tools.w)) tools.w = ws.length ? ws[0].id : null;
+    const sel = $("wcToolW");
+    sel.hidden = tools.tab === "sim" || ws.length < 2;
+    const opts = ws.map((w) => `<option value="${w.id}">${esc(w.name)}</option>`).join("");
+    if (sel.dataset.opts !== opts) { sel.innerHTML = opts; sel.dataset.opts = opts; }
+    if (tools.w != null) sel.value = String(tools.w);
+    $("wcToolNote").textContent = tools.tab === "sim"
+      ? tr("wc.sim.note5", "{m} m · {hp} health · your accuracy and headshot rate · each style tried 300 times", { m: nf(st.range), hp: nf(st.hp) })
+      : tools.tab === "adad" ? tr("wc.adad.note", "Your aim and stance from the bar, the weapon's attachments, today's Census numbers") : "";
+  }
+  function openTool(tab, id) {
+    tools.tab = tab;
+    if (id != null) tools.w = id;
+    $("wcTools").open = true;
+    invalidate("tools");
+    requestAnimationFrame(() => $("wcTools").scrollIntoView({ block: "start", behavior: "smooth" }));
+  }
+  for (const [btn, k] of TABS) $(btn).addEventListener("click", () => { tools.tab = k; invalidate("tools"); });
+  $("wcToolW").addEventListener("change", () => { tools.w = +$("wcToolW").value; invalidate("tools"); });
+  $("wcTools").addEventListener("toggle", () => invalidate("tools"));
+  if (location.hash === "#adad") { tools.tab = "adad"; $("wcTools").open = true; }
+  // an old guide link to a type (?c=) opens the class ranking on it and scrolls there, as the guide showed it first
+  if (classCat) { $("wcClassBox").open = true; setTimeout(() => $("wcClassBox").scrollIntoView({ block: "start" }), 300); }
+  else if (location.hash === "#adad") setTimeout(() => $("wcTools").scrollIntoView({ block: "start" }), 300);
+
+  // the ADAD calculator: its own module, loaded the first time its tab is shown; it reads the page's weapon, aim,
+  // stance, range and attachments, and a click on its cost graph sets the page range
+  let adadMod = null, adadLoad = null;
+  function updateAdad() {
+    if (!toolsOpen("adad")) return;
+    if (!adadMod) {
+      adadLoad ||= import("./weapon-adad.mjs?v=20261201-dense1").then((m) => { adadMod = m; invalidate("tools"); })
+        .catch(() => { $("wcToolNote").textContent = tr("wc.loadFail", "Weapon data could not be loaded."); });
+      return;
+    }
+    const w = weapons.get(tools.w);
+    adadMod.renderAdad({
+      weapon: w ? { id: w.id, name: w.name, fac: FACTION[w.fac] ?? "", cat: w.cat } : null, recoil,
+      stance: hipAim() ? "hip" : "ads", posture: simState.stance.startsWith("crouch") ? "crouch" : "stand",
+      atts: w ? chosenAtt(w.id) : [], range: st.range,
+      setRange: (m) => { st.range = Math.max(0, Math.min(+$("wcRange").max || 100, Math.round(m))); $("wcRange").value = st.range; paintLabels(); invalidate("range"); },
+    });
   }
 
   // ------------------------------------------------------ recoil simulator --
@@ -801,12 +984,6 @@ async function boot() {
   const simState = { aim: "ads", stance: "crouchStill", comp: 100, compX: 100, seed: newSeed() };
   const settingsKey = () => [simState.aim, simState.stance, simState.comp, simState.compX, st.acc, st.hsr, st.range, st.hp, st.fpsOn ? st.fps : 0].join("|");
   const simOpts = () => ({ stance: simState.stance, aim: simState.aim, comp: simState.comp / 100, compX: simState.compX / 100, acc: st.acc / 100, hsr: st.hsr / 100 });
-  // the Compensator's description for the sage lines (null when the gun cannot mount one;
-  // Census lists it under two names, Compensator beside Muzzle Brake)
-  const compDescOf = (id) => {
-    const d = descsOf(id);
-    return d["Compensator"] ?? d["Muzzle Brake"] ?? null;
-  };
   const paramsOf = (w, att) => {
     const x = recoilOf(w.id);
     if (!x || !x.fm) return null;
@@ -822,17 +999,15 @@ async function boot() {
   };
 
   // results: weapon key -> compareBursts result; class key -> best median of the class (gold)
-  // sageCache: weapon key -> the sage lines for that weapon at those settings (rides the same job)
-  const simCache = new Map(), classSim = new Map(), deepCache = new Map(), sageCache = new Map();   // deep dive: "burst|<key>" and "ranges|<key>"
+  const simCache = new Map(), classSim = new Map(), deepCache = new Map();   // burst tables: "burst|<key>" and "ranges|<key>"
   const lastShown = new Map();     // weapon id -> last result drawn (kept on screen, dimmed, while a new one is computed)
   let gen = 0, worker = null, posted = new Set();
   try {
-    worker = new Worker(new URL("weapon-sim-worker.mjs?v=20261109-sage1", import.meta.url), { type: "module" });
+    worker = new Worker(new URL("weapon-sim-worker.mjs?v=20261201-dense1", import.meta.url), { type: "module" });
     worker.onmessage = (e) => {
-      const { key, kind, result, sage } = e.data || {};
+      const { key, kind, result } = e.data || {};
       (kind === "class" ? classSim : kind === "burst" || kind === "ranges" ? deepCache : simCache).set(key, result);
-      if (kind === "weapon" && Array.isArray(sage)) sageCache.set(key, sage);
-      if (simCache.size > 300) { simCache.clear(); sageCache.clear(); }
+      if (simCache.size > 300) simCache.clear();
       invalidate("sim");
     };
     worker.onerror = () => { worker = null; posted = new Set(); invalidate("sim"); };
@@ -850,11 +1025,7 @@ async function boot() {
     const step = () => {
       if (my !== gen || !queue.length) return;
       const j = queue.shift();
-      if (j.kind === "weapon") {
-        const r = compareBursts(j.P, { distance: j.distance, hp: j.hp, runs: j.runs, seed: 1 });
-        simCache.set(j.key, r);
-        try { sageCache.set(j.key, sageLines(j.P, r, { distance: j.distance, hp: j.hp, runs: j.runs, seed: 1, ...(j.sage || {}) })); } catch { sageCache.set(j.key, []); }
-      }
+      if (j.kind === "weapon") simCache.set(j.key, compareBursts(j.P, { distance: j.distance, hp: j.hp, runs: j.runs, seed: 1 }));
       else if (j.kind === "burst") deepCache.set(j.key, burstAnalysis(j.P, { distance: j.distance, hp: j.hp, runs: j.runs, seed: 1 }));
       else if (j.kind === "ranges") deepCache.set(j.key, j.ranges.map((r) => { const b = compareBursts(j.P, { distance: r, hp: j.hp, runs: j.runs, seed: 1 }).best; return { range: r, best: b ? { median: b.median, burst: b.burst } : null }; }));
       else { let b = null; for (const P of j.Ps) { const r = compareBursts(P, { distance: j.distance, hp: j.hp, runs: j.runs, seed: 1 }).best; if (r && (b == null || r.median < b)) b = r.median; } classSim.set(j.key, b); }
@@ -875,19 +1046,18 @@ async function boot() {
     ].map(([i, t]) => `<span>${i} ${esc(t)}</span>`).join("") + `<span class="wc-dim">${esc(tr("wc.sim.ghostKey", "faint dots: {n} more sprays", { n: nf(GHOST_SPRAYS) }))}</span>`;
   }
 
+  // the simulator always runs for the table's "with recoil" row; its cards are drawn only while its tab is open
   function drawSim() {
     const el = $("wcSim");
     if (!calc || !calc.ws.length) { el.innerHTML = ""; return []; }
     if (!recoil) { el.innerHTML = `<p class="wc-dim">${esc(tr("wc.sim.wait", "Loading recoil data…"))}</p>`; return []; }
-    $("wcSimNote").textContent = tr("wc.sim.note4", "{m} m, {hp} health, your accuracy and headshot rate, with cone, bloom and recoil. Each firing style is tried 300 times.", { m: nf(st.range), hp: nf(st.hp) });
-    paintSeg(); paintSimLegend();
     const sk = settingsKey(), jobs = [];
     const res = calc.ws.map((w) => {
       const att = chosenAtt(w.id), key = `${w.id}|${att.join("+")}|${sk}`;
       if (simCache.has(key)) { const r = simCache.get(key); lastShown.set(w.id, r); return { r, busy: false }; }
       const P = paramsOf(w, att);
       if (!P) return { r: null, busy: false, none: true };
-      jobs.push({ key, kind: "weapon", P, distance: st.range, hp: st.hp, runs: SIM_RUNS, sage: { weaponName: w.name, hip: simState.aim === "hip", compDesc: compDescOf(w.id) } });
+      jobs.push({ key, kind: "weapon", P, distance: st.range, hp: st.hp, runs: SIM_RUNS });
       return { r: lastShown.get(w.id) || null, busy: true };
     });
     const classKey = (cat) => `${cat}|${sk}`;
@@ -901,14 +1071,16 @@ async function boot() {
     const bestMed = bestOf(meds, -1);
     const cls = (v, w) => { const cb = classSim.get(classKey(w.cat)); return v != null && cb != null && v <= cb * (1 + 1e-9) ? "gold" : v != null && v === bestMed ? "good" : ""; };
     // the table's "with recoil" row
-    for (const cell of document.querySelectorAll("#wcCards td[data-sim]")) {
+    for (const cell of document.querySelectorAll("#wcTable td[data-sim]")) {
       const i = +cell.dataset.sim, x = res[i], w = calc.ws[i];
       if (!x || !w) continue;
       const b = x.r && x.r.best;
-      cell.className = `wc-med ${b ? cls(b.median, w) : ""}${x.busy ? " wc-busy" : ""}`;
-      cell.innerHTML = x.none ? "–" : b ? `<b>${esc(fmtMs(b.median))}</b><span class="wc-cmp">${esc(styleLabel(b.burst, w.p.burstN))}</span>`
+      cell.className = `wc-link ${b ? cls(b.median, w) : ""}${x.busy ? " wc-busy" : ""}`;
+      cell.innerHTML = x.none ? "–" : b ? `<b>${esc(fmtMs(b.median))}</b><small>${esc(styleLabel(b.burst, w.p.burstN))}</small>`
         : x.r ? `<b>${esc(tr("wc.never", "no kill"))}</b>` : "<b>…</b>";
     }
+    if (!toolsOpen("sim")) return jobs;
+    paintSeg(); paintSimLegend();
 
     // one scale for every spray picture, so the patterns can be compared by eye
     const sprays = calc.ws.map((w, i) => { const P = !res[i].none && paramsOf(w, chosenAtt(w.id)); return P ? sprayData(w, P) : null; });
@@ -922,26 +1094,23 @@ async function boot() {
       const bars = rows.map((r) => `<li class="${best && r.burst === best.burst ? "best" : ""}"><span class="lab">${esc(styleLabel(r.burst, w.p.burstN))}</span><span class="wc-meter"><i style="width:${r.median == null ? 0 : Math.max(2, r.median / worst * 100).toFixed(1)}%;background:${color(i)}"></i></span><span class="v">${r.median == null ? esc(tr("wc.never", "no kill")) : esc(fmtMs(r.median))} · ${nf(r.killRate * 100)}%</span></li>`).join("");
       const att = chosenAtt(w.id);
       const sub = !x.r ? esc(tr("wc.sim.busy", "simulating…")) : !best ? esc(tr("wc.sim.nobest", "Cannot kill reliably at this range with this setup")) : att.length ? esc(att.join(" · ")) : "";
-      const sage = sageCache.get(`${w.id}|${chosenAtt(w.id).join("+")}|${sk}`) || [];
-      const sageHtml = sage.length ? `<div class="wc-sage"><div class="wc-sagehead">${esc(tr("wc.sage.title", SAGE_TEXT.title))}</div><ul>${sage.map((line) => `<li>${esc(tr("wc.sage." + line.key, SAGE_TEXT[line.key] || line.key, line))}</li>`).join("")}</ul></div>` : "";
-      return `<article class="wc-sim${x.busy ? " wc-busy" : ""}" style="--c:${color(i)}"><div class="wc-simhead"><b>${esc(w.name)}</b><span class="wc-dim">${sub}</span></div>${sageHtml}
+      return `<article class="wc-sim${x.busy ? " wc-busy" : ""}" style="--c:${color(i)}"><div class="wc-simhead"><b>${esc(w.name)}</b><span class="wc-dim">${sub}</span></div>
         <div class="wc-simbody"><div><div class="wc-barhead"><span>${esc(tr("wc.sim.style", "Firing style"))}</span><span>${esc(tr("wc.sim.medRate", "median · kills"))}</span></div><ul class="wc-bars">${bars}</ul></div>${sprayFigure(sprays[i], S, i)}</div></article>`;
     }).join("");
     return jobs;
   }
 
-  // ------------------------------------------------------------ deep dive --
-  // Dorf's workbook tables, rebuilt from our own numbers, for one weapon (the first chosen, or the one picked here):
-  // the Burst Analysis (per-shot hit chances), time to kill / best burst / kills per magazine over distance (log
-  // axis, with his reference bands) and the Advanced Timings. Perfect aim throughout, so the weapon's
-  // own cone, recoil and falloff are what shows: at the chest by default, at the page headshot rate
-  // when the "follow" box is ticked (the reference bands are chest-aimed, so they hide in that case).
-  // Folded by default; nothing is computed while it is closed.
-  let deepId = null, deepTimingsOpen = false;   // the timings block is folded; its open state survives redraws
+  // ------------------------------------------------------------ burst tables --
+  // Dorf's workbook tables, rebuilt from our own numbers, for one weapon (the fold's menu): the Burst Analysis
+  // (per-shot hit chances), time to kill / best burst / kills per magazine over distance (log axis, with his
+  // reference bands) and the Advanced Timings. Perfect aim throughout, so the weapon's own cone, recoil and falloff
+  // are what shows: at the chest by default, at the page headshot rate when the "follow" box is ticked (the reference
+  // bands are chest-aimed, so they hide then). Nothing is computed while the tab is closed.
+  let deepTimingsOpen = false;   // the timings block is folded; its open state survives redraws
   let deepFollow = false;
   try { deepFollow = localStorage.getItem(FOLLOW_KEY) === "1"; } catch {}
-  const DEEP_KEY = "ps2-elite-kd-wc-deep";   // deep dive timings inputs, kept between visits like the other settings
-  const deepInputs = { fps: 150, resY: 2160, fov: 74, zoom: 1.35 };   // timings inputs, Dorf's saved values
+  const DEEP_KEY = "ps2-elite-kd-wc-deep";   // the timings inputs, kept between visits like the other settings
+  const deepInputs = { fps: 150, resY: 2160, fov: 74, zoom: 1.35 };   // Dorf's saved values
   try {
     const j = JSON.parse(localStorage.getItem(DEEP_KEY) || "null");
     if (j && typeof j === "object") for (const k of ["fps", "resY", "fov", "zoom"]) if (Number.isFinite(+j[k]) && +j[k] > 0) deepInputs[k] = +j[k];
@@ -999,10 +1168,9 @@ async function boot() {
   function drawDeep() {
     const el = $("wcDeep");
     if (!calc || !calc.ws.length) { el.innerHTML = ""; return []; }
-    if (!$("wcDeepBox").open) return [];
+    if (!toolsOpen("deep")) return [];
     if (!recoil) { el.innerHTML = `<p class="wc-dim">${esc(tr("wc.sim.wait", "Loading recoil data…"))}</p>`; return []; }
-    if (!deepId || !calc.ws.some((w) => w.id === deepId)) deepId = calc.ws[0].id;
-    const w = calc.ws.find((x) => x.id === deepId);
+    const w = calc.ws.find((x) => x.id === tools.w) || calc.ws[0];
     const att = chosenAtt(w.id), sk = settingsKey();
     const key = `${w.id}|${att.join("+")}|${sk}|${deepFollow ? "f1" : "f0"}`;
     const P = paramsOf(w, att);
@@ -1014,13 +1182,12 @@ async function boot() {
     const burst = deepCache.get("burst|" + key), ranges = deepCache.get("ranges|" + key);
     const busy = `<p class="wc-dim">${esc(tr("wc.sim.busy", "simulating…"))}</p>`;
     const fig = (cap, body, extra = "") => `<figure><figcaption>${esc(cap)}</figcaption><div class="wc-chart">${body}</div>${extra}</figure>`;
-    const sel = `<label class="wc-field wc-deeppick"><span>${esc(tr("wc.deep.weapon", "Weapon"))}</span><select id="wcDeepW">${calc.ws.map((x) => `<option value="${x.id}" ${x.id === deepId ? "selected" : ""}>${esc(x.name)}</option>`).join("")}</select></label>`;
     const DORF_WORKBOOK = "https://drive.google.com/drive/folders/1ZCGUPWa530d2T0KvJrBpdesUGlmvYwB2";   // folder: the single-file link is dead
     const DORF_REDDIT = "https://www.reddit.com/user/EmperorDorf/";
     const deepNote = deepFollow
       ? tr("wc.deep.noteFollow", "Perfect aim: {hsr}% of shots at the head, the rest at the chest: only the weapon's cone, recoil and damage falloff count here. {m} m, {hp} health.", { hsr: nf(st.hsr), m: nf(st.range), hp: nf(st.hp) })
       : tr("wc.deep.note", "Perfect aim at the chest: only the weapon's cone, recoil and damage falloff count here. {m} m, {hp} health.", { m: nf(st.range), hp: nf(st.hp) });
-    let h = `<div class="wc-deephead">${sel}<p class="wc-note">${esc(deepNote)}</p><label class="wc-check"><input type="checkbox" id="wcDeepFollow" ${deepFollow ? "checked" : ""} title="${esc(tr("wc.deep.followTip", "Use your headshot-rate slider in the tables below, instead of aiming everything at the chest."))}" /> <span>${esc(tr("wc.deep.follow", "Follow my headshot rate"))}</span></label><p class="wc-note">${esc(tr("wc.deep.source", "Source:"))} <a href="${DORF_WORKBOOK}" target="_blank" rel="noopener noreferrer">${esc(tr("wc.deep.workbook", "Weapon Surgeon workbook"))}</a> · <a href="${DORF_REDDIT}" target="_blank" rel="noopener noreferrer">${esc(tr("wc.deep.reddit", "u/EmperorDorf on Reddit"))}</a></p></div><div class="wc-deepgrid">`;
+    let h = `<div class="wc-deephead"><p class="wc-note"><b>${esc(w.name)}</b> · ${esc(deepNote)} ${esc(tr("wc.deep.source", "Source:"))} <a href="${DORF_WORKBOOK}" target="_blank" rel="noopener noreferrer">${esc(tr("wc.deep.workbook", "Weapon Surgeon workbook"))}</a> · <a href="${DORF_REDDIT}" target="_blank" rel="noopener noreferrer">${esc(tr("wc.deep.reddit", "u/EmperorDorf on Reddit"))}</a></p><label class="wc-check"><input type="checkbox" id="wcDeepFollow" ${deepFollow ? "checked" : ""} title="${esc(tr("wc.deep.followTip", "Use your headshot-rate slider in the tables below, instead of aiming everything at the chest."))}" /> <span>${esc(tr("wc.deep.follow", "Follow my headshot rate"))}</span></label></div><div class="wc-deepgrid">`;
 
     // 1) hit chance by shot in a long burst, shots that never hit cut off
     const sw = (c, t) => `<span><span class="sw" style="background:${c}"></span>${esc(t)}</span>`;
@@ -1041,17 +1208,17 @@ async function boot() {
       deepFollow ? "" : `<div class="wc-legend">${sw("var(--wc-band-g)", tr("wc.deep.bandG", "fastest 15%"))}${sw("var(--wc-band-y)", tr("wc.deep.bandY", "average"))}${sw("var(--wc-band-r)", tr("wc.deep.bandR", "slower"))}</div>`);
     h += fig(tr("wc.deep.bestBurst", "Best burst length"), ranges && burstPts.length ? deepLine(burstPts, { xMax: calc.maxR, ymax: Math.max(4, ...burstPts.map((p) => p.y)), step: true, aria: tr("wc.deep.bestBurst", "Best burst length") }) : busy);
     h += fig(tr("wc.deep.kpm", "Kills per magazine"), deepLine(kpmPts, { xMax: calc.maxR, yfmt: (v) => nf(v, 1), aria: tr("wc.deep.kpm", "Kills per magazine") }));
-    h += `</div><p class="wc-dim">${esc(deepFollow ? tr("wc.deep.bandsFollow", "Reference bands hidden while following your headshot rate: EmperorDorf's bands are chest-aimed.") : tr("wc.deep.bands2", "Bands: EmperorDorf's 40 reference weapons at the same range."))}</p>`;
+    h += `</div>`;
 
     // 3) Advanced Timings: one row per firing style the simulator tries, the pulldown as first shot + every next one
     const T = deepTimings(P, deepInputs);
     const styles = new Set(stylesFor(P).filter((n) => n <= 20));
     const rec = T.recoil.filter((r) => styles.has(r.n)), cof = new Map(T.cof.map((r) => [r.n, r]));
-    const numIn = (id, label, v, min, max, step) => `<label class="wc-field"><span>${esc(label)}</span><input id="${id}" type="number" value="${v}" min="${min}" max="${max}" step="${step}"></label>`;
+    const numIn = (id, lab, v, min, max, step) => `<label class="wc-field"><span>${esc(lab)}</span><input id="${id}" type="number" value="${v}" min="${min}" max="${max}" step="${step}"></label>`;
     const th = (t) => `<th>${esc(t)}</th>`;
     const resPreset = resPresetFor(deepInputs.resY);
     const resField = `<label class="wc-field"><span>${esc(tr("wc.deep.resY", "Screen height (px)"))}</span><span class="wc-resrow"><input id="wcDeepResY" type="number" value="${deepInputs.resY}" min="720" max="4320" step="1"><select id="wcDeepResYPreset" aria-label="${esc(tr("wc.deep.resPreset", "Screen height preset"))}"><option value="1080"${resPreset === "1080" ? " selected" : ""}>1080p</option><option value="1440"${resPreset === "1440" ? " selected" : ""}>1440p</option><option value="2160"${resPreset === "2160" ? " selected" : ""}>2160p (4K)</option><option value="custom"${resPreset === "custom" ? " selected" : ""}>${esc(tr("wc.deep.resCustom", "Custom"))}</option></select></span></label>`;
-    h += `<details class="wc-fold wc-deep-timings" id="wcDeepTimings"${deepTimingsOpen ? " open" : ""}><summary>${esc(tr("wc.deep.timings", "Advanced timings and recoil control"))}</summary><p class="wc-note">${esc(tr("wc.deep.timingsNote", "Perfect bursting: how long to hold the trigger, how long to let go, and how far to pull down. His formulas, our numbers."))}</p>`
+    h += `<details class="wc-deep-timings" id="wcDeepTimings"${deepTimingsOpen ? " open" : ""}><summary>${esc(tr("wc.deep.timings", "Advanced timings and recoil control"))}</summary><p class="wc-note">${esc(tr("wc.deep.timingsNote", "Perfect bursting: how long to hold the trigger, how long to let go, and how far to pull down. His formulas, our numbers."))}</p>`
       + `<div class="wc-deepin">${numIn("wcDeepFps", tr("wc.deep.fps", "Frame rate (1% lows)"), deepInputs.fps, 30, 500, 1)}${resField}${numIn("wcDeepFov", tr("wc.deep.fov", "Field of view"), deepInputs.fov, 40, 120, 1)}${numIn("wcDeepZoom", tr("wc.deep.zoom", "Optical zoom"), deepInputs.zoom, 1, 4, 0.05)}</div>`
       + `<div class="wc-deepgrid wc-deepgrid2"><figure><figcaption>${esc(tr("wc.deep.msCap", "Times in ms"))}</figcaption><div class="ranks-table-wrap wc-table-wrap"><table class="ranks-table wc-deep-t"><thead><tr>${th(tr("wc.sim.style", "Firing style"))}${th(tr("wc.deep.down", "Hold"))}${th(tr("wc.deep.relRecoil", "Let go: recoil"))}${th(tr("wc.deep.relCof", "Let go: cone"))}</tr></thead><tbody>`
       + rec.map((r) => `<tr><td>${esc(styleLabel(r.n, P.burstN))}</td><td>${nf(r.down)}</td><td>${nf(r.release)}</td><td>${nf(cof.get(r.n).release)}</td></tr>`).join("") + `</tbody></table></div></figure>`
@@ -1062,9 +1229,7 @@ async function boot() {
     if (dt) dt.addEventListener("toggle", () => { deepTimingsOpen = dt.open; });
     return jobs;
   }
-  $("wcDeepBox").addEventListener("toggle", () => invalidate("sim"));
   $("wcDeep").addEventListener("change", (e) => {
-    if (e.target.id === "wcDeepW") { deepId = Number(e.target.value); invalidate("sim"); return; }
     if (e.target.id === "wcDeepFollow") { deepFollow = e.target.checked; try { localStorage.setItem(FOLLOW_KEY, deepFollow ? "1" : "0"); } catch {} invalidate("sim"); return; }
     if (e.target.id === "wcDeepResYPreset") {
       if (e.target.value === "custom") { $("wcDeepResY").focus(); return; }
@@ -1137,7 +1302,7 @@ async function boot() {
 
   $("wcReroll").addEventListener("click", () => { simState.seed = newSeed(); invalidate("sim"); });
 
-  // icon buttons: aim (ADS / hip) and stance (4)
+  // icon buttons in the settings bar: aim (ADS / hip) and stance (4)
   const ico = (body) => `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
   const stand = '<circle cx="12" cy="4.5" r="2.3"/><path d="M12 7.5v8M12 9.5l-4 4M12 9.5l4 4M12 15.5l-3 6.5M12 15.5l3 6.5"/>';
   const crouch = '<circle cx="11" cy="8" r="2.3"/><path d="M11 11l-1 5.5M11 12.5l5 1.5M10 16.5l6 1.5-1 4M10 16.5l-3 5"/>';
@@ -1149,9 +1314,10 @@ async function boot() {
     crouchMove: ico(crouch + speed), standMove: ico(stand + speed),
   };
   const STANCE_EN = { crouchStill: "Crouched, still", standStill: "Standing, still", crouchMove: "Crouched, moving", standMove: "Standing, moving" };
-  // aim (hip / ADS) also changes which attachments count (hip-only parts), so it redraws everything; stance is simulator-only
+  // aim (hip / ADS) changes the cones, the hip-only attachments and the class race, so it redraws everything; the
+  // stance is the simulator's and the ADAD calculator's
   const SEGS = [
-    ["wcSimAim", [["ads", "Aiming down sights", "wc.sim.ads"], ["hip", "Hip fire", "wc.sim.hip"]], () => simState.aim, (k) => { simState.aim = k; }, ["range", "cards"]],
+    ["wcSimAim", [["ads", "Aiming down sights", "wc.sim.ads"], ["hip", "Hip fire", "wc.sim.hip"]], () => simState.aim, (k) => { simState.aim = k; }, ["all"]],
     ["wcSimStance", STANCES.map((k) => [k, STANCE_EN[k], "wc.sim.st." + k]), () => simState.stance, (k) => { simState.stance = k; }, ["sim"]],
   ];
   function paintSeg() {
@@ -1163,14 +1329,14 @@ async function boot() {
   }
   for (const [id, , , set, what] of SEGS) $(id).addEventListener("click", (e) => { const b = e.target.closest("button[data-k]"); if (!b) return; set(b.dataset.k); paintSeg(); for (const x of what) invalidate(x); });
   const cp = $("wcSimComp");
-  cp.addEventListener("input", () => { simState.comp = +cp.value; $("wcSimCompV").textContent = nf(simState.comp) + "%"; invalidate("sim"); });
+  cp.addEventListener("input", () => { simState.comp = +cp.value; $("wcSimCompV").textContent = nf(simState.comp) + "%"; paintRange(cp); invalidate("sim"); });
   const cpx = $("wcSimCompX");
-  cpx.addEventListener("input", () => { simState.compX = +cpx.value; $("wcSimCompXV").textContent = nf(simState.compX) + "%"; invalidate("sim"); });
+  cpx.addEventListener("input", () => { simState.compX = +cpx.value; $("wcSimCompXV").textContent = nf(simState.compX) + "%"; paintRange(cpx); invalidate("sim"); });
 
-  paintLabels(); paintSeg();
+  paintLabels(); paintSeg(); paintTtkTab();
   invalidate("all");
-  // recoil data after the first draw (it is the biggest file); the rows, the attachment menus and the simulator fill in when it lands
+  // recoil data after the first draw (it is the biggest file); cones, attachments and the simulator fill in when it lands
   fetch("assets/weapons/recoil.json").then((r) => (r.ok ? r.json() : null)).then((j) => {
-    if (j && j.weapons && j.atts) { recoil = j; pruneAtt(); classCache.clear(); invalidate("all"); }
+    if (j && j.weapons && j.atts) { recoil = j; pruneAtt(); classCache.clear(); stockCache.clear(); invalidate("all"); }
   }).catch(() => {});
 }
