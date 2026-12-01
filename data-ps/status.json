@@ -2,23 +2,25 @@
   "room": "ps",
   "running": false,
   "lastRun": {
-    "runId": "46751500701",
+    "runId": "46763941167",
     "kind": "discovery",
-    "startedAt": "2026-12-01T21:42:05.928Z",
-    "endedAt": "2026-12-01T21:42:27.175Z",
-    "seconds": 21,
+    "startedAt": "2026-12-01T22:51:31.641Z",
+    "endedAt": "2026-12-01T22:52:25.970Z",
+    "seconds": 54,
     "added": [],
     "updated": [
-      "[5117] Night5117"
+      "[G00N] luchorey2000",
+      "RJ77RJ",
+      "[TCWT] Kaboos"
     ],
     "failed": [],
     "stoppedEarly": null,
     "indexSize": 2719,
     "assists": {
       "calls": 1,
-      "rows": 188,
-      "players": 97,
-      "skipped": 65,
+      "rows": 65,
+      "players": 39,
+      "skipped": 23,
       "error": null
     },
     "servers": {
@@ -35,7 +37,7 @@
     }
   },
   "outlierGuard": {
-    "checkedAt": "2026-12-01T21:42:31.265Z",
+    "checkedAt": "2026-12-01T22:52:30.336Z",
     "rule": "robust z beyond ±6 AND past p99 + 3×(p99 − median) (or the mirror below p01)",
     "unexplained": 3,
     "explained": 20,
@@ -708,7 +710,7 @@
     ]
   },
   "bins": {
-    "checkedAt": "2026-12-01T21:42:32.184Z",
+    "checkedAt": "2026-12-01T22:52:31.165Z",
     "red": 19,
     "padding": 0,
     "adjusted": 294,
@@ -719,7 +721,7 @@
     "forensics": 0
   },
   "sessionStats": {
-    "checkedAt": "2026-12-01T21:42:31.279Z",
+    "checkedAt": "2026-12-01T22:52:30.349Z",
     "min": {
       "MIN_KILLS": 100,
       "SESSION_SEC": 600,
@@ -735,8 +737,8 @@
       "players": 2719,
       "withSessions": 2267,
       "measured": 1389,
-      "sessions": 40084,
-      "kills": 832396,
+      "sessions": 40126,
+      "kills": 833001,
       "xpPlayers": 0,
       "xpMeasured": 0,
       "xpSessions": 0
@@ -1350,7 +1352,7 @@
     "outliersUnexplained": 0
   },
   "forensics": {
-    "checkedAt": "2026-12-01T21:42:31.289Z",
+    "checkedAt": "2026-12-01T22:52:30.360Z",
     "candidates": [
       "thingzzvs",
       "wertytr",
@@ -1446,7 +1448,7 @@
     "players": []
   },
   "review": {
-    "checkedAt": "2026-12-01T21:42:31.300Z",
+    "checkedAt": "2026-12-01T22:52:30.372Z",
     "count": 304,
     "players": [
       {
@@ -3942,8 +3944,8 @@
         "threshold": 0.224,
         "dir": "<=",
         "vehicleCaught": 0.689,
-        "infantryCleared": 0.753,
-        "balanced": 0.721
+        "infantryCleared": 0.751,
+        "balanced": 0.72
       },
       "share": {
         "threshold": 0.569,
@@ -3954,7 +3956,7 @@
       }
     },
     "tagMin": 20,
-    "checkedAt": "2026-12-01T21:42:31.574Z",
+    "checkedAt": "2026-12-01T22:52:30.553Z",
     "coverage": {
       "players": 2712,
       "withSessions": 2264,
@@ -4117,9 +4119,9 @@
             "kd": 4.99,
             "kpm": 0.203,
             "ivi": 46.04,
-            "apk": 0.329,
+            "apk": 0.325,
             "share": 0.545,
-            "kills": 246,
+            "kills": 249,
             "flagged": false
           },
           {
@@ -4161,9 +4163,9 @@
             "kd": 4.387,
             "kpm": 0.284,
             "ivi": 366.67,
-            "apk": 0.458,
+            "apk": 0.456,
             "share": 0.552,
-            "kills": 546,
+            "kills": 548,
             "flagged": false
           }
         ]
@@ -4177,9 +4179,9 @@
             "kd": 0.264,
             "kpm": 0.073,
             "ivi": 233.106,
-            "apk": 0.77,
-            "share": 0.533,
-            "kills": 100,
+            "apk": 0.772,
+            "share": 0.537,
+            "kills": 101,
             "flagged": false
           },
           {
@@ -4264,7 +4266,7 @@
     }
   },
   "padderPenalty": {
-    "checkedAt": "2026-12-01T21:42:31.307Z",
+    "checkedAt": "2026-12-01T22:52:30.379Z",
     "ranked": 2697,
     "penalty": 0.1,
     "ref": 610.6,
@@ -4274,7 +4276,7 @@
     "players": []
   },
   "vehicleCut": {
-    "checkedAt": "2026-12-01T21:42:31.317Z",
+    "checkedAt": "2026-12-01T22:52:30.392Z",
     "ranked": 2697,
     "cut": 1532,
     "buckets": {
@@ -6550,7 +6552,7 @@
     "watch": []
   },
   "infantry": {
-    "checkedAt": "2026-12-01T21:42:32.554Z",
+    "checkedAt": "2026-12-01T22:52:31.528Z",
     "players": 2719,
     "counts": {
       "infantry": 1725,
@@ -6569,7 +6571,7 @@
   },
   "burst": {
     "rule": "KPM ≥ 5 and ≥ 15 kills in ≥ 2 min (one stored session, no 10-minute floor); skipped when within the player's own normal (≥ 5 other sessions of ≥ 10 min, ≤ 2× their median KPM, career K/D < 10); 🛡️ established players (account ≥ 1 year, eKPM ≥ 0.75, ≥ 3 stored sessions) show as cleared automatically",
-    "checkedAt": "2026-12-01T21:42:33.134Z",
+    "checkedAt": "2026-12-01T22:52:32.076Z",
     "sessions": 36,
     "ownNormalSkipped": 0,
     "flaggedPlayers": 11,
@@ -7097,7 +7099,7 @@
     "caught": []
   },
   "hut": {
-    "builtAt": "2026-12-01T21:42:31.162Z",
+    "builtAt": "2026-12-01T22:52:30.225Z",
     "cuts": {
       "actMedian": 0.2188,
       "actMult": 1.333,
@@ -7822,7 +7824,7 @@
     "cleared": []
   },
   "newbieDiff": {
-    "builtAt": "2026-12-01T21:42:31.196Z",
+    "builtAt": "2026-12-01T22:52:30.266Z",
     "loH": 6.1,
     "hiH": 240.4,
     "n": 2703,
@@ -16721,7 +16723,7 @@
     "cleared": []
   },
   "vehDiff": {
-    "builtAt": "2026-12-01T21:42:31.177Z",
+    "builtAt": "2026-12-01T22:52:30.243Z",
     "start": 14.2,
     "damped": 639,
     "dieHardHut": 272,
@@ -23761,7 +23763,7 @@
     "cleared": []
   },
   "zergRevive": {
-    "builtAt": "2026-12-01T21:42:31.205Z",
+    "builtAt": "2026-12-01T22:52:30.278Z",
     "zergScored": 1382,
     "measured": 0,
     "measuredZerg": 0,
@@ -23785,7 +23787,7 @@
     "cleared": []
   },
   "assistGap": {
-    "checkedAt": "2026-12-01T21:42:31.575Z",
+    "checkedAt": "2026-12-01T22:52:30.554Z",
     "start": "2026-04-01T13:00:00.000Z",
     "end": "2026-05-07T05:00:00.000Z",
     "url": "https://www.planetside2.com/patch-notes/may-6-hotfix-2026",
@@ -23795,7 +23797,7 @@
     "players": []
   },
   "tractorMark": {
-    "checkedAt": "2026-12-01T21:42:31.211Z",
+    "checkedAt": "2026-12-01T22:52:30.284Z",
     "rule": "🚜 = infantry % < p25 (72.8%) and (vehicle repair/min ≥ p75 (null) or vehicle kills/min ≥ p75 (null) of the 0 players with 2+ h of XP detail), or infantry % < p2 (22.8%)",
     "cuts": {
       "cut": 72.8,
