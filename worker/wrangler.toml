@@ -18,7 +18,8 @@ keep_vars = true
 KILL_CLASSES = "all"
 
 [triggers]
-crons = ["*/5 * * * *"]
+# The 15-minute cron runs the PC stream relay (src/pc-relay.js); the 5-minute one the other jobs.
+crons = ["*/5 * * * *", "*/15 * * * *"]
 
 [[kv_namespaces]]
 binding = "QUEUE"

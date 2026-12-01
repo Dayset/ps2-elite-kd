@@ -80,7 +80,7 @@ export class Meter {
   toJSON() { return { since: this.since, h: this.h }; }
 
   /** Last 24 h (or less, scaled) → per-env totals and the month projection. */
-  usage(now = Date.now(), { objectsAlwaysOn = 1 } = {}) {
+  usage(now = Date.now(), { objectsAlwaysOn = 1, relay = false } = {}) {
     const from = hourKey(now - 24 * 3600e3);
     const hours = Object.keys(this.h).filter((k) => k > from).sort();
     const envs = {};
@@ -101,6 +101,7 @@ export class Meter {
     // Hours actually covered (a fresh meter after a deploy covers less than a day).
     const coveredH = Math.max(1 / 60, Math.min(24, (now - Math.max(this.since, now - 24 * 3600e3)) / 3600e3));
     const perMonth = MONTH_S / (coveredH * 3600);
+    if (relay && envs.ps2) msgs -= envs.ps2.msgs; // relayed PC messages arrive in batches (counted as fetch), not as WebSocket messages
     const reqPerMonth = (msgs / WS_RATIO + ops.fetch + ops.alarm) * perMonth;
     const reqWorst = (msgs + ops.fetch + ops.alarm) * perMonth;
     const gbs = objectsAlwaysOn * DO_GB * MONTH_S;

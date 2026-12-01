@@ -78,11 +78,21 @@ export class PcStream {
   }
   wanted(now = Date.now(), plan = this.plan) { return streamLevel(this.env, this.meter ? this.meter.today("ps2", now) : 0, plan); }
   close() { try { this.ws && this.ws.close(); } catch {} this.ws = null; this.level = null; }
+  /** 📡 Relay mode (pc-relay.js, default): the cron Worker holds the socket and posts batches to ingest(). PC_RELAY = "off" → own socket. */
+  relay() { return String((this.env && this.env.PC_RELAY) || "").toLowerCase() !== "off"; }
+  on(now = Date.now()) { return this.relay() ? !!this.lastMsg && now - this.lastMsg < STALE_MS : !!this.ws; }
+  ingest(texts, level, now = Date.now()) {
+    this.lastMsg = now;
+    if (level) this.level = level;
+    for (const t of texts) this.onMessage(t);
+    return this.wanted(now);
+  }
   /** Called from KillMonitor.ensure() (alarm every 60 s). */
   async ensure(now = Date.now(), plan = this.plan) {
     this.plan = plan;
     const want = this.wanted(now, plan);
     if (want === "off") { if (this.ws) this.close(); return false; }
+    if (this.relay()) { if (this.ws) this.close(); return this.on(now); }
     if (this.ws && now - this.lastMsg < STALE_MS) {
       if (this.level !== want) this.resubscribe(want);
       return true;
@@ -128,6 +138,6 @@ export class PcStream {
     this.onPayload("ps2", p, now);
   }
   status(now = Date.now()) {
-    return { on: !!this.ws, plan: this.plan, level: this.level, want: this.wanted(now), lastMsgAgoS: this.lastMsg ? Math.round((now - this.lastMsg) / 1000) : null, connects: this.connects, lastError: this.lastError };
+    return { on: this.on(now), relay: this.relay(), plan: this.plan, level: this.level, want: this.wanted(now), lastMsgAgoS: this.lastMsg ? Math.round((now - this.lastMsg) / 1000) : null, connects: this.connects, lastError: this.lastError };
   }
 }

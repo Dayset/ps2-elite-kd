@@ -846,11 +846,13 @@ async function handleCensusProxy(request, env, c) {
 import { KillMonitor, monitorRoute, monitorTick, liveRoute } from "./monitor.js";
 import { oracleTick } from "./oracle-tick.js";
 import { roomTick } from "./room-tick.js";
+import { pcRelay, RELAY_CRON } from "./pc-relay.js";
 import { DuelStore, duelRoute, removedKeys } from "./duel-store.js";
 export { KillMonitor, DuelStore };
 
 export default {
   async scheduled(event, env, ctx) {
+    if (event && event.cron === RELAY_CRON) { ctx.waitUntil(pcRelay(env)); return; }
     const t = event && event.scheduledTime ? event.scheduledTime : Date.now();
     // PlayStation room (#55): its own workflow + data-ps/schedule.json; never throws, no KV.
     ctx.waitUntil(Promise.all([backupCheck(env, t), monitorTick(env), oracleTick(env, cfg(env)), roomTick(env, cfg(env), t)]));
