@@ -1,9 +1,9 @@
-// weapon-traits.mjs: how far each way of firing still hits the body, the class race over range,
-// and the guide page that reads them (weapon-guide.html / .mjs).
+// weapon-traits.mjs: how far each way of firing still hits the body, the class race over range, and the old
+// guide slugs (the weapons page, weapon-compare.mjs, reads them all).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { reachOf, fireWays, verdict, moveCost, rangeShares, classStanding, slugOf } from "../weapon-traits.mjs";
+import { reachOf, fireWays, verdict, moveCost, rangeShares, classStanding, slugOf, SLUG_ALIAS } from "../weapon-traits.mjs";
 
 const read = (p) => readFileSync(new URL("../" + p, import.meta.url), "utf8");
 const cat = JSON.parse(read("assets/weapons/catalog.json")).items;
@@ -53,21 +53,9 @@ test("range shares and the class race", () => {
   assert.equal(classStanding(curves, 2).best, 0);
 });
 
-test("old guide slugs resolve: name slugs plus three aliases in the guide", () => {
+test("old guide slugs resolve: name slugs plus three aliases to real weapons", () => {
   assert.equal(slugOf("NC6S Gauss SAW S"), "nc6s-gauss-saw-s");
   assert.equal(slugOf("U-ARX Dirac"), "u-arx-dirac");
-  const mjs = read("weapon-guide.mjs");
-  for (const s of ["gd22s", "equinox-ve2-burst", "moonshot"]) assert.match(mjs, new RegExp(`"${s}": \\d+`));
-});
-
-test("guide page: one page for every weapon, translated, sortable class table, flat", () => {
-  const html = read("weapon-guide.html"), mjs = read("weapon-guide.mjs"), css = read("weapon-guide.css");
-  assert.match(html, /<table class="ranks-table sortable wg-table" id="wgClass">/);
-  assert.match(html, /src="weapon-guide\.mjs\?v=/);
-  assert.match(html, /page-settings\.mjs/);
-  assert.doesNotMatch(css, /border-radius:\s*[1-9]/);
-  const en = JSON.parse(read("i18n/en.json"));
-  for (const m of mjs.matchAll(/\btr\("([^"]+)"/g)) if (!m[1].endsWith(".")) assert.ok(m[1] in en, m[1]);
-  for (const w of ["adsStill", "adsCrouch", "adsMove", "adsAir", "hipStill", "hipMove", "hipAir"]) assert.ok("wg.way." + w in en, w);
-  for (const m of mjs.matchAll(/th\("([^"]+)"/g)) assert.ok(m[1] in en, m[1]);
+  assert.deepEqual(Object.keys(SLUG_ALIAS).sort(), ["equinox-ve2-burst", "gd22s", "moonshot"]);
+  for (const [slug, id] of Object.entries(SLUG_ALIAS)) assert.ok(cat[id], `${slug} -> ${id} is a catalog item`);
 });
