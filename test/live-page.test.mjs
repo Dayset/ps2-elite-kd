@@ -529,7 +529,7 @@ test("🪖 / 🚜 infantry dial (owner t590u): median from the data, 🪖 fills 
   assert.doesNotMatch(autoMarksHtml(null, null, null, now, null, { inf: 90, trc: 0, cuts }), /🚜/);
   const app = appSource();
   const rk = readFileSync(new URL("rankings.mjs", root), "utf8");
-  assert.match(app, /nbhOf\(d, row\.p\), ie \? \{ inf: ie\.inf, trc: ie\.trc, cuts: tracCuts \} : null\)/);
+  assert.match(app, /nbhOf\(d, row\.p\), ie \? \{ inf: ie\.inf, trc: ie\.trc, cuts: tracCuts \} : null, row\.p\.online === true\)/); // 🪦 suppression arg added after the test was written
   assert.match(rk, /r\.nbh, fin\(r\.inf\) \? \{ inf: r\.inf, trc: r\.trc, cuts: tracCuts\(\) \} : null\)/);
   assert.doesNotMatch(app + rk, /inf-trac/); // nothing in the Infantry cell
   for (const l of ["en", "ja", "ru", "de", "fr", "zh", "es", "uk", "it"]) {
@@ -542,7 +542,7 @@ test("🪖 / 🚜 infantry dial (owner t590u): median from the data, 🪖 fills 
   assert.match(readFileSync(new URL("columns.html", root), "utf8"), /data-i18n="cp\.infTractor"/);
 });
 
-test("🚜 name mark rule (owner t622u): infantry < p25 + vehicle XP ≥ p75, or infantry < p2; cuts from the data, ~400 on PC", () => {
+test("🚜 name mark rule (owner t622u): infantry < p25 + vehicle XP ≥ p75, or infantry < p2; cuts from the data, ~780 on PC", () => {
   const ids = tracXpIds({ 1: ["Kill Player", 100], 90: ["Repair Sunderer", 10], 91: ["Repair MAX", 10], 92: ["Vehicle Destruction - Flash", 50], 93: ["Kill Assist - Lightning", 30] });
   assert.deepEqual(ids, { repair: ["90"], vkill: ["92", "93"] });
   assert.equal(tracSample({ seconds_counted: 3600, totals: { g: { 90: [60, 600] } } }, ids), null); // under 2 h
@@ -561,7 +561,7 @@ test("🚜 name mark rule (owner t622u): infantry < p25 + vehicle XP ≥ p75, or
   assert.equal(tractorMarked(0, 1, c), false); // the build (incl. reviewed "cleared") wins
   assert.equal(tractorCleared({ players: { a: { tractor: "cleared" } } }, "a"), true);
   assert.equal(tractorCleared({ players: { a: { zerg: "cleared" } } }, "a"), false);
-  for (const [dir, lo, hi] of [["data", 300, 600], ["data-ps", 5, 120]]) {
+  for (const [dir, lo, hi] of [["data", 300, 1000], ["data-ps", 5, 120]]) { // PC: 679 on 2026-11-14, 778 on 2026-12-03 (~3.3% of rows, stable share)
     const j = JSON.parse(readFileSync(new URL(`${dir}/ranks.json`, root), "utf8"));
     const ti = j.cols.indexOf("trc"), ii = j.cols.indexOf("inf");
     assert.ok(ti >= 0 && j.tracCuts && j.tracCuts.cut > j.tracCuts.fb && j.tracCuts.med > j.tracCuts.cut, dir);

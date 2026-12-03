@@ -32,7 +32,9 @@ test("3.4 min left, one base decides: NC's focus is a capture that wins it, TR's
   assert.match(rh.text, /cuts off 1 enemy base \(Johari Cove\)/);
   assert.equal(p.TR.focus.kind, "hold");
   assert.equal(p.TR.focus.then, 0, "if TR loses it, TR is out");
-  assert.ok(nc.backups.length <= 2);
+  // Backfill width (owner 2026-11-02): the plan emits up to 4 so the
+  // dashboard still shows 2 after it filters conduits out.
+  assert.ok(nc.backups.length <= 4);
 });
 
 test("a faction that can't win any more gets a spoiler play against the leader", () => {

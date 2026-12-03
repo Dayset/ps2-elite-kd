@@ -18,7 +18,7 @@
      in <head> before the first paint, so there is no black flash. */
   html.zm-transparent, html.zm-transparent body { background: transparent; }
   body { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.2vh; overflow: hidden; }
-  .zm { position: relative; height: min(84vh, 84dvh); aspect-ratio: 480 / 2239; outline: 2px solid #000; border-radius: 12px; }
+  .zm { position: relative; height: min(84vh, 84dvh); aspect-ratio: 480 / 2239; outline: 2px solid #000; border-radius: 0; }
   /* 2px black outline for the meter itself (owner 2026-11-13): it frames
      the meter on a stream overlay (invisible on the black page, where the
      background is already black). An outline, not a border, so it adds no
@@ -38,7 +38,7 @@
   .zm-roach.zm-mirror { transform: translateX(-50%) scaleX(-1); }
   .zm-laser, .zm-mark {
     position: absolute; left: 46%; width: 15.5%; height: 3px;
-    transform: translateY(-50%); border-radius: 2px;
+    transform: translateY(-50%); border-radius: 0;
     background: #ff2020;
     box-shadow: 0 0 8px 2px rgba(255, 32, 32, 0.85), 0 0 18px 5px rgba(255, 32, 32, 0.4);
   }
@@ -83,8 +83,8 @@
      a CSS transition, so with animations disabled it just jumps to the
      number — still correct. The black housing keeps it readable on a
      stream overlay. */
-  .zm-odo { display: flex; gap: 0.4em; align-items: center; padding: 0.35em 0.6em; background: #000; border: 2px solid #1c1c1c; border-radius: 0.35em; font-size: 4.2vh; line-height: 1; }
-  .zm-odo-digit { position: relative; width: 0.62em; height: 1em; overflow: hidden; background: #0b0b0b; border-radius: 0.1em; box-shadow: inset 0 0.14em 0.18em rgba(255,255,255,0.22), inset 0 -0.14em 0.18em rgba(0,0,0,0.9); }
+  .zm-odo { display: flex; gap: 0.4em; align-items: center; padding: 0.35em 0.6em; background: #000; border: 2px solid #1c1c1c; border-radius: 0; font-size: 4.2vh; line-height: 1; }
+  .zm-odo-digit { position: relative; width: 0.62em; height: 1em; overflow: hidden; background: #0b0b0b; border-radius: 0; box-shadow: inset 0 0.14em 0.18em rgba(255,255,255,0.22), inset 0 -0.14em 0.18em rgba(0,0,0,0.9); }
   .zm-odo-strip { display: flex; flex-direction: column; will-change: transform; }
   .zm-odo-strip span { height: 1em; display: flex; align-items: center; justify-content: center; color: #fff; font: 700 1em/1 ui-monospace, "Cascadia Mono", Consolas, monospace; }
   /* Decimal point (?odo=float, owner 2026-11-14): a fixed dot between the

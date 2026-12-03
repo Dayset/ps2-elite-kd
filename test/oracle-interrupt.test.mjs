@@ -148,7 +148,10 @@ function addVotes(DB, key, T) {
 test("crash: early end + server silent -> interrupted, no winner, votes given back, not in the benchmark", { skip }, async () => {
   const { runCycle, default: worker } = await import("../oracle-worker/src/index.js");
   const DB = fakeD1(); const env = { DB };
-  const T0 = 1_793_300_000, END = T0 + 27 * 60;
+  // Anchored to now, not a fixed date: the history endpoint only lists the
+  // last 30 days, so the fixed 2026-10-29 T0 fell out of the window in
+  // December and the alert vanished from history.
+  const T0 = Math.floor(Date.now() / 1000) - 5 * 86400, END = T0 + 27 * 60;
   const c = { metagame: [mg(900, "started", T0)] };
   install(c);
   for (const m of [1, 5, 10, 20, 25]) await runCycle(env, (T0 + m * 60) * 1000);
@@ -182,7 +185,7 @@ test("crash: early end + server silent -> interrupted, no winner, votes given ba
 test("early end on a server that keeps running settles normally, tagged ended early", { skip }, async () => {
   const { runCycle } = await import("../oracle-worker/src/index.js");
   const DB = fakeD1(); const env = { DB };
-  const T0 = 1_793_400_000, END = T0 + 80 * 60;
+  const T0 = Math.floor(Date.now() / 1000) - 5 * 86400, END = T0 + 80 * 60;
   const c = { metagame: [mg(901, "started", T0)] };
   install(c);
   for (const m of [1, 30, 60, 79]) await runCycle(env, (T0 + m * 60) * 1000);
@@ -201,7 +204,7 @@ test("early end on a server that keeps running settles normally, tagged ended ea
 test("server down mid-alert: win chances frozen, nothing written, voting closed", { skip }, async () => {
   const { runCycle, default: worker } = await import("../oracle-worker/src/index.js");
   const DB = fakeD1(); const env = { DB };
-  const T0 = 1_793_500_000;
+  const T0 = Math.floor(Date.now() / 1000) - 5 * 86400;
   const c = { locked: false, metagame: [mg(902, "started", T0)] };
   install(c);
   for (const m of [1, 2, 3]) await runCycle(env, (T0 + m * 60) * 1000);

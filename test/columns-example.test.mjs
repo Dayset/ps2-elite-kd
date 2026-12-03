@@ -5,6 +5,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import { exampleFacts, exampleCard, findRanksRow, ranksPool, notCachedHtml, DEMO_NAME, rowZerg, rowCells } from "../columns-example.mjs";
+import { gScores } from "../g-score.mjs";
 
 const ranks = JSON.parse(fs.readFileSync(new URL("../data/ranks.json", import.meta.url), "utf8"));
 const html = fs.readFileSync(new URL("../columns.html", import.meta.url), "utf8");
@@ -29,7 +30,10 @@ test("example ⚔️ iVi equals the ranks.json value (main table) for the demo p
   const x = exampleFacts(raw, pools, { zerg: rowZerg(ranks, row) });
   assert.ok(Math.abs(x.adjs - row.adjs) < 0.06, `${x.adjs} vs ${row.adjs}`);
   const card = exampleCard(x);
-  assert.match(card, new RegExp(`<b>Result:</b> ${Math.round(row.adjs)}, better than`));
+  // The card shows the recomputed facts, not the cached row: at a rounding
+  // boundary (row 424.5, facts 424.49) the two round differently, and the
+  // line above already pins the facts to the row within 0.06.
+  assert.match(card, new RegExp(`<b>Result:</b> ${Math.round(x.adjs)}, better than`));
   if (row.vcut > 0) assert.match(card, /🚜/);
 });
 
@@ -48,7 +52,13 @@ test("example row: main-table columns, ranks.json values, cards and links on the
   const by = Object.fromEntries(cells.map((c) => [c.id, c]));
   assert.equal(by.adjs.text, String(Math.round(row.adjs)));
   assert.equal(by.rkd.text, row.rkd.toFixed(3));
-  assert.equal(by.g.text, "21.44%", "demo G is the two-factor product score");
+  // G is a share over the whole cache, so the bot refresh moves it (21.44%
+  // when pinned, 21.04% on the 2026-12-03 snapshot): expect the value the
+  // g-score module computes from this snapshot, not a frozen number. The
+  // module's own math is pinned by fixture in test/g-column.test.mjs.
+  const gObjs = ranks.rows.map((r) => { const o = Object.fromEntries(ranks.cols.map((c, j) => [c, r[j]])); return { slug: o.slug, rkd: o.rkd, pvs: o.pvs, inf: o.inf }; });
+  const expectedG = gScores(gObjs).get(gObjs.find((o) => o.slug === row.slug));
+  assert.equal(by.g.text, expectedG == null ? "—" : expectedG.toFixed(2) + "%", "demo G is the two-factor product score");
   assert.equal(by.g.pct, null, "G is a share, no better/worse bar");
   for (const c of cells) if (c.pct != null) assert.ok(c.pct >= 0 && c.pct <= 99, c.id + " percentile");
   assert.equal(by.inf.pct, null, "infantry is a share, no better/worse bar");

@@ -94,20 +94,28 @@ test("removal: no trace of the top-100 table in the page, the code, or the impor
   assert.ok(!read("live.html").includes('id="cheeseSection"'), "live.html carries no section (regen)");
 });
 
-test("distribution on the checked-in snapshot: median 17.21%, p90 28.95%, top-100 cutoff 70.09%", () => {
+test("distribution on the checked-in snapshot: shape holds (bands, not pinned counts)", () => {
   const payload = JSON.parse(read("data/ranks.json"));
   const idx = Object.fromEntries(payload.cols.map((c, i) => [c, i]));
   const objs = payload.rows.map((r) => ({ rkd: r[idx.rkd], pvs: r[idx.pvs], inf: r[idx.inf] }));
   const vals = [...gScores(objs).values()].sort((a, b) => a - b);
   const n = vals.length;
-  assert.equal(n, 18575);
-  assert.equal(vals[Math.floor(n / 2)].toFixed(2), "17.21"); // median
-  assert.equal(vals[Math.floor(0.9 * (n - 1))].toFixed(2), "28.95"); // p90
-  assert.equal(vals[n - 100].toFixed(2), "70.09"); // top-100 cutoff
+  // The bot refreshes the snapshot, so the population (and its exact
+  // quantiles) drift run to run (18,575 rows on 2026-11-14, 23,402 on
+  // 2026-12-03; median held at 17.21, p90 moved 28.95 → 28.89, the top-100
+  // cutoff 70.09 → 75.22): assert the shape, not the numbers.
+  assert.ok(n > 10000 && n <= payload.rows.length, `scored players: ${n} of ${payload.rows.length}`);
+  assert.ok(n / payload.rows.length > 0.99, "nearly every row scores");
+  const median = vals[Math.floor(n / 2)];
+  const p90 = vals[Math.floor(0.9 * (n - 1))];
+  const top100 = vals[n - 100];
+  assert.ok(median > 15 && median < 20, `median ${median.toFixed(2)}`);
+  assert.ok(p90 > median && p90 > 25 && p90 < 32, `p90 ${p90.toFixed(2)}`);
+  assert.ok(top100 > p90 && top100 > 65 && top100 < 80, `top-100 cutoff ${top100.toFixed(2)}`);
   assert.equal(vals.filter((v) => v >= 5 && v <= 20).length / n > 0.48, true); // bulk in 5–20%
 });
 
-test("pin chain: g-score at 20261108-g2f1, neg2 chains, rankings/app chain at 20261120-pspure1 (stats-table grave1)", () => {
+test("pin chain: g-score at 20261108-g2f1, neg2 chains, rankings/app chain at 20261122-findme1 (stats-table grave1)", () => {
   assert.match(read("rankings.mjs"), /g-score\.mjs\?v=20261108-g2f1/);
   assert.match(read("stats-table.mjs"), /g-score\.mjs\?v=20261108-g2f1/);
   assert.match(read("columns-example.mjs"), /g-score\.mjs\?v=20261108-g2f1/);
@@ -116,12 +124,12 @@ test("pin chain: g-score at 20261108-g2f1, neg2 chains, rankings/app chain at 20
   assert.match(read("stats-table.mjs"), /tiers\.mjs\?v=20261108-neg2/);
   assert.match(read("stats-table.mjs"), /kill-feed\.mjs\?v=20261108-neg2/);
   assert.match(read("stats-table.mjs"), /duels-panel\.mjs\?v=20261108-neg2/);
-  assert.match(read("shared-index.mjs"), /rankings\.mjs\?v=20261120-pspure1/);
-  assert.match(read("app.js"), /shared-index\.mjs\?v=20261120-pspure1/);
+  assert.match(read("shared-index.mjs"), /rankings\.mjs\?v=20261122-findme1/);
+  assert.match(read("app.js"), /shared-index\.mjs\?v=20261122-findme1/);
   assert.match(read("app.js"), /stats-table\.mjs\?v=20261118-grave1/);
-  assert.match(read("index.html"), /app\.js\?v=20261120-pspure1/);
+  assert.match(read("index.html"), /app\.js\?v=20261122-findme1/);
   assert.match(read("columns.html"), /columns-example\.mjs\?v=20261110-swp1/); // unchanged in the rename, keeps its swap pin
-  assert.match(read("live.html"), /app\.js\?v=20261120-pspure1/);
+  assert.match(read("live.html"), /app\.js\?v=20261122-findme1/);
   assert.match(read("live.mjs"), /live-model\.mjs\?v=20261108-neg2/);
   assert.match(read("live.html"), /live\.mjs\?v=20261108-chip1/);
   assert.match(read("scripts/build-live.mjs"), /live\.mjs\?v=20261108-chip1/);

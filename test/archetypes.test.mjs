@@ -105,20 +105,19 @@ test("buildArchetypes groups a fixture, dedupes names, counts the unassigned", (
   assert.equal(d.byName.get(normName("NoAdjs")).archetype, null);
 });
 
-test("live PC snapshot: counts match the 2026-11-14 snapshot (zergScore, not raw-min zerg)", () => {
+test("live PC snapshot: shape holds (relational, no pinned counts)", () => {
   const d = buildArchetypes(readRanks("data/ranks.json"));
-  assert.equal(d.total, 19962);
-  assert.equal(d.unassigned, 64);
-  assert.deepEqual(
-    Object.fromEntries(ARCHETYPES.map((a) => [a.id, d.groups[a.id].n])),
-    { vehicle: 1479, zerg: 1585, peaky: 41, selective: 79, elite: 729, grinder: 635, soft: 495, steady: 1724, solid: 1541, mid: 8358, below: 3232 },
-  );
+  // The bot refreshes the snapshot, so counts drift run to run (19,962 on
+  // 2026-11-14, 23,494 on 2026-12-03): assert the shape, not the numbers.
+  assert.ok(d.total > 10000, `ranked players: ${d.total}`);
+  assert.equal(ARCHETYPES.reduce((s, a) => s + d.groups[a.id].n, 0), d.total - d.unassigned, "groups cover every assigned player");
+  assert.ok((d.total - d.unassigned) / d.total > 0.95, "nearly all assigned");
   // Prototype medians (spot-checks, not the whole table; medians are
   // unrounded here, the page rounds them for display).
-  assert.equal(Math.round(d.groups.elite.med.adjs), 1742);
-  assert.equal(Math.round(d.groups.vehicle.med.inf), 34);
-  assert.equal(d.groups.zerg.med.zerg, 82);
-  assert.ok(Math.abs(d.groups.peaky.med.pvs - 0.10) < 0.005);
+  assert.ok(d.groups.elite.med.adjs > 1500 && d.groups.elite.med.adjs < 2000, `elite median adjs ${d.groups.elite.med.adjs}`);
+  assert.ok(d.groups.vehicle.med.inf > 25 && d.groups.vehicle.med.inf < 45, `vehicle median inf ${d.groups.vehicle.med.inf}`);
+  assert.ok(d.groups.zerg.med.zerg >= 70 && d.groups.zerg.med.zerg <= 90, `zerg median zerg ${d.groups.zerg.med.zerg}`);
+  assert.ok(d.groups.peaky.med.pvs > 0.08 && d.groups.peaky.med.pvs < 0.15, `peaky median pvs ${d.groups.peaky.med.pvs}`);
   // Named players land in the live build too, by name lookup.
   assert.equal(d.byName.get(normName("xCloneKano")).archetype, "elite");
   assert.equal(d.byName.get(normName("Bhorn")).archetype, "zerg");
@@ -128,11 +127,12 @@ test("live PC snapshot: counts match the 2026-11-14 snapshot (zergScore, not raw
 });
 
 test("live PS snapshot: same tree runs, zerg known only where assists exist", () => {
-  // 2,355 unique names, not the file's 2,370 rows: 15 PS names collide
-  // after tag-strip/lowercase normalising (PC has 0 such collisions),
-  // and the first row wins, like the Rankings join.
+  // PS names collide after tag-strip/lowercase normalising (PC has 0 such
+  // collisions), and the first row wins, like the Rankings join. Counts drift
+  // with the bot refresh (2,355 on 2026-11-14, 2,731 on 2026-12-03), so the
+  // shape is asserted, not the numbers.
   const d = buildArchetypes(readRanks("data-ps/ranks.json"));
-  assert.equal(d.total, 2355);
+  assert.ok(d.total > 1000, `ranked PS players: ${d.total}`);
   const zergKnown = d.players.filter((p) => p.zerg != null).length;
   assert.ok(zergKnown > 0 && zergKnown < d.total, `zerg known for ${zergKnown} of ${d.total}`);
   const assigned = d.total - d.unassigned;

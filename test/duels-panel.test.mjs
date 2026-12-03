@@ -7,8 +7,23 @@ import http from "node:http";
 import path from "node:path";
 import { spawn, execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
+import { pairChance, rating } from "../glicko2.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+
+// The panel renders live data files, so the numbers below are read from the
+// same files the page fetches — ladder.json rebuilds as players play
+// (Fantom 1712 ±38 on 2026-11-06 → 1757 ±41 on 2026-12-03) and
+// ranks-lite.json moves with the population (TolyaNo 1704 → 1705,
+// Sarleyy 2003 → 2010 over the same span). Pinning them would rot in days.
+const ladder = JSON.parse(fs.readFileSync(path.join(root, "data", "ladder.json"), "utf8"));
+const ladCell = (a, b) => {
+  const ra = ladder.p[a.toLowerCase()], rb = ladder.p[b.toLowerCase()];
+  const p = pairChance(rating(ra[0], ra[1], 0.02), rating(rb[0], rb[1], 0.02));
+  return `${Math.round(ra[0]).toLocaleString("en-US")} ±${Math.round(ra[1])} · ${Math.round(p * 100)}%`;
+};
+const lite = JSON.parse(fs.readFileSync(path.join(root, "data", "ranks-lite.json"), "utf8"));
+const liteAdjs = (name) => lite.rows.find((r) => r[lite.cols.indexOf("name")] === name)[lite.cols.indexOf("adjs")];
 
 const chrome = ["google-chrome", "chromium", "chromium-browser", "google-chrome-stable"].find((b) => {
   try { execFileSync("which", [b], { stdio: "ignore" }); return true; } catch { return false; }
@@ -297,8 +312,9 @@ describe("🤺 duels panel: kill share, ⚔️ iVi and 🎲 vs expected (owner 2
       const luck = r.rows.find((x) => /vs expected/.test(x.th));
       assert.ok(kills && ivi && luck, "kills, iVi and 🎲 rows present: " + JSON.stringify(r.rows.map((x) => x.th)));
       assert.deepEqual([kills.a, kills.b].map((x) => x.replace(/\s+/g, " ").trim()).sort(), ["10 25%", "30 75% +200%"], "share of the kills between them, +% on the bigger side");
-      assert.match(ivi.a + ivi.b, /1,704/, "TolyaNo ranks-lite adjs");
-      assert.match(ivi.a + ivi.b, /2,003 \+18%/, "Sarleyy 18% higher");
+      const tA = Math.round(liteAdjs("TolyaNo")), sA = Math.round(liteAdjs("Sarleyy"));
+      assert.match(ivi.a + ivi.b, new RegExp(tA.toLocaleString("en-US")), "TolyaNo ranks-lite adjs");
+      assert.match(ivi.a + ivi.b, new RegExp(`${sA.toLocaleString("en-US")} \\+${Math.round(100 * (liteAdjs("Sarleyy") / liteAdjs("TolyaNo") - 1))}%`), "Sarleyy higher");
       assert.equal(luck.a.trim(), "↓ a bit worse");
       assert.equal(luck.b.trim(), "↑ a bit better");
       assert.doesNotMatch(luck.a + luck.b, /\d/, "no numbers in the cells");
@@ -420,12 +436,12 @@ describe("🤺 duels panel: 1-vs-many Glicko table (#113)", () => {
       assert.equal(r.rows.length, 2, "one row per opponent, input order");
       assert.match(r.rows[0][1], /Sarleyy/, "first row is the first opponent");
       assert.match(r.rows[0][2], /120–90/, "kills cell is the killboard split, subject first");
-      assert.match(r.rows[0][3], /1,712 ±38 · 52%/, "ladder cell: Fantom's ladder rating vs Sarleyy (1712 ±38, 52%)");
+      assert.match(r.rows[0][3], new RegExp(ladCell("Fantom220TR", "Sarleyy").replace(/[.*+?^${}()|[\]\\]/g, "\\$&")), "ladder cell: Fantom's ladder rating vs Sarleyy");
       assert.match(r.rows[0][4], /1,\d{3} ±\d+ · \d+%/, "pairwise cell carries a Glicko rating ± RD · win%");
       assert.match(r.titles[0][4], /Next kill \d+% · 25 counted infantry kills since/, "pairwise hover names the win%, the counted kills and the last fight");
       assert.match(r.rows[0][5], /2026/, "last-fight cell carries the last kill's date");
       assert.match(r.rows[1][2], /80–70/, "second row's kill split");
-      assert.match(r.rows[1][3], /1,712 ±38 · 60%/, "ladder cell: Fantom vs BlackRodger (1712 ±38, 60%)");
+      assert.match(r.rows[1][3], new RegExp(ladCell("Fantom220TR", "BlackRodger").replace(/[.*+?^${}()|[\]\\]/g, "\\$&")), "ladder cell: Fantom vs BlackRodger");
       assert.match(r.rows[1][4], /1,\d{3} ±\d+ · \d+%/, "second row's pairwise verdict");
     });
   });
@@ -459,7 +475,7 @@ describe("🤺 duels panel: 1-vs-many Glicko table (#113)", () => {
       })()`);
       assert.ok(r.rows, "multi table settles");
       assert.equal(r.apiCalls, 0, "pair cache never asked for a cross-server opponent");
-      assert.match(r.rows[0][3], /52%/, "ladder column still works cross-server");
+      assert.match(r.rows[0][3], new RegExp(ladCell("Fantom220TR", "Sarleyy").replace(/[.*+?^${}()|[\]\\]/g, "\\$&")), "ladder column still works cross-server");
       assert.equal(r.rows[0][4], "—", "pairwise column is — cross-server");
       assert.match(r.titles[0][4], /different servers/, "pairwise — explains the server gate");
     });
@@ -494,7 +510,7 @@ describe("🤺 duels panel: 1-vs-many Glicko table (#113)", () => {
       })()`);
       assert.ok(r.rows, "multi table settles");
       assert.match(r.rows[0][4], /too few infantry kills/, "5 kills is below the 20-kill floor");
-      assert.match(r.rows[0][3], /52%/, "ladder column unaffected by the floor");
+      assert.match(r.rows[0][3], new RegExp(ladCell("Fantom220TR", "Sarleyy").replace(/[.*+?^${}()|[\]\\]/g, "\\$&")), "ladder column unaffected by the floor");
       assert.equal(r.rows[0][5], "—", "no last fight below the floor");
     });
   });

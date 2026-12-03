@@ -126,9 +126,18 @@ test("data/heavysupport.json is consistent", () => {
   assert.ok(d.stats && d.stats.scored > 0);
   const rows = heavySupportRows(d);
   assert.ok(rows.some((r) => r.top && r.supporters.some((s) => s.slug === "gingerbaby")), "Ginger → Zyr0s is a ⛑️ pair");
-  assert.equal(rows.filter((r) => r.supporters.some((s) => s.slug.startsWith("gingerbaby"))).length, 1, "the 5 Ginger accounts are one row");
+  // The 5 Ginger accounts are one family, not necessarily one row: rows
+  // group by family + partner, so the three without a current pair form
+  // their own general row (2026-12-03). What must not happen is an account
+  // showing up outside the family grouping.
+  const ginger = rows.filter((r) => r.supporters.some((s) => s.slug.startsWith("gingerbaby")));
+  assert.deepEqual(ginger.flatMap((r) => r.supporters.map((s) => s.slug)).sort(), ["gingerbaby", "gingerbabyeu", "gingerbabyeunc", "gingerbabynce", "gingerbabyvse"], "the 5 Ginger accounts, grouped by family");
+  assert.ok(ginger.every((r) => r.key.startsWith("gingerbaby→")), "every Ginger row is under the family key");
   const g = rows.find((r) => r.supporters.some((s) => s.slug === "gingerbaby"));
-  assert.match(topMarker(g), /^⛑️ Zyr0s · \d+% · \d+h$/);
+  // The pocket pair's lead is a Zyr0s-family account; which one leads by
+  // hours drifts (Zyr0s when written, xZyr0s on 2026-12-03).
+  assert.match(topMarker(g), /^⛑️ \S+ · \d+% · \d+h$/);
+  assert.equal(d.familyOf[g.lead.slug], "zyr0s", "pocket lead is a Zyr0s account");
   for (const r of rows) assert.equal(r.top, r.label === "pocket", "⛑️ = pocket duo");
   assert.deepEqual(d.stats.labels, heavySupportCounts(rows), "stored counts match the rule");
 });

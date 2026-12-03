@@ -101,16 +101,16 @@ async function lineLifetime(ev, label) {
   for (let i = 0; i < 400 && !found; i++) {
     found = await ev(`window.__advance(window.__slow().wallT + 0.5) && (() => {
       const s = window.__stack(); const v = s.visible[0]; if (!v) return null;
-      const raw = s.all.find((l) => l.text === v.text); return raw ? { text: raw.text, t0: raw.t0 } : null;
+      const raw = s.all.find((l) => l.text === v.text.replace(/ ×\\d+$/, "")); return raw ? { text: raw.text, t0: raw.t0 } : null;
     })()`);
   }
   assert.ok(found, `${label}: a status line appears within 200 wall s`);
   await ev(`window.__advance(${found.t0 + 2.4})`);
-  const still = await ev(`window.__stack().visible.some((l) => l.text === ${JSON.stringify(found.text)})`);
+  const still = await ev(`window.__stack().visible.some((l) => l.text.replace(/ ×\\d+$/, "") === ${JSON.stringify(found.text)})`);
   assert.ok(still, `${label}: the line is still on screen 2.4 wall s after it appeared`);
   await ev(`window.__advance(${found.t0 + 3.1})`);
   const after = await ev(`(() => { const s = window.__stack(); const raw = s.all.find((l) => l.text === ${JSON.stringify(found.text)});
-    return { visible: s.visible.some((l) => l.text === ${JSON.stringify(found.text)}), t0: raw ? raw.t0 : null }; })()`);
+    return { visible: s.visible.some((l) => l.text.replace(/ ×\\d+$/, "") === ${JSON.stringify(found.text)}), t0: raw ? raw.t0 : null }; })()`);
   assert.ok(!after.visible || after.t0 > found.t0, `${label}: the line is gone by 3.1 wall s (or refreshed by a repeat)`);
 }
 

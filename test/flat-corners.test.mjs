@@ -11,6 +11,7 @@ const SKIP = /^(data|data-ps|assets|node_modules|test|oracle\/backend|oracle\/be
 const ROUND_OK = [
   /^\.spinner\b/, /^\.dot\b/, /^\.sc-dot\b/, /^\.live-online i\b/,
   /^\.legend \.sw\.(poi|pkring)\b/, /^#map \.pulses\b/,
+  /^\.chart-web-chip-dot\b/, /^\.st-step::before\b/, // 9–10 px indicator dots: round symbols, not boxes
 ];
 
 function walk(dir, out = []) {
