@@ -26,7 +26,7 @@ body.bare main{padding:0;max-width:none}body.bare #rm,body.bare #hud,body.bare #
 #killcam{position:fixed;top:52px;right:14px;z-index:5;background:rgba(0,0,0,.6);color:#fff;font-size:14px;padding:8px 12px;border:1px solid #30363d;max-width:300px}
 #killcam img{height:22px;vertical-align:middle}
 #duelChips{display:flex;flex-wrap:wrap;gap:6px;width:100%}
-@media (max-width:480px){#duelScore{font-size:14px;padding:4px 8px}#killcam{font-size:12px;max-width:210px}}
+@media (max-width:480px){#duelScore{font-size:14px;padding:4px 8px}#killcam{font-size:12px;max-width:210px}#life{gap:6px}#life .strip{min-width:72px}} /* phones: wide system fonts (DejaVu on Ubuntu CI) push the nowrap #life row to 429 at 390px, past the 414 bound — the tighter gap + strip restore it (~405) */
 #gauges{width:100%;margin-top:8px;display:flex;flex-direction:column;gap:6px}
 .gauge{display:flex;gap:10px;align-items:flex-start;background:#161b22;border:1px solid #30363d;border-radius:0;padding:6px 8px}
 .g-label{min-width:74px;font-weight:600;white-space:nowrap;cursor:help}
