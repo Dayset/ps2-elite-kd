@@ -32,7 +32,7 @@ describe("no NaN in the Rankings", () => {
     try { execFileSync("which", [b], { stdio: "ignore" }); return true; } catch { return false; }
   });
 
-  it("full ranks.json renders without NaN under every sort (debug columns on/off)", { skip: !chrome && "no Chrome installed", timeout: 240000 }, async () => {
+  it("full ranks.json renders without NaN under every sort (debug columns on/off)", { skip: !chrome && "no Chrome installed", timeout: 360000 }, async () => { // 360 s: the full render (23,494 rows × every sort, twice) measured 295 s on a slow 1.5-CPU VM — 240 s was too tight once the data grew past ~23k rows; the timeout is only a hang guard, not a speed bar.
     const types = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".json": "application/json", ".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png" };
     const server = http.createServer((req, res) => {
       const p = path.join(root, decodeURIComponent(new URL(req.url, "http://x").pathname));

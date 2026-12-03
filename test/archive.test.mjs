@@ -55,7 +55,7 @@ test("every rendered page exists, has its attribution box and back link, one CSS
     assert.ok(html.includes('class="arc-attr"'), `${e.slug}: attribution box`);
     assert.ok(html.includes('href="../archive.html"'), `${e.slug}: back link to the Archive`);
     assert.ok(html.includes(`archive.css?v=${ARCHIVE_PIN}`), `${e.slug}: archive.css pin ${ARCHIVE_PIN}`);
-    assert.ok(html.includes("styles.css?v=20261108-g2f1"), `${e.slug}: shared styles.css pin`);
+    assert.ok(html.includes("styles.css?v=20261203-styles1"), `${e.slug}: shared styles.css pin`);
     assert.ok(!html.includes("<img"), `${e.slug}: no <img> (images were not preserved; placeholders only)`);
     assert.ok(!html.includes("<iframe"), `${e.slug}: no <iframe>`);
     assert.ok(!/<script[^>]+src="https?:\/\//.test(html), `${e.slug}: no third-party script`);

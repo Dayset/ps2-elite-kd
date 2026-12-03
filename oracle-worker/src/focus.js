@@ -17,8 +17,10 @@
  *           clearly worth more than its first step
  *   hold    the enemy capture that would hurt us most
  * Ranked by expected value (capture chance × win-chance change). The focus is
- * the best; up to two backups worth at least half of it. Moves that change
- * almost nothing are dropped, so a quiet front shows "no decisive move".
+ * the best; up to four backups worth at least half of it (owner 2026-11-02:
+ * the dashboard filters conduits out of the backups and shows 2, so the plan
+ * emits 4). Moves that change almost nothing are dropped, so a quiet front
+ * shows "no decisive move".
  *
  * Worker-only layer on top of the Python-parity commander; it never changes the
  * header odds.

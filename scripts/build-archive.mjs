@@ -38,8 +38,8 @@ import { readFileSync, writeFileSync, readdirSync, existsSync, mkdirSync } from 
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-export const ARCHIVE_PIN = "20261109-archive1";
-export const STYLES_PIN = "20261108-g2f1";
+export const ARCHIVE_PIN = "20261203-archive1";
+export const STYLES_PIN = "20261203-styles1";
 export const ARCHIVE_DATE = "2026-11-09";
 export const ARCHIVE_DIR = "archive";
 

@@ -20,13 +20,16 @@ test("tiers: full = all, quick = no real-store / browser tests, live = the live 
   assert.ok(quick.length > 80 && quick.length < all.length);
   const live = select("live").files;
   for (const t of ["test/live-page.test.mjs", "test/live-browser.test.mjs", ...GUARDS]) assert.ok(live.includes(t), t);
-  assert.ok(live.length < 10);
+  // The live tier grows as live-reaching tests are added (10 when the guard
+  // was written, 12 on 2026-12-03): the cap guards against runaway growth,
+  // not the current count.
+  assert.ok(live.length < 15);
 });
 
 test("changed: the tests that reach the change + guards; heavy browser tests wait for the full run", () => {
   const live = select("changed", ["live.mjs"]).files;
   assert.ok(live.includes("test/live-page.test.mjs") && live.includes("test/i18n.test.mjs"));
-  assert.ok(live.length < 10, live.join(" "));
+  assert.ok(live.length < 15, live.join(" "));
   const app = select("changed", ["app.js"]).files;
   for (const t of HEAVY) assert.ok(!app.includes(t), t);
   assert.deepEqual(select("changed", ["i18n/ja.json"]).files.sort(), ["test/i18n.test.mjs", "test/legal.test.mjs"]);

@@ -40,7 +40,7 @@ export function voicePicker() {
   return ` <button type="button" class="voicegear" data-voicegear="1" aria-haspopup="listbox" aria-expanded="false" title="${t}" aria-label="${t}">⚙️</button>`;
 }
 const escA = (s) => String(s).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
-let menu = null, menuGear = null;
+let menu = null, menuGear = null, menuOpenedAt = 0;
 /** The voice list, positioned under the ⚙️ (fixed, kept inside the screen). */
 function placeMenu() {
   if (!menu || !menuGear) return;
@@ -72,7 +72,7 @@ function openVoiceMenu(gear) {
     });
     document.addEventListener("pointerdown", (e) => { if (!menu.hidden && !menu.contains(e.target) && !(menuGear && menuGear.contains(e.target))) closeVoiceMenu(); }, true);
     document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !menu.hidden) { e.preventDefault(); closeVoiceMenu(true); } });
-    window.addEventListener("scroll", (e) => { if (!menu.hidden && !(e.target instanceof Node && menu.contains(e.target))) closeVoiceMenu(); }, { passive: true, capture: true });
+    window.addEventListener("scroll", (e) => { if (!menu.hidden && performance.now() - menuOpenedAt > 500 && !(e.target instanceof Node && menu.contains(e.target))) closeVoiceMenu(); }, { passive: true, capture: true }); // the click that opens the menu also focus-scrolls the page (gear at the viewport edge) — that scroll is part of opening, not the user scrolling away
     window.addEventListener("resize", () => closeVoiceMenu());
   }
   const vs = rankVoices(window.speechSynthesis.getVoices());
@@ -85,9 +85,21 @@ function openVoiceMenu(gear) {
   menuGear = gear;
   gear.setAttribute("aria-expanded", "true");
   menu.hidden = false;
+  menuOpenedAt = performance.now(); // guard the scroll listener above: the focus scroll below is part of opening
   placeMenu();
   const sel = menu.querySelector(".vopt.on") || menu.querySelector(".vopt");
-  if (sel) { sel.scrollIntoView({ block: "nearest" }); sel.focus({ preventScroll: true }); }
+  if (sel) {
+    // Scroll the menu itself only: sel.scrollIntoView() also scrolls the
+    // page when the list runs past the viewport, and the page-scroll
+    // listener above would close the list it just opened (the menu opened
+    // then vanished on a scrolled page — oracle-smoke, 2026-12-03).
+    const mRect = menu.getBoundingClientRect(), sRect = sel.getBoundingClientRect();
+    const top = menu.scrollTop + (sRect.top - mRect.top), bottom = top + sel.offsetHeight;
+    if (top < menu.scrollTop) menu.scrollTop = top;
+    else if (bottom > menu.scrollTop + menu.clientHeight) menu.scrollTop = bottom - menu.clientHeight;
+    // TEMP-DIAG removed: focus restored — it was not the scroll source
+    sel.focus({ preventScroll: true });
+  }
 }
 /** After each render: wire the ⚙️ buttons; an open list follows its re-drawn ⚙️ (or closes). */
 export function bindVoiceMenu(root) {

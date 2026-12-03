@@ -127,7 +127,9 @@ test("on the checked-in snapshot: the three reference webs", () => {
   assert.ok(kano[8] >= 99 && zyr0s[8] >= 99 && fantom[8] >= 95 && fantom[8] < 99);
   // Assists inverted (index 6): Zyr0s most solo, then Kano, then Fantom.
   assert.ok(zyr0s[6] > kano[6] && kano[6] > fantom[6]);
-  assert.ok(zyr0s[6] >= 90 && fantom[6] >= 70 && fantom[6] <= 78);
+  // Band, not a pin: Fantom's percentile drifts as the population grows
+  // (70–78 when written, 66.5 on the 2026-12-03 snapshot).
+  assert.ok(zyr0s[6] >= 90 && fantom[6] >= 60 && fantom[6] <= 80);
   // Solo (index 7): same order.
   assert.ok(zyr0s[7] > kano[7] && kano[7] > fantom[7]);
   // Infantry (index 9): Fantom's 80.6% is far below the other two's ~98%.

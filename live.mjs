@@ -32,7 +32,7 @@ import { zergEstimate } from "./zerg-revive.mjs?v=20261024-crowd1";
 import { infMedian, tractorCuts, TRACTOR_EMOJI } from "./tractor.mjs?v=20261024-trac1";
 import { drawEmojiSprite, spriteCss } from "./live-sprites.mjs?v=20261024-beat1";
 import { sfx, setSfxRate, sfxEnabled, setSfxEnabled } from "./sfx.mjs?v=20261026-sfx2";
-import { say } from "./oracle/js/voice.js?v=20261027-say1";
+import { say } from "./oracle/js/voice.js?v=20261203-say1";
 import { capsUrl, capsStrip, CAPS_POLL_MS } from "./live-caps.mjs?v=20261030-sp3";
 import { createObsClipTrigger, parseObsClipThreshold, OBS_CLIP_DEFAULT_URL, ObsClipClient } from "./obs-clip.mjs?v=20261106-obsclip1";
 

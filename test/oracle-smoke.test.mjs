@@ -120,7 +120,7 @@ describe("oracle page smoke test (#28)", { skip }, () => {
         await page.waitForFunction(() => document.querySelector("#map [data-mapfac='NC'].on"), null, { timeout: 5000 });
         await page.click("#map [data-mapfac='VS']");
         await page.waitForFunction(() => document.querySelector("#map [data-mapfac='VS'].on"), null, { timeout: 5000 });
-                assert.match(await page.$eval(".cf h3.TR", (h) => h.parentElement.textContent), /Busiest front:.*Push Bitol.*46% chance it changes hands/s);
+                assert.match(await page.$eval(".cf h3.TR", (h) => h.parentElement.textContent), /Busiest front:.*46% chance it changes hands.*Push Bitol/s); // tail (chance) renders before the prose in focusLine
                 assert.match(await page.$eval(".cf h3.VS", (h) => h.parentElement.querySelector(".pocket").textContent), /Pocket Hurakan, Hurakan Secure Storage, Hurakan Western Pass \+1: hold Cairn Station or −10%/);
                 // 🔊 voice (#65): click VS's speaker, the top order is spoken (speech stubbed).
         await page.evaluate(() => {
