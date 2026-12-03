@@ -214,6 +214,8 @@ body.live-stream #liveStreamCard { display: block; }
 .live-dbg { margin-top: 0.25rem; font-size: 0.72rem; color: var(--dim); font-family: monospace; white-space: pre-line; overflow-wrap: anywhere; } /* owner 2026-10-26: the medians + their inputs under the meter, plain debug text, copyable at stream end */
 .lv-time .lv-em { display: block; } /* owner 2026-10-26: the left-slot emoji lines stack, small like the old stopwatch */
 .live-table tbody.lv-me .lv-time .lv-em { width: auto; height: auto; font-size: 0.72rem; }
+/* Phones: wide system fonts (DejaVu on Ubuntu CI) render "🤝×12" 2px wider than the fixed 2.4rem time column (38 vs 36) — the me-row slot text steps down a touch so a two-digit count fits. After the 0.72rem rule above, so it wins on phones. */
+@media (max-width: 600px) { .live-table tbody.lv-me .lv-time .lv-em { font-size: 0.66rem; } }
 /* Owner 2026-10-26: the death run timer on the top line — a red gradient edge on the killer name's border,
    draining over the median combat time. The killer row only lives for the run (a kill clears it), so the edge
    is the run; the name cell is position: relative, so the edge sits inside it without moving the name. */
