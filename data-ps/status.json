@@ -2,37 +2,38 @@
   "room": "ps",
   "running": false,
   "lastRun": {
-    "runId": "48231511100",
+    "runId": "48239728713",
     "kind": "discovery",
-    "startedAt": "2026-12-09T04:51:40.614Z",
-    "endedAt": "2026-12-09T04:56:36.584Z",
-    "seconds": 296,
+    "startedAt": "2026-12-09T05:56:34.573Z",
+    "endedAt": "2026-12-09T06:00:13.196Z",
+    "seconds": 219,
     "added": [],
     "updated": [
-      "[LGSC] Viper456",
-      "[SWT7] BlockMonster",
-      "[PYON] Mona123",
-      "Larry6ixx",
-      "[7MAX] PlanetRanger117",
-      "[Cdax] Rixxa",
-      "[USIF] St3v3HiGhGuY",
-      "KingOfPadd",
-      "SpicyTrashVS",
-      "GirlsKisser5000",
-      "T0ntn1tus",
-      "[WPGZ] James53803",
-      "[LATS] Xybersix",
-      "[SURA] SimplyImNC",
-      "[NCWF] 123zzz"
+      "Gghytghytfggr",
+      "Egoplay6745",
+      "[SN4X] MAGRlDER",
+      "BearAegis",
+      "[Atnt] DECEPTIC0N",
+      "PlasmaRayne",
+      "[9O] Black2121",
+      "PurpleRayn",
+      "[TRHU] BusySPA"
     ],
-    "failed": [],
+    "failed": [
+      {
+        "name": "Miles27",
+        "key": "eu-5429807370268262161",
+        "reason": "Census: no character 5429807370268262161 on Ceres",
+        "outage": false
+      }
+    ],
     "stoppedEarly": null,
     "indexSize": 2847,
     "assists": {
       "calls": 1,
-      "rows": 45,
-      "players": 30,
-      "skipped": 15,
+      "rows": 33,
+      "players": 24,
+      "skipped": 7,
       "error": null
     },
     "servers": {
@@ -49,7 +50,7 @@
     }
   },
   "outlierGuard": {
-    "checkedAt": "2026-12-09T04:56:39.202Z",
+    "checkedAt": "2026-12-09T06:00:17.864Z",
     "rule": "robust z beyond ±6 AND past p99 + 3×(p99 − median) (or the mirror below p01)",
     "unexplained": 1,
     "explained": 28,
@@ -242,7 +243,7 @@
         "id": "inflation",
         "value": 55.488,
         "bound": 23.146,
-        "z": 136.222,
+        "z": 136.045,
         "side": "high",
         "explained": true,
         "reason": "Also in 🚩 red flags (rampage), listed there",
@@ -279,6 +280,20 @@
         ]
       },
       {
+        "slug": "busyspa",
+        "name": "BusySPA",
+        "id": "inflation",
+        "value": 27.98,
+        "bound": 23.146,
+        "z": 65.834,
+        "side": "high",
+        "explained": true,
+        "reason": "Also in 🚩 red flags (session), listed there",
+        "red": [
+          "session"
+        ]
+      },
+      {
         "slug": "will301",
         "name": "Will301",
         "id": "s_kpm",
@@ -307,26 +322,12 @@
         ]
       },
       {
-        "slug": "busyspa",
-        "name": "BusySPA",
-        "id": "inflation",
-        "value": 23.432,
-        "bound": 23.146,
-        "z": 54.294,
-        "side": "high",
-        "explained": true,
-        "reason": "Also in 🚩 red flags (session), listed there",
-        "red": [
-          "session"
-        ]
-      },
-      {
         "slug": "jeremygc2",
         "name": "JeremyGC2",
         "id": "inflation",
         "value": 23.299,
         "bound": 23.146,
-        "z": 53.956,
+        "z": 53.886,
         "side": "high",
         "explained": true,
         "reason": "In 📉 chart anomalies only († adjusted — needs review)",
@@ -616,14 +617,14 @@
         "red": [
           "rampage"
         ],
-        "maxZ": 136.222,
+        "maxZ": 136.045,
         "metrics": [
           {
             "id": "inflation",
             "label": "🎈 Inflation",
             "value": 55.488,
             "bound": 23.146,
-            "z": 136.222,
+            "z": 136.045,
             "side": "high"
           },
           {
@@ -768,14 +769,14 @@
         "red": [
           "session"
         ],
-        "maxZ": 54.294,
+        "maxZ": 65.834,
         "metrics": [
           {
             "id": "inflation",
             "label": "🎈 Inflation",
-            "value": 23.432,
+            "value": 27.98,
             "bound": 23.146,
-            "z": 54.294,
+            "z": 65.834,
             "side": "high"
           }
         ]
@@ -786,14 +787,14 @@
         "explained": true,
         "reason": "In 📉 chart anomalies only († adjusted — needs review)",
         "red": [],
-        "maxZ": 53.956,
+        "maxZ": 53.886,
         "metrics": [
           {
             "id": "inflation",
             "label": "🎈 Inflation",
             "value": 23.299,
             "bound": 23.146,
-            "z": 53.956,
+            "z": 53.886,
             "side": "high"
           }
         ]
@@ -874,7 +875,7 @@
     ]
   },
   "bins": {
-    "checkedAt": "2026-12-09T04:56:39.754Z",
+    "checkedAt": "2026-12-09T06:00:18.937Z",
     "red": 19,
     "padding": 0,
     "adjusted": 303,
@@ -885,7 +886,7 @@
     "forensics": 0
   },
   "sessionStats": {
-    "checkedAt": "2026-12-09T04:56:39.209Z",
+    "checkedAt": "2026-12-09T06:00:17.879Z",
     "min": {
       "MIN_KILLS": 100,
       "SESSION_SEC": 600,
@@ -901,8 +902,8 @@
       "players": 2847,
       "withSessions": 2409,
       "measured": 1489,
-      "sessions": 46451,
-      "kills": 952128,
+      "sessions": 46476,
+      "kills": 952696,
       "xpPlayers": 0,
       "xpMeasured": 0,
       "xpSessions": 0
@@ -1012,7 +1013,7 @@
         "p01": 0.043,
         "p05": 0.115,
         "median": 0.286,
-        "p95": 0.535,
+        "p95": 0.536,
         "p99": 0.695,
         "max": 0.914
       },
@@ -1050,7 +1051,7 @@
         "n": 1314,
         "min": 0,
         "p01": 0.027,
-        "p05": 0.096,
+        "p05": 0.097,
         "median": 0.287,
         "p95": 0.556,
         "p99": 0.768,
@@ -1115,7 +1116,7 @@
         "source": "assists",
         "measured": true,
         "apk": 0.004,
-        "hs": 0.866,
+        "hs": 0.89,
         "hsSrc": "lifetime",
         "kd": 14.1,
         "kdSrc": "session",
@@ -1589,7 +1590,7 @@
     "outliersUnexplained": 0
   },
   "forensics": {
-    "checkedAt": "2026-12-09T04:56:39.216Z",
+    "checkedAt": "2026-12-09T06:00:17.890Z",
     "candidates": [
       "thingzzvs",
       "wertytr",
@@ -1690,7 +1691,7 @@
     "players": []
   },
   "review": {
-    "checkedAt": "2026-12-09T04:56:39.223Z",
+    "checkedAt": "2026-12-09T06:00:17.901Z",
     "count": 314,
     "players": [
       {
@@ -4276,12 +4277,12 @@
         "threshold": 0.562,
         "dir": "<=",
         "vehicleCaught": 0.58,
-        "infantryCleared": 0.755,
+        "infantryCleared": 0.756,
         "balanced": 0.668
       }
     },
     "tagMin": 20,
-    "checkedAt": "2026-12-09T04:56:39.338Z",
+    "checkedAt": "2026-12-09T06:00:18.232Z",
     "coverage": {
       "players": 2839,
       "withSessions": 2405,
@@ -4570,9 +4571,9 @@
             "kd": 0.421,
             "kpm": 0.111,
             "ivi": 224.75,
-            "apk": 0.647,
+            "apk": 0.646,
             "share": 0.499,
-            "kills": 448,
+            "kills": 449,
             "flagged": false
           },
           {
@@ -4591,7 +4592,7 @@
     }
   },
   "padderPenalty": {
-    "checkedAt": "2026-12-09T04:56:39.227Z",
+    "checkedAt": "2026-12-09T06:00:17.907Z",
     "ranked": 2821,
     "penalty": 0.1,
     "ref": 610.6,
@@ -4601,7 +4602,7 @@
     "players": []
   },
   "vehicleCut": {
-    "checkedAt": "2026-12-09T04:56:39.233Z",
+    "checkedAt": "2026-12-09T06:00:17.916Z",
     "ranked": 2821,
     "cut": 1602,
     "buckets": {
@@ -6210,7 +6211,7 @@
         "before": 1331.2,
         "after": 162.4,
         "rankBefore": 282,
-        "rankAfter": 1751
+        "rankAfter": 1752
       },
       {
         "slug": "ceresmoilefion",
@@ -6435,7 +6436,7 @@
         "before": 1301.2,
         "after": 170.5,
         "rankBefore": 307,
-        "rankAfter": 1726
+        "rankAfter": 1727
       },
       {
         "slug": "duffney",
@@ -6507,8 +6508,8 @@
         "cutVeh": 85.8,
         "cutMax": 0,
         "cut": 85.8,
-        "before": 1286.3,
-        "after": 182.7,
+        "before": 1285.2,
+        "after": 182.5,
         "rankBefore": 318,
         "rankAfter": 1678
       },
@@ -6877,7 +6878,7 @@
     "watch": []
   },
   "infantry": {
-    "checkedAt": "2026-12-09T04:56:39.994Z",
+    "checkedAt": "2026-12-09T06:00:19.365Z",
     "players": 2847,
     "counts": {
       "infantry": 1796,
@@ -6896,7 +6897,7 @@
   },
   "burst": {
     "rule": "KPM ≥ 5 and ≥ 15 kills in ≥ 2 min (one stored session, no 10-minute floor); skipped when within the player's own normal (≥ 5 other sessions of ≥ 10 min, ≤ 2× their median KPM, career K/D < 10); 🛡️ established players (account ≥ 1 year, eKPM ≥ 0.75, ≥ 3 stored sessions) show as cleared automatically",
-    "checkedAt": "2026-12-09T04:56:40.308Z",
+    "checkedAt": "2026-12-09T06:00:19.959Z",
     "sessions": 44,
     "ownNormalSkipped": 0,
     "flaggedPlayers": 12,
@@ -7536,7 +7537,7 @@
     "caught": []
   },
   "hut": {
-    "builtAt": "2026-12-09T04:56:39.131Z",
+    "builtAt": "2026-12-09T06:00:17.754Z",
     "cuts": {
       "actMedian": 0.2166,
       "actMult": 1.333,
@@ -8321,11 +8322,11 @@
     "cleared": []
   },
   "newbieDiff": {
-    "builtAt": "2026-12-09T04:56:39.156Z",
+    "builtAt": "2026-12-09T06:00:17.792Z",
     "loH": 6.1,
     "hiH": 234.5,
     "n": 2831,
-    "softened": 818,
+    "softened": 819,
     "impBefore": 335,
     "impAfter": 111,
     "newH": 13.2,
@@ -8912,6 +8913,14 @@
         "diff": -9
       },
       {
+        "name": "CallMeK3V",
+        "slug": "callmek3v",
+        "h": 210.9,
+        "factor": 0.971,
+        "diffRaw": -57,
+        "diff": -55
+      },
+      {
         "name": "Eldar45",
         "slug": "eldar45",
         "h": 34.2,
@@ -8984,14 +8993,6 @@
         "diff": -34
       },
       {
-        "name": "CallMeK3V",
-        "slug": "callmek3v",
-        "h": 210.9,
-        "factor": 0.971,
-        "diffRaw": -56,
-        "diff": -54
-      },
-      {
         "name": "UndeadShadows",
         "slug": "undeadshadows",
         "h": 31.1,
@@ -9032,6 +9033,14 @@
         "diff": -4
       },
       {
+        "name": "Hunkydoryog",
+        "slug": "hunkydoryog",
+        "h": 123.1,
+        "factor": 0.824,
+        "diffRaw": -55,
+        "diff": -45
+      },
+      {
         "name": "Poeticplayz",
         "slug": "poeticplayz",
         "h": 4.9,
@@ -9054,14 +9063,6 @@
         "factor": 0.276,
         "diffRaw": -54,
         "diff": -15
-      },
-      {
-        "name": "Hunkydoryog",
-        "slug": "hunkydoryog",
-        "h": 123.1,
-        "factor": 0.824,
-        "diffRaw": -54,
-        "diff": -44
       },
       {
         "name": "Tutogamer2",
@@ -10096,14 +10097,6 @@
         "diff": -32
       },
       {
-        "name": "Gumgum1",
-        "slug": "gumgum1",
-        "h": 6.2,
-        "factor": 0.005,
-        "diffRaw": -39,
-        "diff": 0
-      },
-      {
         "name": "GiuseppeAcciaio",
         "slug": "giuseppeacciaio",
         "h": 12.7,
@@ -10134,6 +10127,14 @@
         "factor": 0.772,
         "diffRaw": -38,
         "diff": -29
+      },
+      {
+        "name": "Gumgum1",
+        "slug": "gumgum1",
+        "h": 6.2,
+        "factor": 0.005,
+        "diffRaw": -38,
+        "diff": 0
       },
       {
         "name": "Killallenemysxx",
@@ -10504,6 +10505,14 @@
         "diff": -22
       },
       {
+        "name": "DeAngeloShocker",
+        "slug": "deangeloshocker",
+        "h": 62.2,
+        "factor": 0.637,
+        "diffRaw": -32,
+        "diff": -20
+      },
+      {
         "name": "akhy100papier",
         "slug": "akhy100papier",
         "h": 15.2,
@@ -10598,14 +10607,6 @@
         "factor": 0.507,
         "diffRaw": -31,
         "diff": -16
-      },
-      {
-        "name": "DeAngeloShocker",
-        "slug": "deangeloshocker",
-        "h": 62.2,
-        "factor": 0.637,
-        "diffRaw": -31,
-        "diff": -20
       },
       {
         "name": "Wonderingbeaver",
@@ -11632,6 +11633,14 @@
         "diff": -2
       },
       {
+        "name": "PlasmaRayne",
+        "slug": "plasmarayne",
+        "h": 66.6,
+        "factor": 0.656,
+        "diffRaw": -22,
+        "diff": -14
+      },
+      {
         "name": "SaxeJon",
         "slug": "saxejon",
         "h": 16.1,
@@ -11718,14 +11727,6 @@
         "factor": 0.421,
         "diffRaw": -21,
         "diff": -9
-      },
-      {
-        "name": "PlasmaRayne",
-        "slug": "plasmarayne",
-        "h": 56.1,
-        "factor": 0.609,
-        "diffRaw": -21,
-        "diff": -13
       },
       {
         "name": "R1PP3RB0T",
@@ -13640,14 +13641,6 @@
         "diff": -5
       },
       {
-        "name": "Deltawolf1177",
-        "slug": "deltawolf1177",
-        "h": 12.1,
-        "factor": 0.189,
-        "diffRaw": -7,
-        "diff": -1
-      },
-      {
         "name": "StrawHatGinger",
         "slug": "strawhatginger",
         "h": 155.8,
@@ -13846,6 +13839,14 @@
         "factor": 0.735,
         "diffRaw": -6,
         "diff": -4
+      },
+      {
+        "name": "Deltawolf1177",
+        "slug": "deltawolf1177",
+        "h": 12.1,
+        "factor": 0.189,
+        "diffRaw": -6,
+        "diff": -1
       },
       {
         "name": "Fumblingthrough",
@@ -14488,6 +14489,14 @@
         "diff": 0
       },
       {
+        "name": "Egoplay6745",
+        "slug": "egoplay6745",
+        "h": 21.9,
+        "factor": 0.352,
+        "diffRaw": -3,
+        "diff": -1
+      },
+      {
         "name": "Ftgfrth",
         "slug": "ftgfrth",
         "h": 32.8,
@@ -14526,6 +14535,14 @@
         "factor": 0.362,
         "diffRaw": -3,
         "diff": -1
+      },
+      {
+        "name": "PurpleRayn",
+        "slug": "purplerayn",
+        "h": 87.2,
+        "factor": 0.73,
+        "diffRaw": -3,
+        "diff": -2
       },
       {
         "name": "RagnarokOG",
@@ -14694,14 +14711,6 @@
         "factor": 0.198,
         "diffRaw": -2,
         "diff": 0
-      },
-      {
-        "name": "PurpleRayn",
-        "slug": "purplerayn",
-        "h": 86.5,
-        "factor": 0.727,
-        "diffRaw": -2,
-        "diff": -1
       },
       {
         "name": "THATBOYRICKY1",
@@ -15207,8 +15216,8 @@
         "name": "HappyALLDAY",
         "slug": "happyallday",
         "h": 3.7,
-        "diffRaw": 89,
-        "diff": 89
+        "diffRaw": 90,
+        "diff": 90
       },
       {
         "name": "SRTHello89",
@@ -15921,7 +15930,7 @@
         "name": "Gumgum1",
         "slug": "gumgum1",
         "h": 6.2,
-        "diffRaw": -39,
+        "diffRaw": -38,
         "diff": 0
       },
       {
@@ -16285,8 +16294,8 @@
         "name": "Lockjaw12",
         "slug": "lockjaw12",
         "h": 7.2,
-        "diffRaw": 6,
-        "diff": 6
+        "diffRaw": 7,
+        "diff": 7
       },
       {
         "name": "MoonowlTGA",
@@ -17475,7 +17484,7 @@
         "name": "Deltawolf1177",
         "slug": "deltawolf1177",
         "h": 12.1,
-        "diffRaw": -7,
+        "diffRaw": -6,
         "diff": -1
       },
       {
@@ -17658,7 +17667,7 @@
     "cleared": []
   },
   "vehDiff": {
-    "builtAt": "2026-12-09T04:56:39.143Z",
+    "builtAt": "2026-12-09T06:00:17.771Z",
     "start": 14.4,
     "damped": 668,
     "dieHardHut": 286,
@@ -18029,6 +18038,17 @@
         "diff": 32
       },
       {
+        "name": "Genio479",
+        "slug": "genio479",
+        "veh": 60.2,
+        "factor": 0.465,
+        "hut": null,
+        "by": "veh",
+        "diffRaw": 54,
+        "diffHut": 54,
+        "diff": 25
+      },
+      {
         "name": "Duffney",
         "slug": "duffney",
         "veh": 76.2,
@@ -18038,17 +18058,6 @@
         "diffRaw": 53,
         "diffHut": 53,
         "diff": 15
-      },
-      {
-        "name": "Genio479",
-        "slug": "genio479",
-        "veh": 60.2,
-        "factor": 0.465,
-        "hut": null,
-        "by": "veh",
-        "diffRaw": 53,
-        "diffHut": 53,
-        "diff": 25
       },
       {
         "name": "CD2025",
@@ -19173,6 +19182,17 @@
         "diff": 32
       },
       {
+        "name": "Arkorderxx",
+        "slug": "arkorderxx",
+        "veh": 16.6,
+        "factor": 0.974,
+        "hut": null,
+        "by": "veh",
+        "diffRaw": 39,
+        "diffHut": 39,
+        "diff": 38
+      },
+      {
         "name": "TrFabiancoc",
         "slug": "trfabiancoc",
         "veh": 30.7,
@@ -19237,17 +19257,6 @@
         "diffRaw": 38,
         "diffHut": 38,
         "diff": 16
-      },
-      {
-        "name": "Arkorderxx",
-        "slug": "arkorderxx",
-        "veh": 16.6,
-        "factor": 0.974,
-        "hut": null,
-        "by": "veh",
-        "diffRaw": 38,
-        "diffHut": 38,
-        "diff": 37
       },
       {
         "name": "XxNeoxX21",
@@ -20570,6 +20579,17 @@
         "diff": 27
       },
       {
+        "name": "BugGoggles",
+        "slug": "buggoggles",
+        "veh": 83.5,
+        "factor": 0.193,
+        "hut": null,
+        "by": "veh",
+        "diffRaw": 29,
+        "diffHut": 29,
+        "diff": 6
+      },
+      {
         "name": "Sinnocent",
         "slug": "sinnocent",
         "veh": 41.2,
@@ -20768,17 +20788,6 @@
         "diff": 17
       },
       {
-        "name": "BugGoggles",
-        "slug": "buggoggles",
-        "veh": 83.5,
-        "factor": 0.193,
-        "hut": null,
-        "by": "veh",
-        "diffRaw": 28,
-        "diffHut": 28,
-        "diff": 5
-      },
-      {
         "name": "SteveLighting",
         "slug": "stevelighting",
         "veh": 19.4,
@@ -20909,17 +20918,6 @@
         "diffRaw": 27,
         "diffHut": 27,
         "diff": 26
-      },
-      {
-        "name": "Black2121",
-        "slug": "black2121",
-        "veh": 20.7,
-        "factor": 0.926,
-        "hut": null,
-        "by": "veh",
-        "diffRaw": 27,
-        "diffHut": 27,
-        "diff": 25
       },
       {
         "name": "MAHERKSAVS",
@@ -21316,6 +21314,17 @@
         "diffRaw": 26,
         "diffHut": 26,
         "diff": 18
+      },
+      {
+        "name": "Black2121",
+        "slug": "black2121",
+        "veh": 20.8,
+        "factor": 0.925,
+        "hut": null,
+        "by": "veh",
+        "diffRaw": 25,
+        "diffHut": 25,
+        "diff": 23
       },
       {
         "name": "argentman",
@@ -22638,6 +22647,17 @@
         "diff": 18
       },
       {
+        "name": "Gustav7854",
+        "slug": "gustav7854",
+        "veh": 23.4,
+        "factor": 0.895,
+        "hut": null,
+        "by": "veh",
+        "diffRaw": 19,
+        "diffHut": 19,
+        "diff": 17
+      },
+      {
         "name": "MegaRobo",
         "slug": "megarobo",
         "veh": 31,
@@ -22823,17 +22843,6 @@
         "diffRaw": 18,
         "diffHut": 18,
         "diff": 15
-      },
-      {
-        "name": "Gustav7854",
-        "slug": "gustav7854",
-        "veh": 23.4,
-        "factor": 0.895,
-        "hut": null,
-        "by": "veh",
-        "diffRaw": 18,
-        "diffHut": 18,
-        "diff": 16
       },
       {
         "name": "Sawwxs69",
@@ -24750,6 +24759,17 @@
         "diff": 4
       },
       {
+        "name": "VipetAegen",
+        "slug": "vipetaegen",
+        "veh": 37.5,
+        "factor": 0.73,
+        "hut": null,
+        "by": "veh",
+        "diffRaw": 5,
+        "diffHut": 5,
+        "diff": 4
+      },
+      {
         "name": "Baneofodin",
         "slug": "baneofodin",
         "veh": 34.7,
@@ -24842,17 +24862,6 @@
         "slug": "todosunidosroxo",
         "veh": 25.4,
         "factor": 0.871,
-        "hut": null,
-        "by": "veh",
-        "diffRaw": 4,
-        "diffHut": 4,
-        "diff": 3
-      },
-      {
-        "name": "VipetAegen",
-        "slug": "vipetaegen",
-        "veh": 37.5,
-        "factor": 0.73,
         "hut": null,
         "by": "veh",
         "diffRaw": 4,
@@ -25017,7 +25026,7 @@
     "cleared": []
   },
   "zergRevive": {
-    "builtAt": "2026-12-09T04:56:39.163Z",
+    "builtAt": "2026-12-09T06:00:17.801Z",
     "zergScored": 1481,
     "measured": 0,
     "measuredZerg": 0,
@@ -25041,7 +25050,7 @@
     "cleared": []
   },
   "assistGap": {
-    "checkedAt": "2026-12-09T04:56:39.339Z",
+    "checkedAt": "2026-12-09T06:00:18.233Z",
     "start": "2026-04-01T13:00:00.000Z",
     "end": "2026-05-07T05:00:00.000Z",
     "url": "https://www.planetside2.com/patch-notes/may-6-hotfix-2026",
@@ -25051,7 +25060,7 @@
     "players": []
   },
   "tractorMark": {
-    "checkedAt": "2026-12-09T04:56:39.168Z",
+    "checkedAt": "2026-12-09T06:00:17.807Z",
     "rule": "🚜 = infantry % < p25 (72.7%) and (vehicle repair/min ≥ p75 (null) or vehicle kills/min ≥ p75 (null) of the 0 players with 2+ h of XP detail), or infantry % < p2 (22.4%)",
     "cuts": {
       "cut": 72.7,
