@@ -4,22 +4,22 @@
   "runId": "37689275367",
   "startedAt": "2026-10-07T21:25:32.180Z",
   "lastRun": {
-    "runId": "48843532828",
+    "runId": "48848990113",
     "event": "workflow_dispatch",
     "kind": "on-demand",
-    "startedAt": "2026-12-11T18:06:26.485Z",
-    "endedAt": "2026-12-11T18:09:20.980Z",
-    "seconds": 174,
-    "updated": [],
-    "added": [
+    "startedAt": "2026-12-11T18:36:25.672Z",
+    "endedAt": "2026-12-11T18:39:28.091Z",
+    "seconds": 182,
+    "updated": [
       "BaseultYoutubeTR"
     ],
+    "added": [],
     "failed": [],
     "stoppedEarly": null,
     "indexSize": 24942,
     "honu": {
       "day": "2026-12-11",
-      "calls": 4530,
+      "calls": 4562,
       "cap": 10000
     },
     "batch": [
@@ -31,10 +31,10 @@
     ]
   },
   "outlierGuard": {
-    "checkedAt": "2026-12-11T18:11:56.087Z",
+    "checkedAt": "2026-12-11T18:39:49.067Z",
     "rule": "robust z beyond ±6 AND past p99 + 3×(p99 − median) (or the mirror below p01)",
     "unexplained": 50,
-    "explained": 154,
+    "explained": 155,
     "items": [
       {
         "slug": "ltsthatoneguy12",
@@ -1698,7 +1698,7 @@
         "id": "s_kpm",
         "value": 18.191,
         "bound": 8.739,
-        "z": 65.323,
+        "z": 65.311,
         "side": "high",
         "explained": true,
         "reason": "Also in 🚩 red flags (rampage, session-forensics), listed there",
@@ -2741,6 +2741,21 @@
         "reason": "",
         "red": [],
         "note": "farm-like victim: Codoro ×47, Annea ×26 (never killed back) (session 77219694)"
+      },
+      {
+        "slug": "baseultyoutubetr",
+        "name": "BaseultYoutubeTR",
+        "id": "forensics",
+        "value": 16,
+        "bound": null,
+        "z": null,
+        "side": "high",
+        "explained": true,
+        "reason": "Also in 🚩 red flags (aim), listed there",
+        "red": [
+          "aim"
+        ],
+        "note": "account under 1 day old: 426 kills at K/D 14.7 (session 13457434)"
       },
       {
         "slug": "ctp9507",
@@ -4385,7 +4400,7 @@
             "label": "🧪 Session KPM",
             "value": 18.191,
             "bound": 8.739,
-            "z": 65.323,
+            "z": 65.311,
             "side": "high"
           }
         ]
@@ -4440,6 +4455,51 @@
             "z": null,
             "side": "high",
             "note": "peak minute 34 kills (session 27312390)"
+          }
+        ]
+      },
+      {
+        "slug": "baseultyoutubetr",
+        "name": "BaseultYoutubeTR",
+        "explained": true,
+        "reason": "Also in 🚩 red flags (aim), listed there",
+        "red": [
+          "aim"
+        ],
+        "maxZ": 232.888,
+        "metrics": [
+          {
+            "id": "act",
+            "label": "🏃 Activity",
+            "value": 65.869,
+            "bound": 25.718,
+            "z": 232.888,
+            "side": "high"
+          },
+          {
+            "id": "slope",
+            "label": "📉 Slope",
+            "value": -8.201,
+            "bound": -5.127,
+            "z": -52.516,
+            "side": "low"
+          },
+          {
+            "id": "rkd",
+            "label": "☠️ K/D",
+            "value": 14.69,
+            "bound": 12.856,
+            "z": 33.476,
+            "side": "high"
+          },
+          {
+            "id": "forensics",
+            "label": "🔎 Session forensics",
+            "value": 16,
+            "bound": null,
+            "z": null,
+            "side": "high",
+            "note": "account under 1 day old: 426 kills at K/D 14.7 (session 13457434)"
           }
         ]
       },
@@ -4646,42 +4706,6 @@
             "value": 179,
             "bound": 129.607,
             "z": 110.612,
-            "side": "high"
-          }
-        ]
-      },
-      {
-        "slug": "baseultyoutubetr",
-        "name": "BaseultYoutubeTR",
-        "explained": true,
-        "reason": "Also in 🚩 red flags (aim), listed there",
-        "red": [
-          "aim"
-        ],
-        "maxZ": 232.888,
-        "metrics": [
-          {
-            "id": "act",
-            "label": "🏃 Activity",
-            "value": 65.869,
-            "bound": 25.718,
-            "z": 232.888,
-            "side": "high"
-          },
-          {
-            "id": "slope",
-            "label": "📉 Slope",
-            "value": -8.201,
-            "bound": -5.127,
-            "z": -52.516,
-            "side": "low"
-          },
-          {
-            "id": "rkd",
-            "label": "☠️ K/D",
-            "value": 14.69,
-            "bound": 12.856,
-            "z": 33.476,
             "side": "high"
           }
         ]
@@ -5776,7 +5800,7 @@
     ]
   },
   "bins": {
-    "checkedAt": "2026-12-11T18:12:42.777Z",
+    "checkedAt": "2026-12-11T18:40:32.076Z",
     "red": 106,
     "padding": 57,
     "adjusted": 41,
@@ -5787,7 +5811,7 @@
     "forensics": 53
   },
   "sessionStats": {
-    "checkedAt": "2026-12-11T18:11:56.244Z",
+    "checkedAt": "2026-12-11T18:39:49.183Z",
     "min": {
       "MIN_KILLS": 100,
       "SESSION_SEC": 600,
@@ -5804,7 +5828,7 @@
       "withSessions": 24855,
       "measured": 17498,
       "sessions": 229331,
-      "kills": 8344409,
+      "kills": 8344413,
       "xpPlayers": 2728,
       "xpMeasured": 2041,
       "xpSessions": 27567
@@ -10046,7 +10070,7 @@
             "label": "🧪 Session KPM",
             "value": 18.191,
             "bound": 8.739,
-            "z": 65.323,
+            "z": 65.311,
             "side": "high"
           }
         ]
@@ -10341,17 +10365,17 @@
     "outliersUnexplained": 6
   },
   "size": {
-    "at": "2026-12-11T18:09:21.672Z",
+    "at": "2026-12-11T18:39:28.698Z",
     "repoBytes": 768359424,
-    "dataBytes": 552142753,
-    "playersBytes": 480536159,
+    "dataBytes": 552145730,
+    "playersBytes": 480536160,
     "playerFiles": 24942,
     "warnAtBytes": 734003200,
     "warning": true
   },
   "sizeWarning": true,
   "forensics": {
-    "checkedAt": "2026-12-11T18:11:56.324Z",
+    "checkedAt": "2026-12-11T18:39:49.244Z",
     "candidates": [
       "celestialbeing0",
       "backstabjohny",
@@ -10554,9 +10578,9 @@
       "averagecpopenjoyer",
       "1ryokoasakura"
     ],
-    "analyzed": 465,
+    "analyzed": 466,
     "flagged": 53,
-    "review": 24,
+    "review": 25,
     "players": [
       {
         "slug": "bauminator32",
@@ -15914,6 +15938,99 @@
           "reasons": [],
           "oddities": [
             "account under 1 day old: 493 kills at K/D 10.1"
+          ]
+        }
+      },
+      {
+        "slug": "baseultyoutubetr",
+        "name": "BaseultYoutubeTR",
+        "hidden": false,
+        "confirmedCheater": false,
+        "flagged": false,
+        "odd": true,
+        "analyzed": 1,
+        "checkedAt": "2026-12-11T18:39:28.059Z",
+        "worst": {
+          "sessionId": "13457434",
+          "url": "https://wt.honu.pw/s/13457434",
+          "start": "2022-03-11T10:57:41Z",
+          "kills": 426,
+          "deaths": 29,
+          "kd": 14.69,
+          "activeMin": 90.583,
+          "activeKpm": 4.703,
+          "max1s": 2,
+          "max5s": 3,
+          "peak60s": 16,
+          "max5min": 50,
+          "secs5plus": 0,
+          "zeroGapShare": 0.002,
+          "medianGap": 7,
+          "hs": 0.707,
+          "vehicleKillShare": 0.047,
+          "weapons": [
+            {
+              "id": "79",
+              "name": "T9 CARV",
+              "vehicle": false,
+              "kills": 107,
+              "share": 0.251,
+              "hs": 0.766,
+              "max1s": 1,
+              "max60s": 15
+            },
+            {
+              "id": "43",
+              "name": "TRAC-5",
+              "vehicle": false,
+              "kills": 96,
+              "share": 0.225,
+              "hs": 0.635,
+              "max1s": 1,
+              "max60s": 15
+            },
+            {
+              "id": "25001",
+              "name": "TSAR-42",
+              "vehicle": false,
+              "kills": 81,
+              "share": 0.19,
+              "hs": 0.864,
+              "max1s": 1,
+              "max60s": 12
+            }
+          ],
+          "victims": {
+            "unique": 134,
+            "top": [
+              {
+                "name": "XensNC",
+                "kills": 16,
+                "br": 98
+              },
+              {
+                "name": "HanSingular",
+                "kills": 13,
+                "br": 82
+              },
+              {
+                "name": "VoidMouse",
+                "kills": 12,
+                "br": 55
+              }
+            ],
+            "medianBr": 63,
+            "lowBrShare": 0.155,
+            "farmLike": []
+          },
+          "account": {
+            "br": 15,
+            "created": "2022-03-11T10:40:05Z",
+            "ageDaysAtSession": 0.012
+          },
+          "reasons": [],
+          "oddities": [
+            "account under 1 day old: 426 kills at K/D 14.7"
           ]
         }
       },
@@ -51962,7 +52079,7 @@
     ]
   },
   "review": {
-    "checkedAt": "2026-12-11T18:11:56.343Z",
+    "checkedAt": "2026-12-11T18:39:49.262Z",
     "count": 577,
     "players": [
       {
@@ -52096,7 +52213,8 @@
         "cid": "5429241326963338177",
         "lists": [
           "red",
-          "outlier"
+          "outlier",
+          "forensics"
         ]
       },
       {
@@ -56809,7 +56927,7 @@
     ]
   },
   "infantry": {
-    "checkedAt": "2026-12-11T18:12:46.211Z",
+    "checkedAt": "2026-12-11T18:40:34.151Z",
     "players": 24942,
     "counts": {
       "infantry": 16035,
@@ -56866,7 +56984,7 @@
       }
     },
     "tagMin": 20,
-    "checkedAt": "2026-12-11T18:12:33.420Z",
+    "checkedAt": "2026-12-11T18:40:26.185Z",
     "coverage": {
       "players": 24881,
       "withSessions": 24795,
@@ -57177,7 +57295,7 @@
   },
   "burst": {
     "rule": "KPM ≥ 5 and ≥ 15 kills in ≥ 2 min (one stored session, no 10-minute floor); skipped when within the player's own normal (≥ 5 other sessions of ≥ 10 min, ≤ 2× their median KPM, career K/D < 10); 🛡️ established players (account ≥ 1 year, eKPM ≥ 0.75, ≥ 3 stored sessions) show as cleared automatically",
-    "checkedAt": "2026-12-11T18:12:51.659Z",
+    "checkedAt": "2026-12-11T18:40:37.366Z",
     "sessions": 40,
     "ownNormalSkipped": 0,
     "flaggedPlayers": 0,
@@ -57770,7 +57888,7 @@
     ]
   },
   "padderPenalty": {
-    "checkedAt": "2026-12-11T18:11:56.401Z",
+    "checkedAt": "2026-12-11T18:39:49.301Z",
     "ranked": 24793,
     "penalty": 0.1,
     "ref": 610.6,
@@ -58011,7 +58129,7 @@
     ]
   },
   "vehicleCut": {
-    "checkedAt": "2026-12-11T18:11:56.486Z",
+    "checkedAt": "2026-12-11T18:39:49.363Z",
     "ranked": 24793,
     "cut": 14288,
     "buckets": {
@@ -60429,7 +60547,7 @@
       "HIP": 0.9,
       "HSR": 0.55
     },
-    "checkedAt": "2026-12-11T18:11:31.379Z",
+    "checkedAt": "2026-12-11T18:39:32.020Z",
     "checked": 38,
     "errors": 0,
     "pending": 0,
@@ -60806,7 +60924,7 @@
     ]
   },
   "hut": {
-    "builtAt": "2026-12-11T18:11:54.765Z",
+    "builtAt": "2026-12-11T18:39:48.228Z",
     "cuts": {
       "actMedian": 0.2446,
       "actMult": 1.333,
@@ -68775,7 +68893,7 @@
     "cleared": []
   },
   "vehDiff": {
-    "builtAt": "2026-12-11T18:11:54.912Z",
+    "builtAt": "2026-12-11T18:39:48.329Z",
     "start": 14.5,
     "damped": 5510,
     "dieHardHut": 2067,
@@ -129396,7 +129514,7 @@
     "cleared": []
   },
   "zergRevive": {
-    "builtAt": "2026-12-11T18:11:55.202Z",
+    "builtAt": "2026-12-11T18:39:48.521Z",
     "zergScored": 17350,
     "measured": 2103,
     "measuredZerg": 1970,
@@ -134263,10 +134381,10 @@
       {
         "name": "IBOOMI",
         "slug": "iboomi",
-        "share": 9.4,
-        "revived": 160,
-        "deaths": 1711,
-        "minutes": 6216,
+        "share": 9.6,
+        "revived": 171,
+        "deaths": 1777,
+        "minutes": 6485,
         "rvp": 6,
         "crp": 4,
         "hl": null,
@@ -136156,7 +136274,7 @@
     "cleared": []
   },
   "newbieDiff": {
-    "builtAt": "2026-12-11T18:11:55.095Z",
+    "builtAt": "2026-12-11T18:39:48.443Z",
     "loH": 5,
     "hiH": 251.3,
     "n": 24851,
@@ -219412,7 +219530,7 @@
     "cleared": []
   },
   "assistGap": {
-    "checkedAt": "2026-12-11T18:12:33.426Z",
+    "checkedAt": "2026-12-11T18:40:26.189Z",
     "start": "2026-04-01T13:00:00.000Z",
     "end": "2026-05-07T05:00:00.000Z",
     "url": "https://www.planetside2.com/patch-notes/may-6-hotfix-2026",
@@ -226920,7 +227038,7 @@
     ]
   },
   "tractorMark": {
-    "checkedAt": "2026-12-11T18:11:55.310Z",
+    "checkedAt": "2026-12-11T18:39:48.551Z",
     "rule": "🚜 = infantry % < p25 (72.3%) and (vehicle repair/min ≥ p75 (0.915) or vehicle kills/min ≥ p75 (0.218) of the 2426 players with 2+ h of XP detail), or infantry % < p2 (19.9%)",
     "cuts": {
       "cut": 72.3,
