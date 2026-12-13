@@ -57,18 +57,75 @@ meterEl.style.setProperty("--y0", METER.y0);
 // the rail's top edge (the laser); its width (% of the meter's width,
 // square sprite) matches --roach-w in the CSS: chibi 100%, old roach 35%.
 const OPTS_KEY = "zerg-meter-opts";
-const opts = { name: true, odo: true, oldRoach: false, allNotches: false, oldBar: false };
+const opts = { name: true, odo: true, oldRoach: false, allNotches: false, oldBar: false, hist: true };
 try { Object.assign(opts, JSON.parse(localStorage.getItem(OPTS_KEY)) || {}); } catch { /* no storage: defaults */ }
 const CHIBI_SRC = roachEl.getAttribute("src");
 function applyOpts() {
   document.body.classList.toggle("zm-no-name", !opts.name);
   document.body.classList.toggle("zm-no-odo", !opts.odo);
+  document.body.classList.toggle("zm-no-hist", !opts.hist);
   meterEl.classList.toggle("zm-old-roach", opts.oldRoach);
   meterEl.classList.toggle("zm-all-notches", opts.allNotches);
   meterEl.classList.toggle("zm-old-bar", opts.oldBar);
   roachEl.src = opts.oldRoach ? "assets/zerg-roach.png?v=20261113-roach3" : CHIBI_SRC;
   roachEl.style.top = `${(-METER.eyeY * (opts.oldRoach ? 0.35 : 1) * METER.aspect * 100).toFixed(3)}%`;
+  drawHist();
 }
+
+// History chart (owner 2026-12-13): every fight the meter shows adds one
+// 2px bar, as tall as the opponent's Zerg (0–100), coloured like its mark
+// (green kill, red death); an unknown fight repeats the previous height in
+// yellow. Bars older than an hour, or past the chart's width, drop off the
+// left. The dashed line is the average of the bars on screen. Starts empty
+// on every load. Redrawn only when a bar is added, an option changes or the
+// window resizes — no per-frame cost.
+const HIST_MS = 60 * 60 * 1000;
+const histEl = document.getElementById("zmHist");
+const hist = []; // { t, v, color }
+function pushHist(v, color) {
+  if (!Number.isFinite(v)) return;
+  hist.push({ t: Date.now(), v, color });
+  drawHist();
+}
+function drawHist() {
+  if (!opts.hist || !histEl) return;
+  const r = histEl.getBoundingClientRect();
+  if (!r.width || !r.height) return;
+  const dpr = window.devicePixelRatio || 1;
+  const W = Math.round(r.width * dpr), H = Math.round(r.height * dpr);
+  if (histEl.width !== W) histEl.width = W;
+  if (histEl.height !== H) histEl.height = H;
+  const cutoff = Date.now() - HIST_MS;
+  while (hist.length && hist[0].t < cutoff) hist.shift();
+  const fit = Math.floor(r.width / 2);
+  while (hist.length > fit) hist.shift();
+  const c = histEl.getContext("2d");
+  c.clearRect(0, 0, W, H);
+  // Baseline: white over black, so the empty chart still shows on any background.
+  c.fillStyle = "#000"; c.fillRect(0, H - 3 * dpr, W, 3 * dpr);
+  c.fillStyle = "#fff"; c.fillRect(0, H - 2 * dpr, W, dpr);
+  if (!hist.length) return;
+  const bw = 2 * dpr, top = H - 2 * dpr;
+  hist.forEach((b, i) => {
+    const h = Math.max(dpr, (b.v / 100) * top);
+    c.fillStyle = b.color;
+    c.fillRect(W - (hist.length - i) * bw, top - h, bw, h);
+  });
+  const avg = hist.reduce((s, b) => s + b.v, 0) / hist.length;
+  const y = Math.round(top - (avg / 100) * top);
+  c.setLineDash([6 * dpr, 4 * dpr]);
+  c.lineWidth = 3 * dpr; c.strokeStyle = "#000";
+  c.beginPath(); c.moveTo(0, y); c.lineTo(W, y); c.stroke();
+  c.lineWidth = dpr; c.strokeStyle = "#fff"; c.stroke();
+  c.setLineDash([]);
+  c.font = `700 ${Math.round(11 * dpr)}px system-ui, sans-serif`;
+  c.textBaseline = y < 14 * dpr ? "top" : "bottom";
+  const label = `avg ${Math.round(avg)}`;
+  const ly = c.textBaseline === "top" ? y + 2 * dpr : y - 2 * dpr;
+  c.lineWidth = 3 * dpr; c.strokeStyle = "#000"; c.strokeText(label, 2 * dpr, ly);
+  c.fillStyle = "#fff"; c.fillText(label, 2 * dpr, ly);
+}
+addEventListener("resize", drawHist);
 applyOpts();
 const gearEl = document.getElementById("zmGear");
 const menuEl = document.getElementById("zmMenu");
@@ -562,6 +619,7 @@ function frame(nowMs) {
       displayUnknown = true;
       faded = false;
       setLaserColor("unknown"); // yellow
+      if (hist.length) pushHist(hist[hist.length - 1].v, "#ffd21f"); // unknown: repeat the last height
       startMirroring();
       scheduleMark(motion.displayed, next.kind, true); // unknown mark: yellow, on its fight's side
     } else {
@@ -572,6 +630,7 @@ function frame(nowMs) {
       displayUnknown = false;
       faded = false;
       setLaserColor(next.kind); // kill: green, death: red
+      pushHist(next.zerg, next.kind === "kill" ? "#22ff22" : "#ff3030");
       pendingMark = next;
     }
   }

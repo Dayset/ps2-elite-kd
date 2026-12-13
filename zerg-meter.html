@@ -5,20 +5,15 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <title>🪳 Zerg meter</title>
-<script>if (new URLSearchParams(location.search).get("transparent") === "1") document.documentElement.classList.add("zm-transparent");</script>
 <style>
   /* Meter only. Nothing else: no nav, no links, no header/footer, no
-     background image. Solid black — the meter image is pure black, so it
-     blends into the page with no visible edge. */
-  html, body { margin: 0; padding: 0; background: #000; height: 100%; }
-  /* Transparent mode (?transparent=1, owner 2026-11-13): no page background
-     at all, so the meter can sit on a stream as a browser-source overlay.
-     The meter image itself is a transparent PNG, so the scale and bar show
-     and the stream shows through everywhere else. Set by the inline script
-     in <head> before the first paint, so there is no black flash. */
-  html.zm-transparent, html.zm-transparent body { background: transparent; }
+     background image. Transparent page by default (owner 2026-12-13), so it
+     sits on a stream as a browser-source overlay; everything on it carries
+     a black/white edge so it reads on any background. (?transparent=1 from
+     older OBS links still works: it is simply the default now.) */
+  html, body { margin: 0; padding: 0; background: transparent; height: 100%; }
   body { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.2vh; overflow: hidden; }
-  .zm { position: relative; height: min(72vh, 72dvh); margin-bottom: calc(min(72vh, 72dvh) * 0.09); aspect-ratio: 480 / 2239; border-radius: 0; transform: translateX(14.73%); }
+  .zm { --zm-h: min(72vh, 72dvh); position: relative; height: var(--zm-h); margin-bottom: calc(var(--zm-h) * 0.09); aspect-ratio: 480 / 2239; border-radius: 0; transform: translateX(14.73%); }
   /* The stripe sits at 35.27% of the meter's width; shifting the meter by
      the difference to 50% (14.73% of its own width) puts the stripe — and
      the roach on it — straight above the centred name and odometer. The
@@ -44,7 +39,13 @@
   .zm-bg { position: absolute; inset: 0; width: 100%; height: 100%; display: none; }
   .zm.zm-old-bar .zm-bg { display: block; }
   .zm.zm-old-bar .zm-stripe, .zm.zm-old-bar .zm-notch { display: none; }
-  body.zm-no-name .zm-name, body.zm-no-odo .zm-odo { display: none; }
+  body.zm-no-name .zm-name, body.zm-no-odo .zm-odo, body.zm-no-hist .zm-hist { display: none; }
+  /* History chart (owner 2026-12-13): one 2px bar per fight, height = the
+     opponent's Zerg, newest on the right, last hour; the dashed line is the
+     average of what is shown. A canvas redrawn once per fight. The meter
+     gives up some height to make room for it. */
+  body:not(.zm-no-hist) .zm { --zm-h: min(62vh, 62dvh); }
+  .zm-hist { width: min(36vh, 90vw); height: 9vh; display: block; }
   /* The ⚙ button is invisible until the pointer is over it, so it never
      shows on a stream; in OBS use "Interact" to open it. */
   .zm-gear { position: fixed; top: 6px; right: 6px; z-index: 2; opacity: 0; font: 20px/1 system-ui, sans-serif; color: #fff; background: #222; border: 1px solid #555; border-radius: 0; padding: 4px 6px; cursor: pointer; }
@@ -152,6 +153,7 @@
   </main>
   <div class="zm-name" id="zmName" aria-hidden="true"></div>
   <div class="zm-odo" id="zmOdo" aria-hidden="true"></div>
+  <canvas class="zm-hist" id="zmHist" aria-hidden="true"></canvas>
   <button class="zm-gear" id="zmGear" type="button" aria-label="Meter options" aria-expanded="false" aria-controls="zmMenu">⚙</button>
   <div class="zm-menu" id="zmMenu" hidden>
     <label><input type="checkbox" data-opt="name"> Name</label>
@@ -159,7 +161,8 @@
     <label><input type="checkbox" data-opt="oldRoach"> Old angry roach</label>
     <label><input type="checkbox" data-opt="allNotches"> All notches</label>
     <label><input type="checkbox" data-opt="oldBar"> Old LED bar</label>
+    <label><input type="checkbox" data-opt="hist"> History chart</label>
   </div>
-  <script type="module" src="zerg-meter.mjs?v=20261213-stripe6"></script>
+  <script type="module" src="zerg-meter.mjs?v=20261213-stripe7"></script>
 </body>
 </html>
