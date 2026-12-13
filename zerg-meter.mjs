@@ -39,7 +39,12 @@ const meterEl = document.getElementById("zergMeter");
 const roachEl = document.getElementById("zmRoach");
 const laserEls = document.querySelectorAll(".zm-laser"); // both sides of the roach
 const railEl = document.getElementById("zmRail");
-const motion = createMotion();
+// Movement (owner 2026-12-13, low CPU by default): the roach and the
+// odometer SNAP to each new value — one redraw per fight. The "Smooth
+// movement" option brings back the glide (rise/fall easing, slow decay,
+// rolling wheels). The motion is rebuilt when the option changes.
+const SNAP = { riseTauMs: 1, fallTauMs: 1 }; // τ 1 ms ≈ instant at our step rate
+let motion = createMotion(SNAP);
 
 // Stripe meter (owner 2026-12-13): the stripe's ends and the 25 / 50 / 75
 // notches come from METER, so they share the roach's scale. Drawn once.
@@ -57,7 +62,7 @@ meterEl.style.setProperty("--y0", METER.y0);
 // the rail's top edge (the laser); its width (% of the meter's width,
 // square sprite) matches --roach-w in the CSS: chibi 100%, old roach 35%.
 const OPTS_KEY = "zerg-meter-opts";
-const opts = { name: true, odo: true, noRoach: false, oldRoach: false, allNotches: false, noNotches: false, oldBar: false, hist: true, gap: 0.4, pos: "center" };
+const opts = { name: true, odo: true, noRoach: false, oldRoach: false, allNotches: false, noNotches: false, oldBar: false, hist: true, gap: 0.4, pos: "center", smooth: false };
 try { Object.assign(opts, JSON.parse(localStorage.getItem(OPTS_KEY)) || {}); } catch { /* no storage: defaults */ }
 const CHIBI_SRC = roachEl.getAttribute("src");
 function applyOpts() {
@@ -67,6 +72,10 @@ function applyOpts() {
   document.body.style.setProperty("--zm-gap", String(Number(opts.gap) || 0));
   document.body.classList.toggle("zm-pos-left", opts.pos === "left");
   document.body.classList.toggle("zm-pos-right", opts.pos === "right");
+  if (document.body.classList.contains("zm-smooth") !== !!opts.smooth) {
+    document.body.classList.toggle("zm-smooth", !!opts.smooth);
+    motion = createMotion(opts.smooth ? {} : SNAP);
+  }
   meterEl.classList.toggle("zm-old-roach", opts.oldRoach);
   meterEl.classList.toggle("zm-no-roach", opts.noRoach);
   meterEl.classList.toggle("zm-all-notches", opts.allNotches && !opts.noNotches);
@@ -284,7 +293,7 @@ function stepOdo(nowMs) {
   const hChanged = odoPaintedH !== h;
   odoPaintedH = h;
   odoStrips.forEach((strip, i) => {
-    odoPos[i] += (odoTarget[i] - odoPos[i]) * (1 - Math.exp(-dt / ODO_TAU_MS));
+    odoPos[i] = opts.smooth ? odoPos[i] + (odoTarget[i] - odoPos[i]) * (1 - Math.exp(-dt / ODO_TAU_MS)) : odoTarget[i];
     if (Math.abs(odoTarget[i] - odoPos[i]) < 0.005) odoPos[i] = odoTarget[i];
     // Keep the wheel in the middle copy (20 ≤ pos < 30) EVERY frame, not
     // just when settled: shifting by 10 changes nothing on screen (the
@@ -491,7 +500,9 @@ function onDeath(ev, ts) {
   offerFight(ev.opp, ts, ev.kind);
 }
 
-// 1-second refresh of "last" (owner 2026-11-13): the recent KILLs and
+// Backup poll of "last" (owner 2026-11-13; rate 2026-12-13): every 10 s
+// while the live stream is open (it already delivers each fight at once),
+// every second while it is down or reconnecting. The recent KILLs and
 // DEATHs from Census characters_event, oldest first, so the queue plays
 // them in fight order. This is what keeps the meter a live stream: it
 // catches up on load and it self-heals when the stream stalls or drops —
@@ -594,7 +605,8 @@ async function startLive() {
     currentValue = meterValue(lifeZerg, null); // rest at own lifetime 🪳 until the first fight
     connect();
     pollLast(); // catch up on load: the last fight shows at once, no waiting
-    setInterval(pollLast, 1000); // refresh "last" every second
+    const nextPoll = () => setTimeout(() => { pollLast(); nextPoll(); }, ws && ws.readyState === WebSocket.OPEN ? 10000 : 1000);
+    nextPoll();
     document.addEventListener("visibilitychange", () => { if (!document.hidden) pollLast(); });
   } catch { /* Census / ranks unreachable: the meter stays empty */ }
 }
@@ -674,7 +686,7 @@ function frame(nowMs) {
     // The decay itself is slow and gradual (owner 2026-11-13): 10 s of
     // waiting, then the next 10 s sinking (or rising) to the player's
     // value on a linear glide — not the fast fall motion.
-    motion.startDecay(lifeZerg, DECAY_MS, nowMs);
+    if (opts.smooth) motion.startDecay(lifeZerg, DECAY_MS, nowMs); // snap mode just jumps to rest
     currentValue = lifeZerg;
     displayName = me.name;
     displayKind = null;

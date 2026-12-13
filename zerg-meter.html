@@ -95,9 +95,10 @@
      and the laser (laser at its top edge, the roach's eyes on it), shifted
      with transform only — compositor work, no layout, no repaint of the
      glow. translateY(%) is relative to the rail's own height = the meter's,
-     so the value's level is valueToY × 100%. The short transition smooths
+     so the value's level is valueToY × 100%. With "Smooth movement" a short transition smooths
      the low-rate JS steps; with animations off it just jumps (still right). */
-  .zm-rail { position: absolute; inset: 0; will-change: transform; transition: transform 90ms linear; pointer-events: none; }
+  .zm-rail { position: absolute; inset: 0; will-change: transform; pointer-events: none; }
+  body.zm-smooth .zm-rail, body.zm-smooth .zm-odo-strip { transition: transform 90ms linear; }
   /* Big chibi roach (owner 2026-12-13: the old one was hard to see on a
      stream). It is wider than the stripe and may hang past the meter's
      edge; the laser and its marks start right of it. */
@@ -176,7 +177,7 @@
      white digits with a black outline, readable on full black and full white. */
   .zm-odo { display: flex; gap: 0.15em; align-items: center; padding: 0.1em; border-radius: 0; font-size: 4.2vh; line-height: 1; }
   .zm-odo-digit { position: relative; width: 0.62em; height: 1.1em; overflow: hidden; border-radius: 0; }
-  .zm-odo-strip { display: flex; flex-direction: column; will-change: transform; transition: transform 90ms linear; }
+  .zm-odo-strip { display: flex; flex-direction: column; will-change: transform; }
   .zm-odo-strip span { height: 1.1em; display: flex; align-items: center; justify-content: center; color: #fff; font: 800 1em/1 ui-monospace, "Cascadia Mono", Consolas, monospace; -webkit-text-stroke: 3px #000; paint-order: stroke fill; }
   /* Decimal point (?odo=float, owner 2026-11-14): a fixed dot between the
      ones and tenths wheels — not a wheel, it never moves. It aligns
@@ -208,9 +209,10 @@
     <label><input type="checkbox" data-opt="noNotches"> No notches</label>
     <label><input type="checkbox" data-opt="oldBar"> Old LED bar</label>
     <label><input type="checkbox" data-opt="hist"> History chart</label>
+    <label><input type="checkbox" data-opt="smooth"> Smooth movement</label>
     <label>Spacing <input type="range" min="0" max="4" step="0.2" data-opt="gap"></label>
     <label>Position <select data-opt="pos"><option value="center">Centre</option><option value="left">Left edge</option><option value="right">Right edge</option></select></label>
   </div>
-  <script type="module" src="zerg-meter.mjs?v=20261213-stripe11"></script>
+  <script type="module" src="zerg-meter.mjs?v=20261213-stripe12"></script>
 </body>
 </html>
