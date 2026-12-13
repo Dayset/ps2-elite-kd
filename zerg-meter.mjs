@@ -64,13 +64,14 @@ meterEl.style.setProperty("--y0", METER.y0);
 const OPTS_KEY = "zerg-meter-opts";
 // Defaults (owner 2026-12-13): laser only, no name, no odometer, no notches,
 // history on, right edge, snap movement. Saved choices override them.
-const opts = { name: false, odo: false, noRoach: true, oldRoach: false, allNotches: false, noNotches: true, oldBar: false, hist: true, gap: 0.4, pos: "right", smooth: false };
+const opts = { name: false, odo: false, noRoach: true, oldRoach: false, allNotches: false, noNotches: true, oldBar: false, hist: true, barK: 1, gap: 0.4, pos: "right", smooth: false };
 try { Object.assign(opts, JSON.parse(localStorage.getItem(OPTS_KEY)) || {}); } catch { /* no storage: defaults */ }
 const CHIBI_SRC = roachEl.getAttribute("src");
 function applyOpts() {
   document.body.classList.toggle("zm-no-name", !opts.name);
   document.body.classList.toggle("zm-no-odo", !opts.odo);
   document.body.classList.toggle("zm-no-hist", !opts.hist);
+  document.body.style.setProperty("--bar-k", String(Math.min(1, Math.max(0, Number(opts.barK) ?? 1))));
   document.body.style.setProperty("--zm-gap", String(Number(opts.gap) || 0));
   document.body.classList.toggle("zm-pos-left", opts.pos === "left");
   document.body.classList.toggle("zm-pos-right", opts.pos === "right");

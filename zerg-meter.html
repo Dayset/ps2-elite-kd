@@ -62,11 +62,11 @@
      full-black and a full-white stream. Flat colour costs a stream encoder
      almost nothing. Stripe and numbers are placed from METER by JS
      (--y100 / --y0), so they share the roach's scale. */
-  .zm-stripe { position: absolute; left: 29.2%; width: 12.2%; top: calc(var(--y100, 0.0353) * 100%); bottom: calc((1 - var(--y0, 0.9623)) * 100%);
+  .zm-stripe { position: absolute; left: var(--bar-l); width: var(--bar-w); top: calc(var(--y100, 0.0353) * 100%); bottom: calc((1 - var(--y0, 0.9623)) * 100%);
     background: linear-gradient(to top, #18c93a 0%, #7be03a 30%, #d9ef3a 62%, #ffe23a 72%, #ffa83a 82%, #ff4a3a 92%, #ff2a4a 100%); box-shadow: 0 0 0 1px #000; }
-  .zm-notch { position: absolute; left: 24%; width: 22.5%; height: 3px; transform: translateY(-50%); background: #fff; box-shadow: 0 0 0 1px #000; }
-  .zm-notch.zm-half { left: 20%; width: 30.5%; height: 4px; }
-  .zm-notch.zm-minor { left: 26.5%; width: 17.6%; height: 2px; display: none; }
+  .zm-notch { position: absolute; left: calc(var(--bar-l) - 5.2%); width: calc(var(--bar-w) + 10.3%); height: 3px; transform: translateY(-50%); background: #fff; box-shadow: 0 0 0 1px #000; }
+  .zm-notch.zm-half { left: calc(var(--bar-l) - 9.2%); width: calc(var(--bar-w) + 18.3%); height: 4px; }
+  .zm-notch.zm-minor { left: calc(var(--bar-l) - 2.7%); width: calc(var(--bar-w) + 5.4%); height: 2px; display: none; }
   /* Options (⚙ menu, saved per browser — OBS keeps it): all notches adds a
      notch every 10; the old LED bar swaps the stripe for the old picture
      (it has its own notches); name / odometer can be hidden. */
@@ -110,21 +110,43 @@
      sit symmetrically on both sides of the roach (owner 2026-12-13):
      kills right, deaths left; the live laser shows on both sides. */
   .zm { --roach-w: 100%; --lz-l: 62%; --lz-w: 13%; }
+  /* Bar thickness (owner 2026-12-13): the "Bar width" slider (--bar-k, 0-1)
+     runs from a 2px line to the full 12.2% stripe. --bar-l is the stripe's
+     left edge: centred by default, the aligned edge stays fixed on the
+     left / right position. --ln-l / --ln-w are the laser-only line across
+     the bar (2px past each side); --chev is a chevron's width. */
+  .zm { --bar-w: calc(2px + (12.2% - 2px) * var(--bar-k, 1)); --bar-l: calc(35.3% - var(--bar-w) / 2);
+    --ln-l: calc(var(--bar-l) - 2px); --ln-w: calc(var(--bar-w) + 4px); --chev: calc(var(--zm-h) * 0.022); }
+  body.zm-pos-left .zm { --bar-l: 29.2%; }
+  body.zm-pos-right .zm { --bar-l: calc(41.4% - var(--bar-w)); }
   /* Old roach at the chibi's size (owner 2026-12-13): its drawing fills
      70% of its sprite's width, the chibi's 56%, so 80% wide matches. */
   .zm.zm-old-roach { --roach-w: 80%; --lz-l: 65%; --lz-w: 13%; }
   /* Laser only (option): no roach, short lasers hugging the stripe. */
   .zm.zm-no-roach { --lz-l: 42.5%; --lz-w: 9%; }
   .zm.zm-no-roach .zm-roach { display: none; }
-  /* Laser only: the live laser AND the kill / killed-by marks cross the bar
-     (owner 2026-12-13), a few % past both stripe edges (29.2–41.4%); colour
-     tells kill from death. Marks are 3px with their dark hairline edge so
-     they show over the stripe's colours; their numbers sit on the inner
-     side. These come after the edge-position rules and win over them. */
-  body .zm.zm-no-roach .zm-rail .zm-laser, body .zm.zm-no-roach .zm-mark { left: 26%; width: 18.8%; }
-  body .zm.zm-no-roach .zm-mark { height: 3px; }
-  body .zm.zm-no-roach .zm-mark-num { left: 46.5%; transform: translateY(-50%); }
-  body.zm-pos-right .zm.zm-no-roach .zm-mark-num { left: 24.5%; transform: translate(-100%, -50%); }
+  /* Laser only: the live laser and the kill / killed-by marks are a short
+     line across the bar with a chevron arrowhead outside it (owner
+     2026-12-13): ">=<" in the centre, ">" on the right edge (left of the
+     bar), "<" on the left edge (right of the bar). Colour tells kill from
+     death. A dark filter edge keeps them readable on black and white; the
+     live laser adds a glow of its own colour (--lc). Numbers sit past the
+     chevron on the inner side. These come after the edge-position rules
+     and win over them. */
+  body .zm.zm-no-roach .zm-rail .zm-laser, body .zm.zm-no-roach .zm-mark { left: var(--ln-l); width: var(--ln-w); height: 3px; box-shadow: none; }
+  body .zm.zm-no-roach .zm-mark { filter: drop-shadow(0 0 1px #000) drop-shadow(0 0 1px #000); }
+  body .zm.zm-no-roach .zm-laser { --lc: #ff2020; filter: drop-shadow(0 0 1px #000) drop-shadow(0 0 1px #000) drop-shadow(0 0 5px var(--lc)); }
+  body .zm.zm-no-roach .zm-laser.zm-green { --lc: #22ff22; }
+  body .zm.zm-no-roach .zm-laser.zm-yellow { --lc: #ffd21f; }
+  body .zm.zm-no-roach .zm-laser.zm-blue { --lc: #2b8bff; }
+  .zm.zm-no-roach .zm-laser::before, .zm.zm-no-roach .zm-laser::after, .zm.zm-no-roach .zm-mark::before, .zm.zm-no-roach .zm-mark::after {
+    content: ""; position: absolute; top: 50%; width: var(--chev); height: calc(var(--chev) * 1.7); transform: translateY(-50%); background: inherit; }
+  .zm.zm-no-roach .zm-laser::before, .zm.zm-no-roach .zm-mark::before { right: 100%; clip-path: polygon(0 0, 45% 0, 100% 50%, 45% 100%, 0 100%, 55% 50%); }
+  .zm.zm-no-roach .zm-laser::after, .zm.zm-no-roach .zm-mark::after { left: 100%; clip-path: polygon(100% 0, 55% 0, 0 50%, 55% 100%, 100% 100%, 45% 50%); }
+  body.zm-pos-right .zm.zm-no-roach .zm-laser::after, body.zm-pos-right .zm.zm-no-roach .zm-mark::after,
+  body.zm-pos-left .zm.zm-no-roach .zm-laser::before, body.zm-pos-left .zm.zm-no-roach .zm-mark::before { display: none; }
+  body .zm.zm-no-roach .zm-mark-num { left: calc(var(--ln-l) + var(--ln-w) + var(--chev) + 1.5%); transform: translateY(-50%); }
+  body.zm-pos-right .zm.zm-no-roach .zm-mark-num { left: calc(var(--ln-l) - var(--chev) - 1.5%); transform: translate(-100%, -50%); }
   .zm-laser.zm-left, .zm-mark.zm-left { left: calc(70.54% - var(--lz-l) - var(--lz-w)); }
   /* Mirror (owner 2026-11-13): an unknown opponent — no lifetime 🪳 —
      flips the roach horizontally back and forth (JS timers toggle this
@@ -221,9 +243,10 @@
     <label><input type="checkbox" data-opt="oldBar"> Old LED bar</label>
     <label><input type="checkbox" data-opt="hist"> History chart</label>
     <label><input type="checkbox" data-opt="smooth"> Smooth movement</label>
+    <label>Bar width <input type="range" min="0" max="1" step="0.05" data-opt="barK"></label>
     <label>Spacing <input type="range" min="0" max="4" step="0.2" data-opt="gap"></label>
     <label>Position <select data-opt="pos"><option value="center">Centre</option><option value="left">Left edge</option><option value="right">Right edge</option></select></label>
   </div>
-  <script type="module" src="zerg-meter.mjs?v=20261213-stripe18"></script>
+  <script type="module" src="zerg-meter.mjs?v=20261213-stripe19"></script>
 </body>
 </html>
