@@ -283,7 +283,14 @@ function updateOdo(value, nowMs) {
 // error accumulates with the wheel position). Read once and on resize only —
 // reading it every frame forced a layout per frame (CPU, 2026-12-13).
 let odoH = 0;
-const readOdoH = () => { odoH = odoWins[0] ? odoWins[0].getBoundingClientRect().height : 0; odoPaintedH = -1; };
+// The digit pitch is a WHOLE number of pixels (owner 2026-12-13: the first
+// digit sat a pixel higher than the second): at 1.1em the rows fell on
+// fractional pixels and each wheel snapped its glyph differently.
+const readOdoH = () => {
+  odoH = Math.round(parseFloat(getComputedStyle(odoEl).fontSize) * 1.1) || 0;
+  odoEl.style.setProperty("--odo-h", odoH + "px");
+  odoPaintedH = -1;
+};
 let odoPaintedH = -1;
 const odoPainted = Array(odoWheels).fill(NaN);
 addEventListener("resize", readOdoH);
