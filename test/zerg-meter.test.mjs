@@ -15,7 +15,7 @@ import {
 
 const read = (f) => readFileSync(new URL(`../${f}`, import.meta.url), "utf8");
 
-describe("meter geometry (measured off assets/zerg-meter-bg.jpg)", () => {
+describe("meter geometry (scale anchors of the meter)", () => {
   it("value maps linearly to the printed scale", () => {
     assert.equal(valueToY(0), METER.y0);
     assert.equal(valueToY(100), METER.y100);
@@ -312,7 +312,9 @@ describe("page: meter only, and shared pins match live.mjs", () => {
     assert.doesNotMatch(html, /styles\.css/, "no site stylesheet");
     assert.doesNotMatch(html, /background-image/, "no page background image");
     assert.match(html, /background: #000/, "solid black page by default");
-    assert.match(html, /assets\/zerg-meter-bg\.png\?v=20261113-bg3/, "clean meter background (transparent PNG, LED bar)");
+    assert.doesNotMatch(html, /zerg-meter-bg/, "no LED-dot background image (stripe meter, 2026-12-13)");
+    assert.match(html, /class="zm-stripe"/, "flat colour stripe");
+    assert.match(html, /class="zm-rail"/, "one moving rail carries roach + laser");
     assert.match(html, /transparent/, "?transparent=1 overlay mode (transparent page for a stream)");
     assert.match(html, /zm-transparent/, "transparent page class");
     assert.match(html, /assets\/zerg-roach\.png/, "outlined roach");
@@ -329,7 +331,7 @@ describe("page: meter only, and shared pins match live.mjs", () => {
       };
       assert.equal(pin(meter), pin(live), `${mod} pin`);
     }
-    assert.match(read("zerg-meter.html"), /zerg-meter\.mjs\?v=20261212-hutassist2/);
+    assert.match(read("zerg-meter.html"), /zerg-meter\.mjs\?v=20261213-stripe1/);
     assert.match(meter, /zerg-meter-motion\.mjs\?v=20261113-zm12/); // motion module changed this round (2-digit default)
   });
 
@@ -341,5 +343,15 @@ describe("page: meter only, and shared pins match live.mjs", () => {
     assert.match(meter, /\?odo=float/, "one-decimal odometer switch");
     assert.match(meter, /\?odo=3/, "?odo=3 restores the old three-wheel counter");
     assert.match(meter, /odoLayout\(odoMode\)/, "wheel count comes from the ?odo mode");
+  });
+});
+
+describe("low-CPU page (stream overlay, 2026-12-13)", () => {
+  it("no per-frame loop, no per-frame layout read, transform-only motion", () => {
+    const meter = read("zerg-meter.mjs");
+    assert.doesNotMatch(meter, /requestAnimationFrame/, "adaptive setTimeout loop, not rAF every frame");
+    assert.match(meter, /addEventListener\("resize", readOdoH\)/, "odometer height read on resize only");
+    assert.match(meter, /railEl\.style\.transform/, "rail moves by transform");
+    assert.doesNotMatch(meter, /roachEl\.style\.top = `\$\{\(roachTop/, "roach no longer moved by top");
   });
 });
