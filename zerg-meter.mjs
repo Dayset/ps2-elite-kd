@@ -63,14 +63,17 @@ roachEl.style.top = `${(-METER.eyeY * ROACH_W * METER.aspect * 100).toFixed(3)}%
 // carries the same "?"). Same wording as the title, without the value
 // (the odometer already shows it).
 const nameEl = document.getElementById("zmName");
+const nameVerbEl = nameEl.appendChild(document.createElement("div"));
+nameVerbEl.className = "zm-name-verb";
+const nameTextEl = nameEl.appendChild(document.createElement("div"));
 let lastName = "";
 function updateName() {
-  let text;
-  if (displayKind === "kill") text = `killed ${displayName}`;
-  else if (displayKind === "death") text = `killed by ${displayName}`;
-  else text = displayName; // rest: the followed player
-  if (displayUnknown) text += " ?";
-  if (text !== lastName) { nameEl.textContent = text; lastName = text; }
+  // Two lines (owner 2026-12-13): "killed" / "killed by" on top, the name
+  // under it; at rest only the followed player's name.
+  const verb = displayKind === "kill" ? "killed" : displayKind === "death" ? "killed by" : "";
+  const name = displayName + (displayUnknown ? " ?" : "");
+  const text = `${verb}|${name}`;
+  if (text !== lastName) { nameVerbEl.textContent = verb; nameTextEl.textContent = name; lastName = text; }
 }
 
 // Odometer counter (owner 2026-11-13): digit wheels underneath the
@@ -261,14 +264,14 @@ function placeMark(zerg, kind) {
   const y = valueToY(zerg);
   if (y == null) return;
   const line = document.createElement("div");
-  // Unknown: left side + yellow. Kill: green. Death: red (the base).
-  line.className = "zm-mark" + (kind === "unknown" ? " zm-mark-unknown zm-yellow" : kind === "kill" ? " zm-green" : "");
+  // Unknown: yellow. Kill: green. Death: red (the base).
+  line.className = "zm-mark" + (kind === "unknown" ? " zm-yellow" : kind === "kill" ? " zm-green" : "");
   line.style.top = `${(y * 100).toFixed(3)}%`;
   const num = document.createElement("div");
   num.className = "zm-mark-num" + (kind === "unknown" ? " zm-yellow" : kind === "kill" ? " zm-green" : "");
   num.style.top = line.style.top;
-  if (kind === "unknown") num.style.right = "93%"; // just left of the left-side line
-  else num.style.left = "112%"; // just right of the laser-side line
+  num.style.left = "76.5%"; // just right of the line — unknown marks too
+  // (owner 2026-12-13: on the left they sat on the roach's face)
   meterEl.appendChild(line);
   meterEl.appendChild(num);
   const pair = { line, num };
@@ -529,7 +532,7 @@ function frame(nowMs) {
       faded = false;
       setLaserColor("unknown"); // yellow
       startMirroring();
-      scheduleMark(motion.displayed, "unknown"); // unknown mark: left side, yellow
+      scheduleMark(motion.displayed, "unknown"); // unknown mark: yellow
     } else {
       stopMirroring();
       currentValue = meterValue(lifeZerg, next.zerg);

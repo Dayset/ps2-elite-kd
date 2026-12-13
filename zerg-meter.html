@@ -18,7 +18,12 @@
      in <head> before the first paint, so there is no black flash. */
   html.zm-transparent, html.zm-transparent body { background: transparent; }
   body { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.2vh; overflow: hidden; }
-  .zm { position: relative; height: min(84vh, 84dvh); aspect-ratio: 480 / 2239; border-radius: 0; }
+  .zm { position: relative; height: min(72vh, 72dvh); margin-bottom: calc(min(72vh, 72dvh) * 0.09); aspect-ratio: 480 / 2239; border-radius: 0; transform: translateX(14.73%); }
+  /* The stripe sits at 35.27% of the meter's width; shifting the meter by
+     the difference to 50% (14.73% of its own width) puts the stripe — and
+     the roach on it — straight above the centred name and odometer. The
+     bottom margin is the part of the big roach that hangs below the meter
+     at low values, so it never sits on the name line. */
   /* Stripe meter (owner 2026-12-13, stream bandwidth + CPU): the LED-dot
      PNG with its notches is gone. The bar is one flat colour stripe (the
      old LED zones: green → yellow → orange → red). No numbers; notches at
@@ -49,16 +54,11 @@
      with animations disabled). */
   .zm-roach.zm-mirror { transform: translateX(-50%) scaleX(-1); }
   .zm-laser, .zm-mark {
-    position: absolute; left: 88%; width: 22%; height: 3px;
+    position: absolute; left: 62%; width: 13%; height: 3px;
     transform: translateY(-50%); border-radius: 0;
     background: #ff2020;
     box-shadow: 0 0 8px 2px rgba(255, 32, 32, 0.85), 0 0 18px 5px rgba(255, 32, 32, 0.4);
   }
-  /* Unknown mark (owner 2026-11-13): a fight with no lifetime 🪳 leaves
-     its mark on the LEFT side of the meter, not at the laser — it marks
-     that an unknown fight happened, not a value on the scale. Same width,
-     mirrored to the bar's left edge. */
-  .zm-mark.zm-mark-unknown { left: 8%; }
   /* Laser colours (owner 2026-11-13): the live laser and the marks it
      leaves take the fight's colour — green on a kill, red on a death
      (the base, no class), yellow on an unknown or uncalculated value,
@@ -66,11 +66,15 @@
   .zm-laser.zm-green, .zm-mark.zm-green { background: #22ff22; box-shadow: 0 0 8px 2px rgba(34,255,34,0.85), 0 0 18px 5px rgba(34,255,34,0.4); }
   .zm-laser.zm-yellow, .zm-mark.zm-yellow { background: #ffd21f; box-shadow: 0 0 8px 2px rgba(255,210,31,0.85), 0 0 18px 5px rgba(255,210,31,0.4); }
   .zm-laser.zm-blue { background: #2b8bff; box-shadow: 0 0 8px 2px rgba(43,139,255,0.85), 0 0 18px 5px rgba(43,139,255,0.4); }
+  /* Marks are compact (owner 2026-12-13): thin, no wide glow — a dark
+     hairline halo keeps them visible on black and on white. Unknown marks
+     sit at the same place as the others, yellow (on the left they covered
+     the roach's face). */
+  .zm-mark, .zm-mark.zm-green, .zm-mark.zm-yellow { height: 2px; box-shadow: 0 0 0 1px rgba(0,0,0,0.7); }
   /* Mark number (owner 2026-11-13): a small queue number beside each
      mark, in the mark's colour (green kill, red death, yellow unknown).
-     Known marks put it just right of the line; unknown marks (left side)
-     put it just left of the line, right-aligned. A dark shadow keeps it
-     readable over the scale digits and over a stream. */
+     It sits just right of the line. A dark shadow keeps it readable over
+     a stream. */
   .zm-mark-num { position: absolute; transform: translateY(-50%); font: 700 1.2vh/1 system-ui, sans-serif; color: #ff2020; text-shadow: 0 0 3px #000, 0 0 6px #000; pointer-events: none; }
   .zm-mark-num.zm-green { color: #22ff22; }
   .zm-mark-num.zm-yellow { color: #ffd21f; }
@@ -80,7 +84,9 @@
      followed player, whose own value is on the meter. An unknown fight
      gets a " ?" (the title carries the same "?"). Small white text, so
      it reads on the black page and on a stream overlay. */
-  .zm-name { min-height: 1.2em; font: 700 2.4vh/1.2 system-ui, sans-serif; color: #fff; text-align: center; text-shadow: -1.5px -1.5px 0 #000, 1.5px -1.5px 0 #000, -1.5px 1.5px 0 #000, 1.5px 1.5px 0 #000, 0 -1.5px 0 #000, 0 1.5px 0 #000, -1.5px 0 0 #000, 1.5px 0 0 #000; }
+  .zm-name { min-height: 2.6em; font: 700 2.4vh/1.2 system-ui, sans-serif; color: #fff; text-align: center; text-shadow: -1.5px -1.5px 0 #000, 1.5px -1.5px 0 #000, -1.5px 1.5px 0 #000, 1.5px 1.5px 0 #000, 0 -1.5px 0 #000, 0 1.5px 0 #000, -1.5px 0 0 #000, 1.5px 0 0 #000; }
+  /* Two lines (owner 2026-12-13): what happened on top, small; the name under it. */
+  .zm-name-verb { min-height: 1.2em; font-size: 0.7em; letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.9; }
   /* Odometer counter (owner 2026-11-13): a simple odometer-style Zerg
      value counter underneath the meter — black housing, white digits on
      black wheels, like a car odometer. It shows the same value the roach
@@ -113,11 +119,11 @@
     <div class="zm-stripe"></div>
     <div class="zm-rail" id="zmRail" hidden>
       <div class="zm-laser" id="zmLaser"></div>
-      <img class="zm-roach" id="zmRoach" src="assets/zerg-roach-chibi.svg?v=20261213-chibi2" alt="">
+      <img class="zm-roach" id="zmRoach" src="assets/zerg-roach-chibi.svg?v=20261213-chibi3" alt="">
     </div>
   </main>
   <div class="zm-name" id="zmName" aria-hidden="true"></div>
   <div class="zm-odo" id="zmOdo" aria-hidden="true"></div>
-  <script type="module" src="zerg-meter.mjs?v=20261213-stripe4"></script>
+  <script type="module" src="zerg-meter.mjs?v=20261213-stripe5"></script>
 </body>
 </html>
