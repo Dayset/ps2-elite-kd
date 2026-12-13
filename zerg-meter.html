@@ -20,7 +20,7 @@
      free so it never covers the name. The gap between the blocks is the
      "Spacing" option (--zm-gap, in vh; owner 2026-12-13: compact). */
   .zm { --hang: 0.09; }
-  .zm.zm-old-roach { --hang: 0.045; }
+  .zm.zm-old-roach { --hang: 0.06; }
   .zm.zm-no-roach { --hang: 0; }
   .zm { position: relative; height: var(--zm-h); margin-bottom: calc(var(--zm-h) * var(--hang)); aspect-ratio: 480 / 2239; border-radius: 0; transform: translateX(14.73%); }
   /* Position (option, owner 2026-12-13): centre, or against the left or
@@ -38,7 +38,7 @@
   body.zm-pos-left .zm { transform: translateX(-29.2%); }
   body.zm-pos-right .zm { transform: translateX(58.6%); }
   body.zm-pos-left .zm, body.zm-pos-right .zm { --e-roach-x: 67.4%; --lz-l: 94%; --lz-w: 13%; }
-  body.zm-pos-left .zm.zm-old-roach, body.zm-pos-right .zm.zm-old-roach { --e-roach-x: 54%; --lz-l: 67%; --lz-w: 15.5%; }
+  body.zm-pos-left .zm.zm-old-roach, body.zm-pos-right .zm.zm-old-roach { --e-roach-x: 70.4%; --lz-l: 100%; --lz-w: 13%; }
   body.zm-pos-left .zm.zm-no-roach, body.zm-pos-right .zm.zm-no-roach { --lz-l: 42.5%; --lz-w: 9%; }
   body.zm-pos-left .zm-roach { left: var(--e-roach-x); }
   body.zm-pos-right .zm-roach { left: calc(70.54% - var(--e-roach-x)); }
@@ -110,7 +110,9 @@
      sit symmetrically on both sides of the roach (owner 2026-12-13):
      kills right, deaths left; the live laser shows on both sides. */
   .zm { --roach-w: 100%; --lz-l: 62%; --lz-w: 13%; }
-  .zm.zm-old-roach { --roach-w: 35%; --lz-l: 46%; --lz-w: 15.5%; }
+  /* Old roach at the chibi's size (owner 2026-12-13): its drawing fills
+     70% of its sprite's width, the chibi's 56%, so 80% wide matches. */
+  .zm.zm-old-roach { --roach-w: 80%; --lz-l: 65%; --lz-w: 13%; }
   /* Laser only (option): no roach, short lasers hugging the stripe. */
   .zm.zm-no-roach { --lz-l: 42.5%; --lz-w: 9%; }
   .zm.zm-no-roach .zm-roach { display: none; }
@@ -213,6 +215,6 @@
     <label>Spacing <input type="range" min="0" max="4" step="0.2" data-opt="gap"></label>
     <label>Position <select data-opt="pos"><option value="center">Centre</option><option value="left">Left edge</option><option value="right">Right edge</option></select></label>
   </div>
-  <script type="module" src="zerg-meter.mjs?v=20261213-stripe12"></script>
+  <script type="module" src="zerg-meter.mjs?v=20261213-stripe13"></script>
 </body>
 </html>
