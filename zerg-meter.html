@@ -12,10 +12,17 @@
      a black/white edge so it reads on any background. (?transparent=1 from
      older OBS links still works: it is simply the default now.) */
   html, body { margin: 0; padding: 0; background: transparent; height: 100%; }
-  body { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.2vh; overflow: hidden; }
+  body { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(var(--zm-gap, 0.4) * 1vh); overflow: hidden; }
   /* Meter height lives on body so the history chart can size from it too. */
   body { --zm-h: min(72vh, 72dvh); }
-  .zm { position: relative; height: var(--zm-h); margin-bottom: calc(var(--zm-h) * 0.09); aspect-ratio: 480 / 2239; border-radius: 0; transform: translateX(14.73%); }
+  /* --hang: how far the roach's body can hang below the meter at value 0
+     (chibi 9% of the meter height, old roach 4.5%, laser only none), kept
+     free so it never covers the name. The gap between the blocks is the
+     "Spacing" option (--zm-gap, in vh; owner 2026-12-13: compact). */
+  .zm { --hang: 0.09; }
+  .zm.zm-old-roach { --hang: 0.045; }
+  .zm.zm-no-roach { --hang: 0; }
+  .zm { position: relative; height: var(--zm-h); margin-bottom: calc(var(--zm-h) * var(--hang)); aspect-ratio: 480 / 2239; border-radius: 0; transform: translateX(14.73%); }
   /* The stripe sits at 35.27% of the meter's width; shifting the meter by
      the difference to 50% (14.73% of its own width) puts the stripe — and
      the roach on it — straight above the centred name and odometer. The
@@ -175,7 +182,8 @@
     <label><input type="checkbox" data-opt="noNotches"> No notches</label>
     <label><input type="checkbox" data-opt="oldBar"> Old LED bar</label>
     <label><input type="checkbox" data-opt="hist"> History chart</label>
+    <label>Spacing <input type="range" min="0" max="4" step="0.2" data-opt="gap"></label>
   </div>
-  <script type="module" src="zerg-meter.mjs?v=20261213-stripe8"></script>
+  <script type="module" src="zerg-meter.mjs?v=20261213-stripe9"></script>
 </body>
 </html>

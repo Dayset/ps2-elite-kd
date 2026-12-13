@@ -57,13 +57,14 @@ meterEl.style.setProperty("--y0", METER.y0);
 // the rail's top edge (the laser); its width (% of the meter's width,
 // square sprite) matches --roach-w in the CSS: chibi 100%, old roach 35%.
 const OPTS_KEY = "zerg-meter-opts";
-const opts = { name: true, odo: true, noRoach: false, oldRoach: false, allNotches: false, noNotches: false, oldBar: false, hist: true };
+const opts = { name: true, odo: true, noRoach: false, oldRoach: false, allNotches: false, noNotches: false, oldBar: false, hist: true, gap: 0.4 };
 try { Object.assign(opts, JSON.parse(localStorage.getItem(OPTS_KEY)) || {}); } catch { /* no storage: defaults */ }
 const CHIBI_SRC = roachEl.getAttribute("src");
 function applyOpts() {
   document.body.classList.toggle("zm-no-name", !opts.name);
   document.body.classList.toggle("zm-no-odo", !opts.odo);
   document.body.classList.toggle("zm-no-hist", !opts.hist);
+  document.body.style.setProperty("--zm-gap", String(Number(opts.gap) || 0));
   meterEl.classList.toggle("zm-old-roach", opts.oldRoach);
   meterEl.classList.toggle("zm-no-roach", opts.noRoach);
   meterEl.classList.toggle("zm-all-notches", opts.allNotches && !opts.noNotches);
@@ -138,9 +139,10 @@ gearEl.addEventListener("click", () => {
   gearEl.setAttribute("aria-expanded", String(!menuEl.hidden));
 });
 for (const box of menuEl.querySelectorAll("input[data-opt]")) {
-  box.checked = !!opts[box.dataset.opt];
-  box.addEventListener("change", () => {
-    opts[box.dataset.opt] = box.checked;
+  const isRange = box.type === "range"; // Spacing: a number, not on/off
+  if (isRange) box.value = String(opts[box.dataset.opt]); else box.checked = !!opts[box.dataset.opt];
+  box.addEventListener(isRange ? "input" : "change", () => {
+    opts[box.dataset.opt] = isRange ? Number(box.value) : box.checked;
     try { localStorage.setItem(OPTS_KEY, JSON.stringify(opts)); } catch { /* not saved */ }
     applyOpts();
   });
