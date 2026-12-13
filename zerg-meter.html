@@ -208,15 +208,15 @@
      stream overlay. */
   /* Transparent odometer (owner 2026-12-13): no housing, no wheel boxes —
      white digits with a black outline, readable on full black and full white. */
-  .zm-odo { display: flex; gap: 0.15em; align-items: center; padding: 0.1em; border-radius: 0; font-size: 4.2vh; line-height: 1; }
+  .zm-odo { display: flex; gap: 0.15em; align-items: center; padding: 0.1em; border-radius: 0; font-size: calc(var(--odo-size, 4.2) * 1vh); line-height: 1; }
   .zm-odo-digit { position: relative; width: 0.62em; height: 1.1em; overflow: hidden; border-radius: 0; }
   .zm-odo-strip { display: flex; flex-direction: column; will-change: transform; }
-  .zm-odo-strip span { height: 1.1em; display: flex; align-items: center; justify-content: center; color: #fff; font: 800 1em/1 ui-monospace, "Cascadia Mono", Consolas, monospace; -webkit-text-stroke: 3px #000; paint-order: stroke fill; }
+  .zm-odo-strip span { height: 1.1em; display: flex; align-items: center; justify-content: center; color: #fff; font: 800 1em/1 Arial, "Helvetica Neue", Helvetica, sans-serif; -webkit-text-stroke: 3px #000; paint-order: stroke fill; }
   /* Decimal point (?odo=float, owner 2026-11-14): a fixed dot between the
      ones and tenths wheels — not a wheel, it never moves. It aligns
      itself to the bottom of the line (the housing is flex), so it sits
      on the digits' baseline. */
-  .zm-odo-dot { align-self: flex-end; padding-bottom: 0.1em; color: #fff; font: 800 1em/1 ui-monospace, "Cascadia Mono", Consolas, monospace; -webkit-text-stroke: 3px #000; paint-order: stroke fill; }
+  .zm-odo-dot { align-self: flex-end; padding-bottom: 0.1em; color: #fff; font: 800 1em/1 Arial, "Helvetica Neue", Helvetica, sans-serif; -webkit-text-stroke: 3px #000; paint-order: stroke fill; }
 </style>
 </head>
 <body>
@@ -243,10 +243,11 @@
     <label><input type="checkbox" data-opt="oldBar"> Old LED bar</label>
     <label><input type="checkbox" data-opt="hist"> History chart</label>
     <label><input type="checkbox" data-opt="smooth"> Smooth movement</label>
+    <label>Odometer size <input type="range" min="2" max="9" step="0.2" data-opt="odoSize"></label>
     <label>Bar width <input type="range" min="0" max="1" step="0.05" data-opt="barK"></label>
     <label>Spacing <input type="range" min="0" max="4" step="0.2" data-opt="gap"></label>
     <label>Position <select data-opt="pos"><option value="center">Centre</option><option value="left">Left edge</option><option value="right">Right edge</option></select></label>
   </div>
-  <script type="module" src="zerg-meter.mjs?v=20261213-stripe19"></script>
+  <script type="module" src="zerg-meter.mjs?v=20261213-stripe20"></script>
 </body>
 </html>
