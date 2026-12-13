@@ -46,6 +46,8 @@ import { worldOf, serverOfWorld, buildServerRating, SERVERS_PC, SERVERS_PS } fro
 import { serverFromOpponents, oppKey } from "../opponent-server.mjs";
 import { cleanTimes, flairsFor } from "../flairs.mjs";
 import { sessionMetrics, sessionFlag, sessionRuleText, distribution, SESSION_METRICS, SESSION_METRIC_IDS, SESSION_MIN, SESSION_RULE, ASSIST_GAP } from "../session-stats.mjs";
+/** 🤝~ minimum session kills for the Zerg meter's looser assists-per-kill estimate ("apkLo"). */
+export const APK_LO_KILLS = 50;
 
 /** Full Honu XP detail for a slug (data/xp/<slug>.json; requested players only), or null. */
 /** 💥 Burst sessions over the stored sessions of every cached player (no network). */
@@ -497,6 +499,13 @@ export function buildRanksWithGuard(dataDir, { known = KNOWN_EXTREMES, zergCharg
       // 🧘 iVi before the 🚜 vehicle/MAX cuts and before any 🪳 charge (owner 2026-10-31):
       // shown beside 🧘 Pure iVi in both tables (1136/1199 style). No cut → the post-cut value (eventual "adjs0").
       if (!info || !info.hidden) row.push(Number.isFinite(m.adjsPreVeh) ? Math.round(m.adjsPreVeh * 1e6) / 1e6 : (Number.isFinite(m.adjs) ? Math.round(m.adjs * 1e6) / 1e6 : null));
+      // 🤝~ (owner 2026-12-13): assists per kill from ≥ APK_LO_KILLS session kills, only
+      // where the real 🤝 (≥ SESSION_MIN.MIN_KILLS) is missing. Used by the 🪳 Zerg meter
+      // alone, as a "~" estimate; never by the site's own 🪳 or flags.
+      if (!info || !info.hidden) {
+        const lo = sm && !(sm.measured && Number.isFinite(sm.values.s_apk)) ? sessionMetrics({ assists: pl.assists, xp: xpd }, { ...SESSION_MIN, MIN_KILLS: APK_LO_KILLS }) : null;
+        row.push(lo && Number.isFinite(lo.values.s_apk) ? Math.round(lo.values.s_apk * 1000) / 1000 : null);
+      }
       players.push({ vehCut: vcut, vehCutVeh: vcut != null ? Math.round(m.vehCutVeh * 1000) / 10 : null, vehCutMax: vcut != null ? Math.round(m.vehCutMax * 1000) / 10 : null, vehShare: Number.isFinite(m.vehShare) ? m.vehShare : null, vehOnly: Number.isFinite(m.vehOnly) ? m.vehOnly : null, maxShare: Number.isFinite(m.maxShare) ? m.maxShare : null, adjsPreVeh: vcut != null ? m.adjsPreVeh : null, vehCutCleared: !!m.vehCutCleared, poop: !!m.poop, adjsBase: m.poop && !m.thin ? m.adjsBase : null, confirmedPadder: confirmed.has(row[2]), infTag: (pl.infantry && pl.infantry.v >= 2 && pl.infantry.tag) || null, slug: row[2], name: row[0], cid: String(np.cid || ""), farmAcct: !!(fa && fa.farm), flagged: f.flagged || sf.flagged || fx.flagged, patterns, values, session: sm, sessionFlag: sf, forensics: fx, row, hidden: !!(info && info.hidden), confirmedCheater: !!(info && info.confirmedCheater), established });
     },
   });
@@ -514,6 +523,7 @@ export function buildRanksWithGuard(dataDir, { known = KNOWN_EXTREMES, zergCharg
   ranks.cols.push("inf", "infMax", "infVeh"); // 🪖 trailing columns (see onPlayer), % of lifetime kills
   ranks.cols.push("vcut"); // 🚜 vehicle cut % on adjs (adjs is already cut)
   ranks.cols.push("adjsPreVeh"); // 🧘 pre-vehicle/pre-🪳 iVi (see onPlayer); ranks.json only, not lite
+  ranks.cols.push("apkLo"); // 🤝~ looser assists per kill for the 🪳 Zerg meter (see onPlayer)
   const reviewedJson = readReviewed(dataDir);
   const hut = applyHutColumn(ranks, reviewedJson, { playMin, hsSlugs: readHeavySupportSlugs(dataDir), safeBy }); // 🛖 trailing "hut" column (damping factor on positive 🔀 Diff)
   const vehDiff = applyVehDiffColumn(ranks, reviewedJson); // 🔀🚜 trailing "vdf" column (vehicle damp on positive 🔀 Diff)

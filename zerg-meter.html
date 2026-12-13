@@ -116,6 +116,10 @@
   /* Laser only (option): no roach, short lasers hugging the stripe. */
   .zm.zm-no-roach { --lz-l: 42.5%; --lz-w: 9%; }
   .zm.zm-no-roach .zm-roach { display: none; }
+  /* Laser only: the live laser crosses the bar (owner 2026-12-13), a few %
+     past both stripe edges (29.2–41.4%). Wins over the edge-position laser
+     rules; the marks keep their sides. */
+  body .zm.zm-no-roach .zm-rail .zm-laser { left: 26%; width: 18.8%; }
   .zm-laser.zm-left, .zm-mark.zm-left { left: calc(70.54% - var(--lz-l) - var(--lz-w)); }
   /* Mirror (owner 2026-11-13): an unknown opponent — no lifetime 🪳 —
      flips the roach horizontally back and forth (JS timers toggle this
@@ -215,6 +219,6 @@
     <label>Spacing <input type="range" min="0" max="4" step="0.2" data-opt="gap"></label>
     <label>Position <select data-opt="pos"><option value="center">Centre</option><option value="left">Left edge</option><option value="right">Right edge</option></select></label>
   </div>
-  <script type="module" src="zerg-meter.mjs?v=20261213-stripe14"></script>
+  <script type="module" src="zerg-meter.mjs?v=20261213-stripe17"></script>
 </body>
 </html>

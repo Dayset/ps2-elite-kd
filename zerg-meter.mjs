@@ -62,7 +62,9 @@ meterEl.style.setProperty("--y0", METER.y0);
 // the rail's top edge (the laser); its width (% of the meter's width,
 // square sprite) matches --roach-w in the CSS: chibi 100%, old roach 80%.
 const OPTS_KEY = "zerg-meter-opts";
-const opts = { name: true, odo: true, noRoach: false, oldRoach: false, allNotches: false, noNotches: false, oldBar: false, hist: true, gap: 0.4, pos: "center", smooth: false };
+// Defaults (owner 2026-12-13): laser only, no name, no odometer, no notches,
+// history on, right edge, snap movement. Saved choices override them.
+const opts = { name: false, odo: false, noRoach: true, oldRoach: false, allNotches: false, noNotches: true, oldBar: false, hist: true, gap: 0.4, pos: "right", smooth: false };
 try { Object.assign(opts, JSON.parse(localStorage.getItem(OPTS_KEY)) || {}); } catch { /* no storage: defaults */ }
 const CHIBI_SRC = roachEl.getAttribute("src");
 function applyOpts() {
@@ -125,10 +127,10 @@ function drawHist() {
   hist.forEach((b, i) => {
     const h = Math.max(dpr, (b.v / 100) * top);
     c.fillStyle = b.color;
-    // Fill direction follows the position: left edge fills left → right
-    // from the edge, right edge right → left; centre keeps the newest bar
-    // on the right.
-    const x = opts.pos === "left" ? i * bw : opts.pos === "right" ? W - (i + 1) * bw + (bw - barW) : W - (hist.length - i) * bw + (bw - barW);
+    // The newest bar sits against the edge the view is aligned to (owner
+    // 2026-12-13): left edge → newest on the left, older bars move right;
+    // right edge and centre → newest on the right.
+    const x = opts.pos === "left" ? (hist.length - 1 - i) * bw : W - (hist.length - i) * bw + (bw - barW);
     c.fillRect(x, top - h, barW, h);
   });
   const avg = hist.reduce((s, b) => s + b.v, 0) / hist.length;
@@ -183,7 +185,7 @@ function updateName() {
   // Two lines (owner 2026-12-13): "killed" / "killed by" on top, the name
   // under it; at rest only the followed player's name.
   const verb = displayKind === "kill" ? "killed" : displayKind === "death" ? "killed by" : "";
-  const name = displayName + (displayUnknown ? " ?" : "");
+  const name = displayName + (displayUnknown ? " ?" : displayApprox ? " ~" : "");
   const text = `${verb}|${name}`;
   if (text !== lastName) { nameVerbEl.textContent = verb; nameTextEl.textContent = name; lastName = text; }
 }
@@ -423,13 +425,26 @@ function loadRanks() {
     const j = await getJson("data/ranks.json");
     const ci = (c) => j.cols.indexOf(c);
     const iS = ci("slug"), iN = ci("name"), iA = ci("adjs");
-    const iF = ci("inflation"), iAp = ci("apk"), iR = ci("rvp"), iC = ci("crp");
+    const iF = ci("inflation"), iAp = ci("apk"), iLo = ci("apkLo"), iR = ci("rvp"), iC = ci("crp");
     const colOf = (id) => (ci(id) >= 0 ? j.rows.map((r) => r[ci(id)]) : []);
     const tp = traitPools({ adjs: colOf("adjs"), ivi: colOf("ivi"), inflation: colOf("inflation"), apk: colOf("apk") });
+    const apkTop = tp.apk.length ? tp.apk[tp.apk.length - 1] : null;
     ranks = new Map(j.rows.map((r) => {
       const o = { name: r[iN], adjs: r[iA] };
-      const z = zergScore(tp, iF >= 0 ? r[iF] : null, iAp >= 0 ? r[iAp] : null, iR >= 0 ? r[iR] : null, iC >= 0 ? r[iC] : null);
+      // Zerg score, best source first (owner 2026-12-13, "find more values"):
+      // 1. the real 🪳 (🤝 assists per kill from ≥ 100 Honu session kills);
+      // 2. "~" the same with 🤝 from ≥ 50 kills (ranks.json "apkLo", meter
+      //    only, noisier);
+      // 3. "~" inflation alone (🤝 taken as the top of the pool, so the
+      //    lower of the two is the inflation part: an upper bound).
+      // o.noApk: ranked but no real 🤝 yet — the meter asks the cache to
+      // fetch this player's Honu detail (/seen).
+      const inf = iF >= 0 ? r[iF] : null, rv = iR >= 0 ? r[iR] : null, cr = iC >= 0 ? r[iC] : null;
+      const apk = iAp >= 0 ? r[iAp] : null, apkLo = iLo >= 0 ? r[iLo] : null;
+      const z = zergScore(tp, inf, apk, rv, cr)
+        || (o.approx = true, zergScore(tp, inf, apkLo, rv, cr) || zergScore(tp, inf, apkTop, rv, cr));
       o.zerg = z ? z.score : null;
+      o.noApk = apk == null;
       return [r[iS], o];
     }));
   })();
@@ -452,6 +467,34 @@ function loadCidNames() {
 // Census delays the kill, it must never lose it (2026-11-13: Census
 // answered a characters_event query in 3.9 s, and kills were going
 // undetected while the poll cursor had already moved past them).
+// Cache requests (owner 2026-12-13): names gathered here and sent once a
+// minute to the shared-cache Worker — the same /add and /seen the main page
+// uses. /add allows 20 names per hour per IP (10 per request), so the meter
+// keeps to that; /seen allows 30 a minute. Each name is sent once per page
+// load. PC only (the meter follows PC players). No-op in demo mode.
+const CACHE_WORKER = "https://ps2-elite-kd-cache.dayset.workers.dev";
+const cacheQ = { add: [], seen: [] };
+const cacheSent = new Set();
+let addsThisHour = 0, addHour = 0;
+function askCache(kind, name) {
+  const key = `${kind}:${slugKey(name)}`;
+  if (demo || !name || cacheSent.has(key)) return;
+  cacheSent.add(key);
+  cacheQ[kind].push(name);
+}
+function flushCache() {
+  const hour = Math.floor(Date.now() / 3.6e6);
+  if (hour !== addHour) { addHour = hour; addsThisHour = 0; }
+  const post = (path, names) => fetch(`${CACHE_WORKER}/${path}`, {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ names }),
+  }).catch(() => {});
+  const add = cacheQ.add.splice(0, Math.min(10, 20 - addsThisHour));
+  if (add.length) { addsThisHour += add.length; post("add", add); }
+  const seen = cacheQ.seen.splice(0, 10);
+  if (seen.length) post("seen", seen);
+}
+if (!demo) setInterval(flushCache, 60000);
+
 const peopleP = new Map();
 function opponentZerg(cid) {
   if (peopleP.has(cid)) return peopleP.get(cid);
@@ -475,7 +518,11 @@ function opponentZerg(cid) {
     }
     await loadRanks();
     const c = ranks.get(slugKey(name));
-    return { name, zerg: c && Number.isFinite(c.zerg) ? c.zerg : null };
+    // Feed the cache (owner 2026-12-13): an opponent who isn't ranked goes to
+    // /add (collected on the next update); a ranked one with no real 🤝 goes
+    // to /seen (its Honu detail is fetched first on the next update).
+    if (!c) askCache("add", name); else if (c.noApk) askCache("seen", name);
+    return { name, zerg: c && Number.isFinite(c.zerg) ? c.zerg : null, approx: !!(c && c.approx && Number.isFinite(c.zerg)) };
   })();
   peopleP.set(cid, pr);
   pr.catch(() => peopleP.delete(cid));
@@ -493,7 +540,7 @@ const fightQueue = createFightQueue({ dwellMs: 2000, max: 20 });
 function offerFight(oppCid, ts, kind) {
   return opponentZerg(oppCid).then((o) => {
     if (!o) return "unknown";
-    fightQueue.offer({ opp: oppCid, ts, kind, zerg: o.zerg, name: o.name });
+    fightQueue.offer({ opp: oppCid, ts, kind, zerg: o.zerg, name: o.name, approx: o.approx });
     return "queued"; // offered (or already queued — the queue dedups)
   });
 }
@@ -603,6 +650,10 @@ async function startLive() {
     document.title = `🪳 Zerg meter — ${me.name}`;
     await loadRanks();
     me.cached = ranks.get(slugKey(me.name)) || null;
+    // The followed player gets the same cache requests as opponents: not
+    // ranked → /add, no real 🤝 → /seen. Without any own 🪳 the meter still
+    // reads every opponent; it just has no resting level to drop back to.
+    if (!me.cached) askCache("add", me.name); else if (me.cached.noApk) askCache("seen", me.name);
     lifeZerg = me.cached && Number.isFinite(me.cached.zerg) ? me.cached.zerg : null;
     currentValue = meterValue(lifeZerg, null); // rest at own lifetime 🪳 until the first fight
     connect();
@@ -626,6 +677,7 @@ let lastTitle = "";
 let faded = false; // the meter has faded down to rest after the idle window
 let pendingMark = null; // the fight on display whose mark isn't placed yet
 let displayUnknown = false; // the fight on display has no lifetime 🪳 to show
+let displayApprox = false; // the fight's 🪳 is an estimate ("~" on the name line)
 function frame(nowMs) {
   // The queue's turn: one fight per dwell, in fight order. The title is
   // rebuilt for every new fight even when the value is unchanged (two
@@ -646,6 +698,7 @@ function frame(nowMs) {
       displayName = next.name;
       displayKind = next.kind;
       displayUnknown = true;
+      displayApprox = false;
       faded = false;
       setLaserColor("unknown"); // yellow
       if (hist.length) pushHist(hist[hist.length - 1].v, "#ffd21f"); // unknown: repeat the last height
@@ -657,6 +710,7 @@ function frame(nowMs) {
       displayName = next.name;
       displayKind = next.kind;
       displayUnknown = false;
+      displayApprox = !!next.approx;
       faded = false;
       setLaserColor(next.kind); // kill: green, death: red
       pushHist(next.zerg, next.kind === "kill" ? "#22ff22" : "#ff3030");
@@ -693,6 +747,7 @@ function frame(nowMs) {
     displayName = me.name;
     displayKind = null;
     displayUnknown = false;
+    displayApprox = false;
   }
   const shown = motion.update(demo ? demoTarget(nowMs) : currentValue, nowMs);
   // The mark goes down 1 s after the roach arrives at the level — never
