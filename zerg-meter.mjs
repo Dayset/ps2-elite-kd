@@ -57,7 +57,7 @@ meterEl.style.setProperty("--y0", METER.y0);
 // the rail's top edge (the laser); its width (% of the meter's width,
 // square sprite) matches --roach-w in the CSS: chibi 100%, old roach 35%.
 const OPTS_KEY = "zerg-meter-opts";
-const opts = { name: true, odo: true, oldRoach: false, allNotches: false, oldBar: false, hist: true };
+const opts = { name: true, odo: true, noRoach: false, oldRoach: false, allNotches: false, noNotches: false, oldBar: false, hist: true };
 try { Object.assign(opts, JSON.parse(localStorage.getItem(OPTS_KEY)) || {}); } catch { /* no storage: defaults */ }
 const CHIBI_SRC = roachEl.getAttribute("src");
 function applyOpts() {
@@ -65,7 +65,9 @@ function applyOpts() {
   document.body.classList.toggle("zm-no-odo", !opts.odo);
   document.body.classList.toggle("zm-no-hist", !opts.hist);
   meterEl.classList.toggle("zm-old-roach", opts.oldRoach);
-  meterEl.classList.toggle("zm-all-notches", opts.allNotches);
+  meterEl.classList.toggle("zm-no-roach", opts.noRoach);
+  meterEl.classList.toggle("zm-all-notches", opts.allNotches && !opts.noNotches);
+  for (const n of meterEl.querySelectorAll(".zm-notch")) n.hidden = opts.noNotches;
   meterEl.classList.toggle("zm-old-bar", opts.oldBar);
   roachEl.src = opts.oldRoach ? "assets/zerg-roach.png?v=20261113-roach3" : CHIBI_SRC;
   roachEl.style.top = `${(-METER.eyeY * (opts.oldRoach ? 0.35 : 1) * METER.aspect * 100).toFixed(3)}%`;
@@ -112,18 +114,20 @@ function drawHist() {
     c.fillRect(W - (hist.length - i) * bw, top - h, bw, h);
   });
   const avg = hist.reduce((s, b) => s + b.v, 0) / hist.length;
+  // Average: a thin dashed line (white over a black hairline under it, so
+  // it reads on black and white) and just the number, small.
   const y = Math.round(top - (avg / 100) * top);
-  c.setLineDash([6 * dpr, 4 * dpr]);
-  c.lineWidth = 3 * dpr; c.strokeStyle = "#000";
-  c.beginPath(); c.moveTo(0, y); c.lineTo(W, y); c.stroke();
-  c.lineWidth = dpr; c.strokeStyle = "#fff"; c.stroke();
+  c.setLineDash([3 * dpr, 3 * dpr]);
+  c.lineWidth = dpr;
+  c.strokeStyle = "#000"; c.beginPath(); c.moveTo(0, y + dpr * 1.5); c.lineTo(W, y + dpr * 1.5); c.stroke();
+  c.strokeStyle = "#fff"; c.beginPath(); c.moveTo(0, y + dpr * 0.5); c.lineTo(W, y + dpr * 0.5); c.stroke();
   c.setLineDash([]);
-  c.font = `700 ${Math.round(11 * dpr)}px system-ui, sans-serif`;
-  c.textBaseline = y < 14 * dpr ? "top" : "bottom";
-  const label = `avg ${Math.round(avg)}`;
-  const ly = c.textBaseline === "top" ? y + 2 * dpr : y - 2 * dpr;
-  c.lineWidth = 3 * dpr; c.strokeStyle = "#000"; c.strokeText(label, 2 * dpr, ly);
-  c.fillStyle = "#fff"; c.fillText(label, 2 * dpr, ly);
+  c.font = `700 ${Math.round(9 * dpr)}px system-ui, sans-serif`;
+  c.textBaseline = y < 11 * dpr ? "top" : "bottom";
+  const label = String(Math.round(avg));
+  const ly = c.textBaseline === "top" ? y + 3 * dpr : y - dpr;
+  c.lineJoin = "round"; c.lineWidth = 2.5 * dpr; c.strokeStyle = "#000"; c.strokeText(label, dpr, ly);
+  c.fillStyle = "#fff"; c.fillText(label, dpr, ly);
 }
 addEventListener("resize", drawHist);
 applyOpts();

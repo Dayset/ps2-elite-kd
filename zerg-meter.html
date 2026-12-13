@@ -13,7 +13,9 @@
      older OBS links still works: it is simply the default now.) */
   html, body { margin: 0; padding: 0; background: transparent; height: 100%; }
   body { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.2vh; overflow: hidden; }
-  .zm { --zm-h: min(72vh, 72dvh); position: relative; height: var(--zm-h); margin-bottom: calc(var(--zm-h) * 0.09); aspect-ratio: 480 / 2239; border-radius: 0; transform: translateX(14.73%); }
+  /* Meter height lives on body so the history chart can size from it too. */
+  body { --zm-h: min(72vh, 72dvh); }
+  .zm { position: relative; height: var(--zm-h); margin-bottom: calc(var(--zm-h) * 0.09); aspect-ratio: 480 / 2239; border-radius: 0; transform: translateX(14.73%); }
   /* The stripe sits at 35.27% of the meter's width; shifting the meter by
      the difference to 50% (14.73% of its own width) puts the stripe — and
      the roach on it — straight above the centred name and odometer. The
@@ -44,8 +46,11 @@
      opponent's Zerg, newest on the right, last hour; the dashed line is the
      average of what is shown. A canvas redrawn once per fight. The meter
      gives up some height to make room for it. */
-  body:not(.zm-no-hist) .zm { --zm-h: min(62vh, 62dvh); }
-  .zm-hist { width: min(36vh, 90vw); height: 9vh; display: block; }
+  body:not(.zm-no-hist) { --zm-h: min(62vh, 62dvh); }
+  /* No wider than the roach + both lasers (owner 2026-12-13, keep the
+     stream image clear): that span is 79.46% of the meter's width, and the
+     meter's width is its height × 480/2239, so 0.1703 × the height. */
+  .zm-hist { width: calc(var(--zm-h) * 0.1703); height: 7vh; display: block; }
   /* The ⚙ button is invisible until the pointer is over it, so it never
      shows on a stream; in OBS use "Interact" to open it. */
   .zm-gear { position: fixed; top: 6px; right: 6px; z-index: 2; opacity: 0; font: 20px/1 system-ui, sans-serif; color: #fff; background: #222; border: 1px solid #555; border-radius: 0; padding: 4px 6px; cursor: pointer; }
@@ -72,6 +77,9 @@
      kills right, deaths left; the live laser shows on both sides. */
   .zm { --roach-w: 100%; --lz-l: 62%; --lz-w: 13%; }
   .zm.zm-old-roach { --roach-w: 35%; --lz-l: 46%; --lz-w: 15.5%; }
+  /* Laser only (option): no roach, short lasers hugging the stripe. */
+  .zm.zm-no-roach { --lz-l: 42.5%; --lz-w: 9%; }
+  .zm.zm-no-roach .zm-roach { display: none; }
   .zm-laser.zm-left, .zm-mark.zm-left { left: calc(70.54% - var(--lz-l) - var(--lz-w)); }
   /* Mirror (owner 2026-11-13): an unknown opponent — no lifetime 🪳 —
      flips the roach horizontally back and forth (JS timers toggle this
@@ -111,7 +119,10 @@
      followed player, whose own value is on the meter. An unknown fight
      gets a " ?" (the title carries the same "?"). Small white text, so
      it reads on the black page and on a stream overlay. */
-  .zm-name { min-height: 2.6em; font: 700 2.4vh/1.2 system-ui, sans-serif; color: #fff; text-align: center; text-shadow: -1.5px -1.5px 0 #000, 1.5px -1.5px 0 #000, -1.5px 1.5px 0 #000, 1.5px 1.5px 0 #000, 0 -1.5px 0 #000, 0 1.5px 0 #000, -1.5px 0 0 #000, 1.5px 0 0 #000; }
+  /* Text outline: a real stroke painted under the fill (paint-order), so
+     the edge is smooth — the old 8-offset shadow stepped on diagonals.
+     Static text is rasterised once; the odometer moves by transform. */
+  .zm-name { min-height: 2.6em; font: 700 2.4vh/1.2 system-ui, sans-serif; color: #fff; text-align: center; -webkit-text-stroke: 3px #000; paint-order: stroke fill; }
   /* Two lines (owner 2026-12-13): what happened on top, small; the name under it. */
   .zm-name-verb { min-height: 1.2em; font-size: 0.7em; letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.9; }
   /* Odometer counter (owner 2026-11-13): a simple odometer-style Zerg
@@ -133,12 +144,12 @@
   .zm-odo { display: flex; gap: 0.15em; align-items: center; padding: 0.1em; border-radius: 0; font-size: 4.2vh; line-height: 1; }
   .zm-odo-digit { position: relative; width: 0.62em; height: 1.1em; overflow: hidden; border-radius: 0; }
   .zm-odo-strip { display: flex; flex-direction: column; will-change: transform; transition: transform 90ms linear; }
-  .zm-odo-strip span { height: 1.1em; display: flex; align-items: center; justify-content: center; color: #fff; font: 800 1em/1 ui-monospace, "Cascadia Mono", Consolas, monospace; text-shadow: -1.5px -1.5px 0 #000, 1.5px -1.5px 0 #000, -1.5px 1.5px 0 #000, 1.5px 1.5px 0 #000, 0 -1.5px 0 #000, 0 1.5px 0 #000, -1.5px 0 0 #000, 1.5px 0 0 #000; }
+  .zm-odo-strip span { height: 1.1em; display: flex; align-items: center; justify-content: center; color: #fff; font: 800 1em/1 ui-monospace, "Cascadia Mono", Consolas, monospace; -webkit-text-stroke: 3px #000; paint-order: stroke fill; }
   /* Decimal point (?odo=float, owner 2026-11-14): a fixed dot between the
      ones and tenths wheels — not a wheel, it never moves. It aligns
      itself to the bottom of the line (the housing is flex), so it sits
      on the digits' baseline. */
-  .zm-odo-dot { align-self: flex-end; padding-bottom: 0.1em; color: #fff; font: 800 1em/1 ui-monospace, "Cascadia Mono", Consolas, monospace; text-shadow: -1.5px -1.5px 0 #000, 1.5px -1.5px 0 #000, -1.5px 1.5px 0 #000, 1.5px 1.5px 0 #000, 0 -1.5px 0 #000, 0 1.5px 0 #000, -1.5px 0 0 #000, 1.5px 0 0 #000; }
+  .zm-odo-dot { align-self: flex-end; padding-bottom: 0.1em; color: #fff; font: 800 1em/1 ui-monospace, "Cascadia Mono", Consolas, monospace; -webkit-text-stroke: 3px #000; paint-order: stroke fill; }
 </style>
 </head>
 <body>
@@ -158,11 +169,13 @@
   <div class="zm-menu" id="zmMenu" hidden>
     <label><input type="checkbox" data-opt="name"> Name</label>
     <label><input type="checkbox" data-opt="odo"> Odometer</label>
+    <label><input type="checkbox" data-opt="noRoach"> Laser only (no roach)</label>
     <label><input type="checkbox" data-opt="oldRoach"> Old angry roach</label>
     <label><input type="checkbox" data-opt="allNotches"> All notches</label>
+    <label><input type="checkbox" data-opt="noNotches"> No notches</label>
     <label><input type="checkbox" data-opt="oldBar"> Old LED bar</label>
     <label><input type="checkbox" data-opt="hist"> History chart</label>
   </div>
-  <script type="module" src="zerg-meter.mjs?v=20261213-stripe7"></script>
+  <script type="module" src="zerg-meter.mjs?v=20261213-stripe8"></script>
 </body>
 </html>
