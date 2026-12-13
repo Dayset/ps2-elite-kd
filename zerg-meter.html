@@ -23,6 +23,21 @@
   .zm.zm-old-roach { --hang: 0.045; }
   .zm.zm-no-roach { --hang: 0; }
   .zm { position: relative; height: var(--zm-h); margin-bottom: calc(var(--zm-h) * var(--hang)); aspect-ratio: 480 / 2239; border-radius: 0; transform: translateX(14.73%); }
+  /* Position (option, owner 2026-12-13): centre, or against the left or
+     right screen edge. --span-l / --span-r are where the drawing starts and
+     ends (outer laser ends plus room for the mark numbers), in % of the
+     meter's width; on an edge
+     the meter shifts so that span just touches the edge, and the name,
+     odometer and chart line up on the same side. */
+  .zm { --span-l: -11.5%; --span-r: 82%; }
+  .zm.zm-old-roach { --span-l: 2%; --span-r: 68.5%; }
+  .zm.zm-no-roach { --span-l: 12%; --span-r: 58.5%; }
+  body.zm-pos-left { align-items: flex-start; padding-left: 4px; }
+  body.zm-pos-right { align-items: flex-end; padding-right: 4px; }
+  body.zm-pos-left .zm { transform: translateX(calc(var(--span-l) * -1)); }
+  body.zm-pos-right .zm { transform: translateX(calc(100% - var(--span-r))); }
+  body.zm-pos-left .zm-name { text-align: left; }
+  body.zm-pos-right .zm-name { text-align: right; }
   /* The stripe sits at 35.27% of the meter's width; shifting the meter by
      the difference to 50% (14.73% of its own width) puts the stripe — and
      the roach on it — straight above the centred name and odometer. The
@@ -183,7 +198,8 @@
     <label><input type="checkbox" data-opt="oldBar"> Old LED bar</label>
     <label><input type="checkbox" data-opt="hist"> History chart</label>
     <label>Spacing <input type="range" min="0" max="4" step="0.2" data-opt="gap"></label>
+    <label>Position <select data-opt="pos"><option value="center">Centre</option><option value="left">Left edge</option><option value="right">Right edge</option></select></label>
   </div>
-  <script type="module" src="zerg-meter.mjs?v=20261213-stripe9"></script>
+  <script type="module" src="zerg-meter.mjs?v=20261213-stripe10"></script>
 </body>
 </html>
