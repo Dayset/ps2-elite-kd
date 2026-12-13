@@ -1,19 +1,24 @@
 <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 100 100">
   <!-- Chibi roach for the Zerg meter (2026-12-13). Square sprite; the eyes
-       sit at y 41.4 (METER.eyeY) so they ride the laser. Drawn twice: a
-       wide white stroke underneath as the outline (visible on black), then
-       the dark-stroked roach on top (visible on white). -->
+       sit at y 41.4 (METER.eyeY) so they ride the laser. Big head, small
+       body, thin legs and antennae. Each part is drawn twice: a wider white
+       stroke underneath as the outline (visible on black), then the
+       dark-stroked part on top (visible on white). -->
   <defs>
-    <g id="r" stroke-linecap="round" stroke-linejoin="round">
-      <path d="M43 20 C38 10 30 6 20 6 M57 20 C62 10 70 6 80 6" fill="none"/>
-      <path d="M36 66 L24 62 M36 74 L22 76 M38 82 L27 90 M64 66 L76 62 M64 74 L78 76 M62 82 L73 90" fill="none"/>
-      <ellipse cx="50" cy="76" rx="16" ry="14" fill="#7a3f17"/>
+    <g id="limbs" fill="none" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M44 19 C40 10 33 7 24 7 M56 19 C60 10 67 7 76 7"/>
+      <path d="M41 67 L33 64 M40 72 L31 74 M42 77 L35 83 M59 67 L67 64 M60 72 L69 74 M58 77 L65 83"/>
+    </g>
+    <g id="body">
+      <ellipse cx="50" cy="72" rx="10.5" ry="10" fill="#7a3f17"/>
       <circle cx="50" cy="41" r="25" fill="#9a5424"/>
     </g>
   </defs>
-  <use xlink:href="#r" stroke="#fff" stroke-width="7.2"/>
-  <use xlink:href="#r" stroke="#1b0c03" stroke-width="4.5"/>
-  <path d="M50 64 V89" stroke="#1b0c03" stroke-width="1.8" fill="none"/>
+  <use xlink:href="#limbs" stroke="#fff" stroke-width="4.6"/>
+  <use xlink:href="#body" stroke="#fff" stroke-width="6.6"/>
+  <use xlink:href="#limbs" stroke="#1b0c03" stroke-width="2"/>
+  <use xlink:href="#body" stroke="#1b0c03" stroke-width="3.6"/>
+  <path d="M50 66 V81" stroke="#1b0c03" stroke-width="1.4" fill="none"/>
   <ellipse cx="43" cy="26" rx="9" ry="5" fill="#c07a3e" opacity=".7"/>
   <ellipse cx="40" cy="41.4" rx="7.5" ry="9" fill="#fff" stroke="#1b0c03" stroke-width="1.8"/>
   <ellipse cx="60" cy="41.4" rx="7.5" ry="9" fill="#fff" stroke="#1b0c03" stroke-width="1.8"/>

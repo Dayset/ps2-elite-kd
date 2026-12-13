@@ -36,6 +36,22 @@
     background: linear-gradient(to top, #18c93a 0%, #7be03a 30%, #d9ef3a 62%, #ffe23a 72%, #ffa83a 82%, #ff4a3a 92%, #ff2a4a 100%); box-shadow: 0 0 0 1px #000; }
   .zm-notch { position: absolute; left: 24%; width: 22.5%; height: 3px; transform: translateY(-50%); background: #fff; box-shadow: 0 0 0 1px #000; }
   .zm-notch.zm-half { left: 20%; width: 30.5%; height: 4px; }
+  .zm-notch.zm-minor { left: 26.5%; width: 17.6%; height: 2px; display: none; }
+  /* Options (⚙ menu, saved per browser — OBS keeps it): all notches adds a
+     notch every 10; the old LED bar swaps the stripe for the old picture
+     (it has its own notches); name / odometer can be hidden. */
+  .zm.zm-all-notches .zm-notch.zm-minor { display: block; }
+  .zm-bg { position: absolute; inset: 0; width: 100%; height: 100%; display: none; }
+  .zm.zm-old-bar .zm-bg { display: block; }
+  .zm.zm-old-bar .zm-stripe, .zm.zm-old-bar .zm-notch { display: none; }
+  body.zm-no-name .zm-name, body.zm-no-odo .zm-odo { display: none; }
+  /* The ⚙ button is invisible until the pointer is over it, so it never
+     shows on a stream; in OBS use "Interact" to open it. */
+  .zm-gear { position: fixed; top: 6px; right: 6px; z-index: 2; opacity: 0; font: 20px/1 system-ui, sans-serif; color: #fff; background: #222; border: 1px solid #555; border-radius: 0; padding: 4px 6px; cursor: pointer; }
+  .zm-gear:hover, .zm-gear:focus-visible, .zm-gear[aria-expanded="true"] { opacity: 1; }
+  .zm-menu { position: fixed; top: 40px; right: 6px; z-index: 2; display: grid; gap: 6px; padding: 10px 12px; background: #1a1a1a; border: 1px solid #555; border-radius: 0; font: 14px/1.2 system-ui, sans-serif; color: #fff; }
+  .zm-menu[hidden] { display: none; }
+  .zm-menu label { display: flex; gap: 8px; align-items: center; cursor: pointer; white-space: nowrap; }
   /* The rail is the one moving part: a full-height layer carrying the roach
      and the laser (laser at its top edge, the roach's eyes on it), shifted
      with transform only — compositor work, no layout, no repaint of the
@@ -46,15 +62,23 @@
   /* Big chibi roach (owner 2026-12-13: the old one was hard to see on a
      stream). It is wider than the stripe and may hang past the meter's
      edge; the laser and its marks start right of it. */
-  .zm-roach { position: absolute; left: 35.27%; width: 100%; transform: translateX(-50%); }
+  .zm-roach { position: absolute; left: 35.27%; width: var(--roach-w); transform: translateX(-50%); }
   .zm-laser { top: 0; }
+  /* Laser geometry as variables: --lz-l / --lz-w are the right-hand line
+     (just past the roach's head). The left-hand line is its mirror image
+     around the bar centre (2 × 35.27% = 70.54%), so kill and death marks
+     sit symmetrically on both sides of the roach (owner 2026-12-13):
+     kills right, deaths left; the live laser shows on both sides. */
+  .zm { --roach-w: 100%; --lz-l: 62%; --lz-w: 13%; }
+  .zm.zm-old-roach { --roach-w: 35%; --lz-l: 46%; --lz-w: 15.5%; }
+  .zm-laser.zm-left, .zm-mark.zm-left { left: calc(70.54% - var(--lz-l) - var(--lz-w)); }
   /* Mirror (owner 2026-11-13): an unknown opponent — no lifetime 🪳 —
      flips the roach horizontally back and forth (JS timers toggle this
      class; a CSS animation might not run on the user's phone, which runs
      with animations disabled). */
   .zm-roach.zm-mirror { transform: translateX(-50%) scaleX(-1); }
   .zm-laser, .zm-mark {
-    position: absolute; left: 62%; width: 13%; height: 3px;
+    position: absolute; left: var(--lz-l); width: var(--lz-w); height: 3px;
     transform: translateY(-50%); border-radius: 0;
     background: #ff2020;
     box-shadow: 0 0 8px 2px rgba(255, 32, 32, 0.85), 0 0 18px 5px rgba(255, 32, 32, 0.4);
@@ -76,6 +100,8 @@
      It sits just right of the line. A dark shadow keeps it readable over
      a stream. */
   .zm-mark-num { position: absolute; transform: translateY(-50%); font: 700 1.2vh/1 system-ui, sans-serif; color: #ff2020; text-shadow: 0 0 3px #000, 0 0 6px #000; pointer-events: none; }
+  .zm-mark-num { left: calc(var(--lz-l) + var(--lz-w) + 1.5%); }
+  .zm-mark-num.zm-left { left: calc(70.54% - var(--lz-l) - var(--lz-w) - 1.5%); transform: translate(-100%, -50%); }
   .zm-mark-num.zm-green { color: #22ff22; }
   .zm-mark-num.zm-yellow { color: #ffd21f; }
   /* Name line (owner 2026-11-13): a little text between the meter and
@@ -116,14 +142,24 @@
 </head>
 <body>
   <main class="zm" id="zergMeter" role="img" aria-label="Live Zerg meter">
+    <img class="zm-bg" src="assets/zerg-meter-bg.png?v=20261113-bg3" alt="">
     <div class="zm-stripe"></div>
     <div class="zm-rail" id="zmRail" hidden>
-      <div class="zm-laser" id="zmLaser"></div>
-      <img class="zm-roach" id="zmRoach" src="assets/zerg-roach-chibi.svg?v=20261213-chibi3" alt="">
+      <div class="zm-laser zm-left"></div>
+      <div class="zm-laser"></div>
+      <img class="zm-roach" id="zmRoach" src="assets/zerg-roach-chibi.svg?v=20261213-chibi4" alt="">
     </div>
   </main>
   <div class="zm-name" id="zmName" aria-hidden="true"></div>
   <div class="zm-odo" id="zmOdo" aria-hidden="true"></div>
-  <script type="module" src="zerg-meter.mjs?v=20261213-stripe5"></script>
+  <button class="zm-gear" id="zmGear" type="button" aria-label="Meter options" aria-expanded="false" aria-controls="zmMenu">⚙</button>
+  <div class="zm-menu" id="zmMenu" hidden>
+    <label><input type="checkbox" data-opt="name"> Name</label>
+    <label><input type="checkbox" data-opt="odo"> Odometer</label>
+    <label><input type="checkbox" data-opt="oldRoach"> Old angry roach</label>
+    <label><input type="checkbox" data-opt="allNotches"> All notches</label>
+    <label><input type="checkbox" data-opt="oldBar"> Old LED bar</label>
+  </div>
+  <script type="module" src="zerg-meter.mjs?v=20261213-stripe6"></script>
 </body>
 </html>
