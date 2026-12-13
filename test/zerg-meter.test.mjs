@@ -315,6 +315,7 @@ describe("page: meter only, and shared pins match live.mjs", () => {
     assert.doesNotMatch(html, /zerg-meter-bg/, "no LED-dot background image (stripe meter, 2026-12-13)");
     assert.match(html, /class="zm-stripe"/, "flat colour stripe");
     assert.match(html, /class="zm-rail"/, "one moving rail carries roach + laser");
+    assert.match(read("zerg-meter.mjs"), /\[25, 50, 75\]/, "notches at 25 / 50 / 75 only");
     assert.match(html, /transparent/, "?transparent=1 overlay mode (transparent page for a stream)");
     assert.match(html, /zm-transparent/, "transparent page class");
     assert.match(html, /assets\/zerg-roach-chibi\.svg/, "outlined chibi roach");
@@ -331,7 +332,7 @@ describe("page: meter only, and shared pins match live.mjs", () => {
       };
       assert.equal(pin(meter), pin(live), `${mod} pin`);
     }
-    assert.match(read("zerg-meter.html"), /zerg-meter\.mjs\?v=20261213-stripe3/);
+    assert.match(read("zerg-meter.html"), /zerg-meter\.mjs\?v=20261213-stripe4/);
     assert.match(meter, /zerg-meter-motion\.mjs\?v=20261113-zm12/); // motion module changed this round (2-digit default)
   });
 
