@@ -116,10 +116,15 @@
   /* Laser only (option): no roach, short lasers hugging the stripe. */
   .zm.zm-no-roach { --lz-l: 42.5%; --lz-w: 9%; }
   .zm.zm-no-roach .zm-roach { display: none; }
-  /* Laser only: the live laser crosses the bar (owner 2026-12-13), a few %
-     past both stripe edges (29.2–41.4%). Wins over the edge-position laser
-     rules; the marks keep their sides. */
-  body .zm.zm-no-roach .zm-rail .zm-laser { left: 26%; width: 18.8%; }
+  /* Laser only: the live laser AND the kill / killed-by marks cross the bar
+     (owner 2026-12-13), a few % past both stripe edges (29.2–41.4%); colour
+     tells kill from death. Marks are 3px with their dark hairline edge so
+     they show over the stripe's colours; their numbers sit on the inner
+     side. These come after the edge-position rules and win over them. */
+  body .zm.zm-no-roach .zm-rail .zm-laser, body .zm.zm-no-roach .zm-mark { left: 26%; width: 18.8%; }
+  body .zm.zm-no-roach .zm-mark { height: 3px; }
+  body .zm.zm-no-roach .zm-mark-num { left: 46.5%; transform: translateY(-50%); }
+  body.zm-pos-right .zm.zm-no-roach .zm-mark-num { left: 24.5%; transform: translate(-100%, -50%); }
   .zm-laser.zm-left, .zm-mark.zm-left { left: calc(70.54% - var(--lz-l) - var(--lz-w)); }
   /* Mirror (owner 2026-11-13): an unknown opponent — no lifetime 🪳 —
      flips the roach horizontally back and forth (JS timers toggle this
@@ -219,6 +224,6 @@
     <label>Spacing <input type="range" min="0" max="4" step="0.2" data-opt="gap"></label>
     <label>Position <select data-opt="pos"><option value="center">Centre</option><option value="left">Left edge</option><option value="right">Right edge</option></select></label>
   </div>
-  <script type="module" src="zerg-meter.mjs?v=20261213-stripe17"></script>
+  <script type="module" src="zerg-meter.mjs?v=20261213-stripe18"></script>
 </body>
 </html>
