@@ -389,9 +389,9 @@
 
     <div class="st-card">
       <h3 id="hut" data-i18n="cp.hutHead">What 🛖 / ⛑️ means</h3>
-      <p data-i18n="cp.diffHut">🛖 next to a name: rarely dies, slow pace, low accuracy. That player's positive Diff is reduced, because it likely comes from safe positions.</p>
+      <p data-i18n="cp.diffHut">🛖 next to a name: safe-spot pattern, rarely dies for the aim, very low activity with many assists, or most foot kills from sniper and scout rifles, mines, C-4 and rockets. A positive Diff is reduced where it likely comes from safe positions.</p>
       <details class="cx-more"><summary data-i18n="cp.more">How it’s measured</summary>
-        <p data-i18n="cp.hutLong">🛖 Spawn Room Warrior: rarely dies, plays at a slow pace and aims poorly, yet ⚔️ iVi beats IvI by a lot. That positive 🔀 Diff likely comes from safe positions, so it is reduced. The check gets stricter the higher the ⚔️ iVi and the longer the play time: newer and weaker players are judged gently, and players who die often are never touched.</p>
+        <p data-i18n="cp.hutLong">🛖 Spawn Room Warrior, two safe-spot patterns. One: rarely dies, plays at a slow pace and aims poorly, yet ⚔️ iVi beats IvI by a lot, so that positive 🔀 Diff is reduced; the check gets stricter the higher the ⚔️ iVi and the longer the play time. Two: activity in the bottom 5%, assists per kill in the top 15% and accuracy in the bottom 40% on mostly infantry play, however often they die, because a really bad safe-spot player dies from being bad, not from fighting outside. That second pattern only adds the badge, it changes no number.</p>
         <p data-i18n="cp.hsLong">⛑️ Squad support: the same pattern as 🛖 (rarely dies, a high ⚔️ iVi for the pace and aim), from a player who mostly heals, revives, resupplies or repairs their squad. Safe play, but outside the spawn room. The 🔀 Diff is lowered the same way.</p>
       </details>
     </div>
@@ -471,7 +471,7 @@
         <li data-i18n="cp.diffMid">In between (−32…+32): balanced, aim and results roughly agree.</li>
       </ul>
       <p class="st-dim" data-i18n="cp.diffNote">Neither side is better or worse. It shows a play style, not cheating.</p>
-      <p class="st-dim" data-i18n="cp.diffHut">🛖 next to a name: rarely dies, slow pace, low accuracy. That player's positive Diff is reduced, because it likely comes from safe positions.</p>
+      <p class="st-dim" data-i18n="cp.diffHut">🛖 next to a name: safe-spot pattern, rarely dies for the aim, very low activity with many assists, or most foot kills from sniper and scout rifles, mines, C-4 and rockets. A positive Diff is reduced where it likely comes from safe positions.</p>
       <p class="st-dim" data-i18n="cp.diffVeh">Vehicle damp: above the typical vehicle share (about 15% of kills), a positive Diff counts only in proportion to your kills on foot (46% vehicle → ×0.63, 76% → ×0.28). If 🛖 also applies, only the stronger cut counts. Hover the Diff value to see it.</p>
       <p class="st-dim" data-i18n="cp.diffNewbie">Newbie softening: a negative Diff is scaled by estimated play time (lifetime kills ÷ lifetime KPM). About 6 h or less (the newest 5% of players) → 0; then it rises smoothly to the full value at about 385 h (the median player). New accounts are still learning, so they are not called 🤥 Impostors yet. Positive Diff is untouched. Hover the Diff value to see it.</p>
       <p class="st-dim" data-i18n="cp.nbdNew">🐣 next to the name: a new player, under about 20 h played (the newest 14% of players), whatever the Diff. Up to that point about 29% of players read as 🤥 Impostors; after it the share drops. 🐣 also shows when a negative Diff was softened by 10 or more.</p>
@@ -480,7 +480,7 @@
   </main>
   <button id="toTop" class="st-totop" aria-label="Back to top" title="Back to top" data-i18n-aria-label="cp.top" data-i18n-title="cp.top">↑</button>
   <script type="module" src="i18n.mjs"></script>
-  <script type="module" src="columns-example.mjs?v=20261110-swp1"></script>
+  <script type="module" src="columns-example.mjs?v=20261212-hutassist2"></script>
   <script>
     // TOC jump into the collapsed debug section opens it first.
     document.querySelectorAll('.st-toc a[href^="#"]').forEach(function (a) {

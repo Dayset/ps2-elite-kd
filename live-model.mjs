@@ -3,9 +3,9 @@
  * (killer above, player, 6 victims), stat → emoji fill and rank tier, hover texts, the 30 fps / beat / shine timing,
  * weapon lookup. No DOM; the browser part (stream, data, drawing) is live.mjs, which re-exports all of this.
  */
-import { normalizePlayer, playerMetrics, shownValue } from "./player-metrics.mjs?v=20261027-z79";
+import { normalizePlayer, playerMetrics, shownValue } from "./player-metrics.mjs?v=20261212-hutassist2";
 import { infDial } from "./tractor.mjs?v=20261024-trac1";
-import { infantryShares } from "./infantry.mjs?v=20261023-short1";
+import { infantryShares } from "./infantry.mjs?v=20261212-hutassist2";
 
 export const FEED_MAX = 2; // victim lines below the centre (owner 2026-10-26: last 2, not 6)
 export const VICTIM_LINES = FEED_MAX;

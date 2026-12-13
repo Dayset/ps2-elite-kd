@@ -9,9 +9,9 @@ import { t as tr, currentLang } from "./i18n.mjs";
 const tipOf = (c) => (c.id ? tr("tip." + c.id, c.tip || "") : c.tip || "") + (c.tipExtra ? " " + c.tipExtra : "");
 import { compareByCharName } from "./analyze-run.mjs?v=20261101-bg1";
 import { histogram, binIndexOf, percentileOf, shareAtOrAbove, stepDigits, binJumpTarget } from "./dist.mjs?v=20261117-sqrt1";
-import { MIN_FIGHTS_RULE, MIN_FIGHTS_TIP, THIN_METRICS, LEGACY_SAMPLE_MARK, LEGACY_SAMPLE_TIP } from "./player-metrics.mjs?v=20261027-z79";
+import { MIN_FIGHTS_RULE, MIN_FIGHTS_TIP, THIN_METRICS, LEGACY_SAMPLE_MARK, LEGACY_SAMPLE_TIP } from "./player-metrics.mjs?v=20261212-hutassist2";
 import { PADDING_MARK, PADDING_MARK_TIP, ADJUSTED_MARK, ADJUSTED_MARK_TIP, isPenalizedPadder, POOP_MARK, POOP_TIP } from "./padding.mjs?v=20261023-short1";
-import { HUT_DIFF_NOTE, hutMarkOf } from "./hut.mjs?v=20261030-hs1";
+import { HUT_DIFF_NOTE, hutMarkOf } from "./hut.mjs?v=20261212-hutassist2";
 import { paletteColor } from "./palette.mjs?v=20261010-sav1";
 import { keepSortedColumnVisible } from "./sort-scroll.mjs?v=20261020-wide1";
 import { isTouchUi, showHeadTip } from "./head-tip.mjs?v=20261025-loc1";
@@ -23,22 +23,22 @@ import { groupByTier, openTierIds, pickedInGroup, groupIndexAt, tierOf } from ".
 import { createDistCycler, createWheelSwiper } from "./dist-cycle.mjs?v=20261017-cycle15";
 import { sfx } from "./sfx.mjs?v=20261026-sfx2";
 import { slideSwap, attachDragCarousel } from "./chart-slide.mjs?v=20261020-flick1";
-import { mergeFreshRows } from "./rank-row.mjs?v=20261101-opsrv1";
+import { mergeFreshRows } from "./rank-row.mjs?v=20261212-hutassist2";
 import { gScores } from "./g-score.mjs?v=20261108-g2f1";
 import { combinedIvI } from "./combined-ivi.mjs?v=20261110-cmb1";
 import { renderAvgPlanetman } from "./average-planetman.mjs?v=20261109-avg3";
 import { readOutfitWorlds } from "./outfit-tags.mjs?v=20261101-osrv1";
 import { layoutLabels, estimateWidth } from "./dist-labels.mjs?v=20261010-sav1";
 import { confirmedPadderSlugs } from "./padding.mjs?v=20261023-short1";
-import { slugKey, bareName } from "./rank-row.mjs?v=20261101-opsrv1";
+import { slugKey, bareName } from "./rank-row.mjs?v=20261212-hutassist2";
 import { hiddenList } from "./hidden.mjs?v=20261025-oor1";
 // PC | PlayStation rooms (#55): each room ranks its own players only (data/ or data-ps/).
 import { pageRoom, dataPrefix, roomLsKey, psServer } from "./rooms.mjs?v=20261022-ps1";
 import { SERVER_LABEL, serversOfRoom } from "./server-rating.mjs?v=20261031-sr1";
 import { srvKeyOf } from "./srv-key.mjs?v=20261101-srv1";
-import { INF_HINT, INF_PENDING_TIP, infTip } from "./infantry.mjs?v=20261023-short1";
+import { INF_HINT, INF_PENDING_TIP, infTip } from "./infantry.mjs?v=20261212-hutassist2";
 import { infMedian } from "./tractor.mjs?v=20261024-trac1";
-import { vehicleCutTip } from "./vehicle-cut.mjs?v=20261022-wpc1";
+import { vehicleCutTip } from "./vehicle-cut.mjs?v=20261212-hutassist2";
 import { traitPools, aimGap, zergScore } from "./trait-scores.mjs?v=20261027-z79";
 import { zergChargedAdjs, zergFresh } from "./zerg-charge.mjs?v=20261029-zadj2";
 import { pureIvI } from "./pure-ivi.mjs?v=20261029-purevis1";
@@ -46,7 +46,7 @@ import { AIMGAP_HINT, ZERG_HINT, AIMGAP_MISSING, ZERG_MISSING, fmtSigned, DIFF_T
 import { ZREV_NOTE, zergEstimate } from "./zerg-revive.mjs?v=20261024-crowd1";
 import { VDIFF_NOTE } from "./diff-vehicle.mjs?v=20261023-short1";
 import { NBD_NOTE } from "./newbie-diff.mjs?v=20261023-nbh1";
-import { autoMarksHtml, inactiveMark } from "./auto-marks.mjs?v=20261118-grave1";
+import { autoMarksHtml, inactiveMark } from "./auto-marks.mjs?v=20261212-hutassist2";
 import { graveSlot } from "./online-status.mjs?v=20261118-grave1";
 import { playerLuck, loadLuckData, luckPoints, luckCellHtml, luckLabel, luckText, LUCK_HINT_EN } from "./luck-col.mjs?v=20261102-luck5";
 
@@ -355,7 +355,7 @@ export function initRankings(host) {
         zat: idx.zat != null && Number.isFinite(r[idx.zat]) ? r[idx.zat] : null, // 🪳⚔️ newest 🤝 session day
         // 🛖 safe-spot damping factor on positive 🔀 Diff (hut.mjs; null = none).
         hut: idx.hut != null && Number.isFinite(r[idx.hut]) ? r[idx.hut] : null,
-        // 🛖 shown only where the drop is meaningful (build-ranks: ≥ HUT_MARK_MIN points).
+        // 🛖 shown where the Diff drop is meaningful (≥ HUT_MARK_MIN) or the assist recipe matches (build-ranks).
         hutMk: idx.hutMk != null && (r[idx.hutMk] === 1 || r[idx.hutMk] === 2) ? r[idx.hutMk] : 0, // 1 = 🛖, 2 = ⛑️ (owner t781u)
         // 🔀 vehicle damp factor on positive Diff (diff-vehicle.mjs; null = none) and 🪳 revive percentile (zerg-revive.mjs; null = no XP detail).
         vdf: idx.vdf != null && Number.isFinite(r[idx.vdf]) ? r[idx.vdf] : null,
@@ -382,9 +382,10 @@ export function initRankings(host) {
       o.markTip = o.markKind === "padding" ? PADDING_MARK_TIP : o.markKind === "adjusted" ? ADJUSTED_MARK_TIP : "";
       // 💩 confirmed padder: −10% adjusted iVi already in the numbers (padding.mjs); owner override in reviewed.json.
       o.poop = isPenalizedPadder(o.slug || o.query);
-      // 🛖 safe-spot player (hut.mjs): positive 🔀 Diff damped; reviewed.json "hut": "cleared" wins.
-      // reviewed.json "hut": "cleared" is applied at build time (scripts/build-ranks.mjs → null factor, no mark).
-      if (o.hut == null) o.hutMk = 0;
+      // 🛖 safe-spot player (hut.mjs): positive 🔀 Diff damped, or the assist
+      // recipe badges with no factor at all (owner 2026-12-12), so hutMk stands
+      // even when hut is null. reviewed.json "hut": "cleared" is applied at
+      // build time (scripts/build-ranks.mjs → null factor, no mark).
       o.label = o.name + o.mark + (o.poop ? POOP_MARK : "") + (o.hutMk ? hutMarkOf(o.hutMk).mark : "");
       for (const id of Object.keys(pools)) {
         const v = r[idx[id]];

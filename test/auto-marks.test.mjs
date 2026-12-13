@@ -14,8 +14,9 @@ test("🪳 next to the name only when the revive check confirms a top-quarter Ze
   assert.equal(autoMarks(null, null).length, 0); // "~N" estimate = no Zerg score = no mark
 });
 
-test("🐣 next to the name when a negative Diff is softened by ≥ the 🛖 mark minimum", () => {
-  assert.equal(AUTO_MARK_MIN, HUT_MARK_MIN);
+test("🐣 next to the name when a negative Diff is softened by ≥ 10 points (own threshold since 2026-12-12)", () => {
+  assert.equal(AUTO_MARK_MIN, 10);
+  assert.equal(HUT_MARK_MIN, 5); // 🛖 badge threshold lowered 2026-12-12, 🐣 did not follow
   assert.deepEqual(autoMarks({ by: "nbd", raw: -35, score: -12 }, null).map((m) => m.id), ["nbd"]);
   assert.equal(autoMarks({ by: "nbd", raw: -35, score: -30 }, null).length, 0); // small change: hover only
   assert.equal(autoMarks({ by: "veh", raw: 40, score: 10 }, null).length, 0);

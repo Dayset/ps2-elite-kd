@@ -2,7 +2,7 @@
  * The ✨ Stats table (public + adjusted views, sorting, debug columns, the consistency pool) and the name cells with
  * their marks (💩 🌾 🛖 🐣 † …) (#66: moved out of app.js unchanged).
  */
-import { playMinutes, HUT_TIP, HUT_MARK, hutMarkOf } from "./hut.mjs?v=20261030-hs1";
+import { playMinutes, HUT_TIP, HUT_MARK, hutMarkOf } from "./hut.mjs?v=20261212-hutassist2";
 import { slugKey, escapeHtml, fmtNum } from "./app-util.mjs?v=20261027-z79";
 import { newbieFactor, newPlayerHours } from "./newbie-diff.mjs?v=20261023-nbh1";
 import { isFiniteNum } from "./math.mjs?v=20261114-ysc1";
@@ -22,17 +22,17 @@ import { PS_SERVERS, censusNsBase, roomLsKey } from "./rooms.mjs?v=20261022-ps1"
 import { CENSUS_SERVICE_ID } from "./config.mjs?v=20261010-sav1";
 import { t as tr } from "./i18n.mjs";
 import { AIMGAP_HINT, ZERG_HINT, ZERG_MISSING, zergCellTip, zergEstHtml, AIMGAP_MISSING, fmtSigned, aimGapCellTip, diffValueHtml } from "./trait-tips.mjs?v=20261024-crowd1";
-import { INF_HINT, INF_PENDING_TIP, infTip } from "./infantry.mjs?v=20261023-short1";
+import { INF_HINT, INF_PENDING_TIP, infTip } from "./infantry.mjs?v=20261212-hutassist2";
 import { gScores } from "./g-score.mjs?v=20261108-g2f1";
 import { combinedIvI } from "./combined-ivi.mjs?v=20261110-cmb1";
-import { THIN_MARK, THIN_NOTE_HEAD, playerMetrics, shownValue, THIN_METRICS, thinPlayerLine, isLegacySample, LEGACY_SAMPLE_TIP, LEGACY_SAMPLE_MARK } from "./player-metrics.mjs?v=20261027-z79";
+import { THIN_MARK, THIN_NOTE_HEAD, playerMetrics, shownValue, THIN_METRICS, thinPlayerLine, isLegacySample, LEGACY_SAMPLE_TIP, LEGACY_SAMPLE_MARK } from "./player-metrics.mjs?v=20261212-hutassist2";
 import { compareByCharName, columnRef, honuProfileUrl, pctFromRef, pctTitle, fmtPctFromRef } from "./analyze-run.mjs?v=20261101-bg1";
 import { dotSlot } from "./online-status.mjs?v=20261118-grave1";
-import { vehicleCutTip } from "./vehicle-cut.mjs?v=20261022-wpc1";
+import { vehicleCutTip } from "./vehicle-cut.mjs?v=20261212-hutassist2";
 import { percentileOf } from "./dist.mjs?v=20261117-sqrt1";
 import { isTouchUi, showHeadTip } from "./head-tip.mjs?v=20261025-loc1";
 import { statMark, isPenalizedPadder, POOP_TIP, POOP_MARK, markNote } from "./padding.mjs?v=20261023-short1";
-import { autoMarksHtml } from "./auto-marks.mjs?v=20261118-grave1";
+import { autoMarksHtml } from "./auto-marks.mjs?v=20261212-hutassist2";
 import { tierOf, IVI_TIERS, BELOW_TIER } from "./tiers.mjs?v=20261108-neg2";
 import { hiddenList, isConfirmedCheater as isOorHit } from "./hidden.mjs?v=20261025-oor1";
 import { PADDING_MARK, PADDING_MARK_TIP, ADJUSTED_MARK, ADJUSTED_MARK_TIP } from "./padding.mjs?v=20261023-short1";
@@ -237,7 +237,7 @@ export function createStatsTable($) {
         if (hi >= 0 && si >= 0) {
           $.hutBySlug = new Map();
           const mi = payload.cols.indexOf("hutMk");
-          for (const row of payload.rows) if (isFiniteNum(row[hi])) $.hutBySlug.set(row[si], { f: row[hi], mk: mi >= 0 && (row[mi] === 1 || row[mi] === 2) ? row[mi] : 0 }); // 1 = 🛖, 2 = ⛑️ (owner t781u)
+          for (const row of payload.rows) { const mk = mi >= 0 && (row[mi] === 1 || row[mi] === 2) ? row[mi] : 0; if (isFiniteNum(row[hi]) || mk) $.hutBySlug.set(row[si], { f: isFiniteNum(row[hi]) ? row[hi] : null, mk }); } // 1 = 🛖, 2 = ⛑️ (owner t781u); assist-recipe 🛖 has no factor (2026-12-12)
         }
         if (si >= 0) $.liteSlugs = new Set(payload.rows.map((row) => row[si]));
         const nc = payload.nbdCuts;
