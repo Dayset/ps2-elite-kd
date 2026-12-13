@@ -57,7 +57,7 @@ meterEl.style.setProperty("--y0", METER.y0);
 // the rail's top edge (the laser); its width (% of the meter's width,
 // square sprite) matches --roach-w in the CSS: chibi 100%, old roach 35%.
 const OPTS_KEY = "zerg-meter-opts";
-const opts = { name: true, odo: true, noRoach: false, oldRoach: false, allNotches: false, noNotches: false, oldBar: false, hist: true, gap: 0.4 };
+const opts = { name: true, odo: true, noRoach: false, oldRoach: false, allNotches: false, noNotches: false, oldBar: false, hist: true, gap: 0.4, pos: "center" };
 try { Object.assign(opts, JSON.parse(localStorage.getItem(OPTS_KEY)) || {}); } catch { /* no storage: defaults */ }
 const CHIBI_SRC = roachEl.getAttribute("src");
 function applyOpts() {
@@ -65,6 +65,8 @@ function applyOpts() {
   document.body.classList.toggle("zm-no-odo", !opts.odo);
   document.body.classList.toggle("zm-no-hist", !opts.hist);
   document.body.style.setProperty("--zm-gap", String(Number(opts.gap) || 0));
+  document.body.classList.toggle("zm-pos-left", opts.pos === "left");
+  document.body.classList.toggle("zm-pos-right", opts.pos === "right");
   meterEl.classList.toggle("zm-old-roach", opts.oldRoach);
   meterEl.classList.toggle("zm-no-roach", opts.noRoach);
   meterEl.classList.toggle("zm-all-notches", opts.allNotches && !opts.noNotches);
@@ -112,7 +114,11 @@ function drawHist() {
   hist.forEach((b, i) => {
     const h = Math.max(dpr, (b.v / 100) * top);
     c.fillStyle = b.color;
-    c.fillRect(W - (hist.length - i) * bw, top - h, bw, h);
+    // Fill direction follows the position: left edge fills left → right
+    // from the edge, right edge right → left; centre keeps the newest bar
+    // on the right.
+    const x = opts.pos === "left" ? i * bw : opts.pos === "right" ? W - (i + 1) * bw : W - (hist.length - i) * bw;
+    c.fillRect(x, top - h, bw, h);
   });
   const avg = hist.reduce((s, b) => s + b.v, 0) / hist.length;
   // Average: a thin dashed line (white over a black hairline under it, so
@@ -127,8 +133,10 @@ function drawHist() {
   c.textBaseline = y < 11 * dpr ? "top" : "bottom";
   const label = String(Math.round(avg));
   const ly = c.textBaseline === "top" ? y + 3 * dpr : y - dpr;
-  c.lineJoin = "round"; c.lineWidth = 2.5 * dpr; c.strokeStyle = "#000"; c.strokeText(label, dpr, ly);
-  c.fillStyle = "#fff"; c.fillText(label, dpr, ly);
+  c.textAlign = opts.pos === "left" ? "right" : "left"; // the number sits on the far side from the edge
+  const lx = opts.pos === "left" ? W - dpr : dpr;
+  c.lineJoin = "round"; c.lineWidth = 2.5 * dpr; c.strokeStyle = "#000"; c.strokeText(label, lx, ly);
+  c.fillStyle = "#fff"; c.fillText(label, lx, ly);
 }
 addEventListener("resize", drawHist);
 applyOpts();
@@ -138,11 +146,12 @@ gearEl.addEventListener("click", () => {
   menuEl.hidden = !menuEl.hidden;
   gearEl.setAttribute("aria-expanded", String(!menuEl.hidden));
 });
-for (const box of menuEl.querySelectorAll("input[data-opt]")) {
+for (const box of menuEl.querySelectorAll("[data-opt]")) {
   const isRange = box.type === "range"; // Spacing: a number, not on/off
-  if (isRange) box.value = String(opts[box.dataset.opt]); else box.checked = !!opts[box.dataset.opt];
+  const isSelect = box.tagName === "SELECT"; // Position: a choice
+  if (isRange || isSelect) box.value = String(opts[box.dataset.opt]); else box.checked = !!opts[box.dataset.opt];
   box.addEventListener(isRange ? "input" : "change", () => {
-    opts[box.dataset.opt] = isRange ? Number(box.value) : box.checked;
+    opts[box.dataset.opt] = isRange ? Number(box.value) : isSelect ? box.value : box.checked;
     try { localStorage.setItem(OPTS_KEY, JSON.stringify(opts)); } catch { /* not saved */ }
     applyOpts();
   });
