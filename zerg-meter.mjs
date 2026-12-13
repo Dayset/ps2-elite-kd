@@ -111,7 +111,7 @@ function drawHist() {
   if (histEl.height !== H) histEl.height = H;
   const cutoff = Date.now() - HIST_MS;
   while (hist.length && hist[0].t < cutoff) hist.shift();
-  const fit = Math.floor(r.width / 2);
+  const fit = Math.floor(r.width / 3); // 2px bar + 1px gap each
   while (hist.length > fit) hist.shift();
   const c = histEl.getContext("2d");
   c.clearRect(0, 0, W, H);
@@ -119,15 +119,17 @@ function drawHist() {
   c.fillStyle = "#000"; c.fillRect(0, H - 3 * dpr, W, 3 * dpr);
   c.fillStyle = "#fff"; c.fillRect(0, H - 2 * dpr, W, dpr);
   if (!hist.length) return;
-  const bw = 2 * dpr, top = H - 2 * dpr;
+  // Each fight is its own 2px line with a 1px gap (owner 2026-12-13: easy
+  // to read — touching bars of one colour merged into blocks).
+  const bw = 3 * dpr, barW = 2 * dpr, top = H - 2 * dpr;
   hist.forEach((b, i) => {
     const h = Math.max(dpr, (b.v / 100) * top);
     c.fillStyle = b.color;
     // Fill direction follows the position: left edge fills left → right
     // from the edge, right edge right → left; centre keeps the newest bar
     // on the right.
-    const x = opts.pos === "left" ? i * bw : opts.pos === "right" ? W - (i + 1) * bw : W - (hist.length - i) * bw;
-    c.fillRect(x, top - h, bw, h);
+    const x = opts.pos === "left" ? i * bw : opts.pos === "right" ? W - (i + 1) * bw + (bw - barW) : W - (hist.length - i) * bw + (bw - barW);
+    c.fillRect(x, top - h, barW, h);
   });
   const avg = hist.reduce((s, b) => s + b.v, 0) / hist.length;
   // Average: a thin dashed line (white over a black hairline under it, so
