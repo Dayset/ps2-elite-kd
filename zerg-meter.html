@@ -24,18 +24,29 @@
   .zm.zm-no-roach { --hang: 0; }
   .zm { position: relative; height: var(--zm-h); margin-bottom: calc(var(--zm-h) * var(--hang)); aspect-ratio: 480 / 2239; border-radius: 0; transform: translateX(14.73%); }
   /* Position (option, owner 2026-12-13): centre, or against the left or
-     right screen edge. --span-l / --span-r are where the drawing starts and
-     ends (outer laser ends plus room for the mark numbers), in % of the
-     meter's width; on an edge
-     the meter shifts so that span just touches the edge, and the name,
-     odometer and chart line up on the same side. */
-  .zm { --span-l: -11.5%; --span-r: 82%; }
-  .zm.zm-old-roach { --span-l: 2%; --span-r: 68.5%; }
-  .zm.zm-no-roach { --span-l: 12%; --span-r: 58.5%; }
-  body.zm-pos-left { align-items: flex-start; padding-left: 4px; }
-  body.zm-pos-right { align-items: flex-end; padding-right: 4px; }
-  body.zm-pos-left .zm { transform: translateX(calc(var(--span-l) * -1)); }
-  body.zm-pos-right .zm { transform: translateX(calc(100% - var(--span-r))); }
+     right screen edge. On an edge the stripe itself touches the edge (the
+     meter shifts by the stripe's 29.2% / 41.4% offsets) and everything else
+     moves to the inner side: the roach sits just inside the stripe, and
+     kill AND death marks (and the live laser) go past the roach on that
+     side — colour tells them apart — with their numbers facing inwards, so
+     nothing hangs off the screen. Name, odometer and chart align to the
+     edge. --e-roach-x is the roach's centre in left-edge mode (% of the meter's
+     width); right-edge mode mirrors everything around the bar centre
+     (2 × 35.27% = 70.54%). The edge laser geometry overrides --lz-l/--lz-w. */
+  body.zm-pos-left { align-items: flex-start; }
+  body.zm-pos-right { align-items: flex-end; }
+  body.zm-pos-left .zm { transform: translateX(-29.2%); }
+  body.zm-pos-right .zm { transform: translateX(58.6%); }
+  body.zm-pos-left .zm, body.zm-pos-right .zm { --e-roach-x: 67.4%; --lz-l: 94%; --lz-w: 13%; }
+  body.zm-pos-left .zm.zm-old-roach, body.zm-pos-right .zm.zm-old-roach { --e-roach-x: 54%; --lz-l: 67%; --lz-w: 15.5%; }
+  body.zm-pos-left .zm.zm-no-roach, body.zm-pos-right .zm.zm-no-roach { --lz-l: 42.5%; --lz-w: 9%; }
+  body.zm-pos-left .zm-roach { left: var(--e-roach-x); }
+  body.zm-pos-right .zm-roach { left: calc(70.54% - var(--e-roach-x)); }
+  body.zm-pos-left .zm-laser.zm-left, body.zm-pos-right .zm-laser:not(.zm-left) { display: none; }
+  body.zm-pos-left .zm-mark.zm-left { left: var(--lz-l); }
+  body.zm-pos-left .zm-mark-num.zm-left { left: calc(var(--lz-l) + var(--lz-w) + 1.5%); transform: translateY(-50%); }
+  body.zm-pos-right .zm-mark, body.zm-pos-right .zm-laser { left: calc(70.54% - var(--lz-l) - var(--lz-w)); }
+  body.zm-pos-right .zm-mark-num { left: calc(70.54% - var(--lz-l) - var(--lz-w) - 1.5%); transform: translate(-100%, -50%); }
   body.zm-pos-left .zm-name { text-align: left; }
   body.zm-pos-right .zm-name { text-align: right; }
   /* The stripe sits at 35.27% of the meter's width; shifting the meter by
@@ -200,6 +211,6 @@
     <label>Spacing <input type="range" min="0" max="4" step="0.2" data-opt="gap"></label>
     <label>Position <select data-opt="pos"><option value="center">Centre</option><option value="left">Left edge</option><option value="right">Right edge</option></select></label>
   </div>
-  <script type="module" src="zerg-meter.mjs?v=20261213-stripe10"></script>
+  <script type="module" src="zerg-meter.mjs?v=20261213-stripe11"></script>
 </body>
 </html>
