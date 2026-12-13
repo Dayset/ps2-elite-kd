@@ -21,13 +21,16 @@
   .zm { position: relative; height: min(84vh, 84dvh); aspect-ratio: 480 / 2239; border-radius: 0; }
   /* Stripe meter (owner 2026-12-13, stream bandwidth + CPU): the LED-dot
      PNG with its notches is gone. The bar is one flat colour stripe (the
-     old LED zones: green → yellow → orange → red). No numbers, no notches
-     (owner 2026-12-13: the odometer gives the value). A thin black edge
-     keeps the stripe readable on a full-black and a full-white stream. Flat colour costs a stream encoder
+     old LED zones: green → yellow → orange → red). No numbers; notches at
+     25 / 50 / 75 only (owner 2026-12-13: top and bottom are 100 and 0).
+     Stripe and notches carry a thin black edge, so they read on a
+     full-black and a full-white stream. Flat colour costs a stream encoder
      almost nothing. Stripe and numbers are placed from METER by JS
      (--y100 / --y0), so they share the roach's scale. */
   .zm-stripe { position: absolute; left: 29.2%; width: 12.2%; top: calc(var(--y100, 0.0353) * 100%); bottom: calc((1 - var(--y0, 0.9623)) * 100%);
     background: linear-gradient(to top, #18c93a 0%, #7be03a 30%, #d9ef3a 62%, #ffe23a 72%, #ffa83a 82%, #ff4a3a 92%, #ff2a4a 100%); box-shadow: 0 0 0 1px #000; }
+  .zm-notch { position: absolute; left: 24%; width: 22.5%; height: 3px; transform: translateY(-50%); background: #fff; box-shadow: 0 0 0 1px #000; }
+  .zm-notch.zm-half { left: 20%; width: 30.5%; height: 4px; }
   /* The rail is the one moving part: a full-height layer carrying the roach
      and the laser (laser at its top edge, the roach's eyes on it), shifted
      with transform only — compositor work, no layout, no repaint of the
@@ -115,6 +118,6 @@
   </main>
   <div class="zm-name" id="zmName" aria-hidden="true"></div>
   <div class="zm-odo" id="zmOdo" aria-hidden="true"></div>
-  <script type="module" src="zerg-meter.mjs?v=20261213-stripe3"></script>
+  <script type="module" src="zerg-meter.mjs?v=20261213-stripe4"></script>
 </body>
 </html>

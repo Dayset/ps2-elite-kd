@@ -41,8 +41,14 @@ const laserEl = document.getElementById("zmLaser");
 const railEl = document.getElementById("zmRail");
 const motion = createMotion();
 
-// Stripe meter (owner 2026-12-13): the stripe's ends come from METER, so
-// they share the roach's scale.
+// Stripe meter (owner 2026-12-13): the stripe's ends and the 25 / 50 / 75
+// notches come from METER, so they share the roach's scale. Drawn once.
+for (const v of [25, 50, 75]) {
+  const n = document.createElement("div");
+  n.className = v === 50 ? "zm-notch zm-half" : "zm-notch";
+  n.style.top = `${(valueToY(v) * 100).toFixed(3)}%`;
+  meterEl.insertBefore(n, railEl); // under the roach
+}
 meterEl.style.setProperty("--y100", METER.y100);
 meterEl.style.setProperty("--y0", METER.y0);
 // The roach sits on the rail with its eyes on the rail's top edge (the laser).
