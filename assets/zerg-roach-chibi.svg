@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 100 100">
+  <!-- Chibi roach for the Zerg meter (2026-12-13). Square sprite; the eyes
+       sit at y 41.4 (METER.eyeY) so they ride the laser. Drawn twice: a
+       wide white stroke underneath as the outline (visible on black), then
+       the dark-stroked roach on top (visible on white). -->
+  <defs>
+    <g id="r" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M43 20 C38 10 30 6 20 6 M57 20 C62 10 70 6 80 6" fill="none"/>
+      <path d="M36 66 L24 62 M36 74 L22 76 M38 82 L27 90 M64 66 L76 62 M64 74 L78 76 M62 82 L73 90" fill="none"/>
+      <ellipse cx="50" cy="76" rx="16" ry="14" fill="#7a3f17"/>
+      <circle cx="50" cy="41" r="25" fill="#9a5424"/>
+    </g>
+  </defs>
+  <use xlink:href="#r" stroke="#fff" stroke-width="10"/>
+  <use xlink:href="#r" stroke="#1b0c03" stroke-width="4.5"/>
+  <path d="M50 64 V89" stroke="#1b0c03" stroke-width="1.8" fill="none"/>
+  <ellipse cx="43" cy="26" rx="9" ry="5" fill="#c07a3e" opacity=".7"/>
+  <ellipse cx="40" cy="41.4" rx="7.5" ry="9" fill="#fff" stroke="#1b0c03" stroke-width="1.8"/>
+  <ellipse cx="60" cy="41.4" rx="7.5" ry="9" fill="#fff" stroke="#1b0c03" stroke-width="1.8"/>
+  <circle cx="41" cy="42.5" r="5" fill="#1b0c03"/>
+  <circle cx="61" cy="42.5" r="5" fill="#1b0c03"/>
+  <circle cx="39.3" cy="40" r="1.8" fill="#fff"/>
+  <circle cx="59.3" cy="40" r="1.8" fill="#fff"/>
+  <ellipse cx="32" cy="53" rx="4" ry="2.3" fill="#ff7a8a" opacity=".75"/>
+  <ellipse cx="68" cy="53" rx="4" ry="2.3" fill="#ff7a8a" opacity=".75"/>
+  <path d="M46 55 Q50 59 54 55" stroke="#1b0c03" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+</svg>
