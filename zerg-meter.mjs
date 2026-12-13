@@ -41,19 +41,14 @@ const laserEl = document.getElementById("zmLaser");
 const railEl = document.getElementById("zmRail");
 const motion = createMotion();
 
-// Stripe meter (owner 2026-12-13): the stripe's ends and the scale numbers
-// come from METER, so they share the roach's scale. Drawn once; static.
+// Stripe meter (owner 2026-12-13): the stripe's ends come from METER, so
+// they share the roach's scale.
 meterEl.style.setProperty("--y100", METER.y100);
 meterEl.style.setProperty("--y0", METER.y0);
-for (let v = 0; v <= 100; v += 10) {
-  const n = document.createElement("div");
-  n.className = "zm-num";
-  n.textContent = String(v);
-  n.style.top = `${(valueToY(v) * 100).toFixed(3)}%`;
-  meterEl.appendChild(n);
-}
 // The roach sits on the rail with its eyes on the rail's top edge (the laser).
-roachEl.style.top = `${(-METER.eyeY * METER.roachW * METER.aspect * 100).toFixed(3)}%`;
+// ROACH_W matches .zm-roach's CSS width (square sprite, % of meter width).
+const ROACH_W = 1;
+roachEl.style.top = `${(-METER.eyeY * ROACH_W * METER.aspect * 100).toFixed(3)}%`;
 
 // Name line (owner 2026-11-13): the little text between the meter and the
 // odometer naming the victim (on a kill) or the killer (on a death) whose
@@ -267,7 +262,7 @@ function placeMark(zerg, kind) {
   num.className = "zm-mark-num" + (kind === "unknown" ? " zm-yellow" : kind === "kill" ? " zm-green" : "");
   num.style.top = line.style.top;
   if (kind === "unknown") num.style.right = "93%"; // just left of the left-side line
-  else num.style.left = "62.5%"; // just right of the laser-side line
+  else num.style.left = "112%"; // just right of the laser-side line
   meterEl.appendChild(line);
   meterEl.appendChild(num);
   const pair = { line, num };

@@ -18,21 +18,16 @@
      in <head> before the first paint, so there is no black flash. */
   html.zm-transparent, html.zm-transparent body { background: transparent; }
   body { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.2vh; overflow: hidden; }
-  .zm { position: relative; height: min(84vh, 84dvh); aspect-ratio: 480 / 2239; outline: 2px solid #000; border-radius: 0; }
-  /* 2px black outline for the meter itself (owner 2026-11-13): it frames
-     the meter on a stream overlay (invisible on the black page, where the
-     background is already black). An outline, not a border, so it adds no
-     size and cannot push the meter off the viewport. The rounded corners
-     (the outline follows the radius) keep it smooth, like the roach's. */
+  .zm { position: relative; height: min(84vh, 84dvh); aspect-ratio: 480 / 2239; border-radius: 0; }
   /* Stripe meter (owner 2026-12-13, stream bandwidth + CPU): the LED-dot
      PNG with its notches is gone. The bar is one flat colour stripe (the
-     old LED zones: green → yellow → orange → red) and the scale is plain
-     numbers every 10, no tick marks. Flat colour costs a stream encoder
+     old LED zones: green → yellow → orange → red). No numbers, no notches
+     (owner 2026-12-13: the odometer gives the value). A thin black edge
+     keeps the stripe readable on a full-black and a full-white stream. Flat colour costs a stream encoder
      almost nothing. Stripe and numbers are placed from METER by JS
      (--y100 / --y0), so they share the roach's scale. */
   .zm-stripe { position: absolute; left: 29.2%; width: 12.2%; top: calc(var(--y100, 0.0353) * 100%); bottom: calc((1 - var(--y0, 0.9623)) * 100%);
-    background: linear-gradient(to top, #18c93a 0%, #7be03a 30%, #d9ef3a 62%, #ffe23a 72%, #ffa83a 82%, #ff4a3a 92%, #ff2a4a 100%); }
-  .zm-num { position: absolute; left: 64%; transform: translateY(-50%); font: 700 calc(min(84vh, 84dvh) * 0.024)/1 system-ui, sans-serif; color: #fff; text-shadow: 0 0 3px #000; }
+    background: linear-gradient(to top, #18c93a 0%, #7be03a 30%, #d9ef3a 62%, #ffe23a 72%, #ffa83a 82%, #ff4a3a 92%, #ff2a4a 100%); box-shadow: 0 0 0 1px #000; }
   /* The rail is the one moving part: a full-height layer carrying the roach
      and the laser (laser at its top edge, the roach's eyes on it), shifted
      with transform only — compositor work, no layout, no repaint of the
@@ -40,7 +35,10 @@
      so the value's level is valueToY × 100%. The short transition smooths
      the low-rate JS steps; with animations off it just jumps (still right). */
   .zm-rail { position: absolute; inset: 0; will-change: transform; transition: transform 90ms linear; pointer-events: none; }
-  .zm-roach { position: absolute; left: 35.27%; width: 35%; transform: translateX(-50%); }
+  /* Big chibi roach (owner 2026-12-13: the old one was hard to see on a
+     stream). It is wider than the stripe and may hang past the meter's
+     edge; the laser and its marks start right of it. */
+  .zm-roach { position: absolute; left: 35.27%; width: 100%; transform: translateX(-50%); }
   .zm-laser { top: 0; }
   /* Mirror (owner 2026-11-13): an unknown opponent — no lifetime 🪳 —
      flips the roach horizontally back and forth (JS timers toggle this
@@ -48,7 +46,7 @@
      with animations disabled). */
   .zm-roach.zm-mirror { transform: translateX(-50%) scaleX(-1); }
   .zm-laser, .zm-mark {
-    position: absolute; left: 46%; width: 15.5%; height: 3px;
+    position: absolute; left: 88%; width: 22%; height: 3px;
     transform: translateY(-50%); border-radius: 0;
     background: #ff2020;
     box-shadow: 0 0 8px 2px rgba(255, 32, 32, 0.85), 0 0 18px 5px rgba(255, 32, 32, 0.4);
@@ -79,7 +77,7 @@
      followed player, whose own value is on the meter. An unknown fight
      gets a " ?" (the title carries the same "?"). Small white text, so
      it reads on the black page and on a stream overlay. */
-  .zm-name { min-height: 1.2em; font: 600 2.4vh/1.2 system-ui, sans-serif; color: #fff; text-align: center; text-shadow: 0 0 4px #000; }
+  .zm-name { min-height: 1.2em; font: 700 2.4vh/1.2 system-ui, sans-serif; color: #fff; text-align: center; text-shadow: -1.5px -1.5px 0 #000, 1.5px -1.5px 0 #000, -1.5px 1.5px 0 #000, 1.5px 1.5px 0 #000, 0 -1.5px 0 #000, 0 1.5px 0 #000, -1.5px 0 0 #000, 1.5px 0 0 #000; }
   /* Odometer counter (owner 2026-11-13): a simple odometer-style Zerg
      value counter underneath the meter — black housing, white digits on
      black wheels, like a car odometer. It shows the same value the roach
@@ -94,15 +92,17 @@
      a CSS transition, so with animations disabled it just jumps to the
      number — still correct. The black housing keeps it readable on a
      stream overlay. */
-  .zm-odo { display: flex; gap: 0.4em; align-items: center; padding: 0.35em 0.6em; background: #000; border: 2px solid #1c1c1c; border-radius: 0; font-size: 4.2vh; line-height: 1; }
-  .zm-odo-digit { position: relative; width: 0.62em; height: 1em; overflow: hidden; background: #0b0b0b; border-radius: 0; box-shadow: inset 0 0.14em 0.18em rgba(255,255,255,0.22), inset 0 -0.14em 0.18em rgba(0,0,0,0.9); }
+  /* Transparent odometer (owner 2026-12-13): no housing, no wheel boxes —
+     white digits with a black outline, readable on full black and full white. */
+  .zm-odo { display: flex; gap: 0.15em; align-items: center; padding: 0.1em; border-radius: 0; font-size: 4.2vh; line-height: 1; }
+  .zm-odo-digit { position: relative; width: 0.62em; height: 1.1em; overflow: hidden; border-radius: 0; }
   .zm-odo-strip { display: flex; flex-direction: column; will-change: transform; transition: transform 90ms linear; }
-  .zm-odo-strip span { height: 1em; display: flex; align-items: center; justify-content: center; color: #fff; font: 700 1em/1 ui-monospace, "Cascadia Mono", Consolas, monospace; }
+  .zm-odo-strip span { height: 1.1em; display: flex; align-items: center; justify-content: center; color: #fff; font: 800 1em/1 ui-monospace, "Cascadia Mono", Consolas, monospace; text-shadow: -1.5px -1.5px 0 #000, 1.5px -1.5px 0 #000, -1.5px 1.5px 0 #000, 1.5px 1.5px 0 #000, 0 -1.5px 0 #000, 0 1.5px 0 #000, -1.5px 0 0 #000, 1.5px 0 0 #000; }
   /* Decimal point (?odo=float, owner 2026-11-14): a fixed dot between the
      ones and tenths wheels — not a wheel, it never moves. It aligns
      itself to the bottom of the line (the housing is flex), so it sits
      on the digits' baseline. */
-  .zm-odo-dot { align-self: flex-end; padding-bottom: 0.06em; color: #fff; font: 700 1em/1 ui-monospace, "Cascadia Mono", Consolas, monospace; }
+  .zm-odo-dot { align-self: flex-end; padding-bottom: 0.1em; color: #fff; font: 800 1em/1 ui-monospace, "Cascadia Mono", Consolas, monospace; text-shadow: -1.5px -1.5px 0 #000, 1.5px -1.5px 0 #000, -1.5px 1.5px 0 #000, 1.5px 1.5px 0 #000, 0 -1.5px 0 #000, 0 1.5px 0 #000, -1.5px 0 0 #000, 1.5px 0 0 #000; }
 </style>
 </head>
 <body>
@@ -110,11 +110,11 @@
     <div class="zm-stripe"></div>
     <div class="zm-rail" id="zmRail" hidden>
       <div class="zm-laser" id="zmLaser"></div>
-      <img class="zm-roach" id="zmRoach" src="assets/zerg-roach.png?v=20261113-roach3" alt="">
+      <img class="zm-roach" id="zmRoach" src="assets/zerg-roach-chibi.svg?v=20261213-chibi2" alt="">
     </div>
   </main>
   <div class="zm-name" id="zmName" aria-hidden="true"></div>
   <div class="zm-odo" id="zmOdo" aria-hidden="true"></div>
-  <script type="module" src="zerg-meter.mjs?v=20261213-stripe1"></script>
+  <script type="module" src="zerg-meter.mjs?v=20261213-stripe3"></script>
 </body>
 </html>

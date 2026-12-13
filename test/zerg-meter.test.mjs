@@ -317,7 +317,7 @@ describe("page: meter only, and shared pins match live.mjs", () => {
     assert.match(html, /class="zm-rail"/, "one moving rail carries roach + laser");
     assert.match(html, /transparent/, "?transparent=1 overlay mode (transparent page for a stream)");
     assert.match(html, /zm-transparent/, "transparent page class");
-    assert.match(html, /assets\/zerg-roach\.png/, "outlined roach");
+    assert.match(html, /assets\/zerg-roach-chibi\.svg/, "outlined chibi roach");
   });
 
   it("the meter module shares live.mjs's pinned imports (no silent drift)", () => {
@@ -331,7 +331,7 @@ describe("page: meter only, and shared pins match live.mjs", () => {
       };
       assert.equal(pin(meter), pin(live), `${mod} pin`);
     }
-    assert.match(read("zerg-meter.html"), /zerg-meter\.mjs\?v=20261213-stripe1/);
+    assert.match(read("zerg-meter.html"), /zerg-meter\.mjs\?v=20261213-stripe3/);
     assert.match(meter, /zerg-meter-motion\.mjs\?v=20261113-zm12/); // motion module changed this round (2-digit default)
   });
 
