@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * 🪖 Infantry backfill: add the v2 infantry split (infantry.mjs: infShare / MAX /
+ * 🪖 Infantry backfill: add the v3 infantry split (infantry.mjs: infShare / MAX / safeShare /
  * vehicle %) to cached player files that have none or an older v1 summary.
  * ONE kills-only Census call per BATCH characters (≈200 rows each, far under
  * c:limit; a full page is split and retried), ≥ 1.2 s between calls.
@@ -29,7 +29,7 @@ const GAP_MS = 1200;
 export function needsInfantry(raw) {
   const p = raw && raw.player;
   if (!p || !/^\d{16,}$/.test(String(p.cid || ""))) return false;
-  return !(p.infantry && p.infantry.v >= 2);
+  return !(p.infantry && p.infantry.v >= 3); // v3 adds safeShare (2026-12-12)
 }
 
 /** Same file with player.infantry set (stub for characters without weapon stats). */
@@ -68,7 +68,7 @@ async function fetchBatch(cids, stats) {
   for (const r of rows) if (by.has(r.character_id)) by.get(r.character_id).push(r);
   const now = Date.now();
   const out = {};
-  for (const [c, list] of by) out[c] = summarizeInfantryKills(list, now) || { v: 2, at: now, kills: 0, part: "kills", tag: null };
+  for (const [c, list] of by) out[c] = summarizeInfantryKills(list, now) || { v: 3, at: now, kills: 0, part: "kills", tag: null };
   return out;
 }
 

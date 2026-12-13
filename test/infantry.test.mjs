@@ -33,7 +33,7 @@ test("urls filter stats and counts", () => {
   assert.deepEqual(infantryTagCounts([{ infantry: { tag: "mixed" } }, { infantry: { tag: null } }, {}]), { infantry: 0, mixed: 1, vehicle: 0, low: 1, none: 1 });
 });
 
-test("v2: vehicle total row not double-counted, MAX kills counted as infantry", async () => {
+test("v3: vehicle total row not double-counted, MAX kills counted as infantry, safe-spot weapon share", async () => {
   const { summarizeInfantryKills, infantryShares, infantryKillsUrl, MAX_ITEMS } = await import("../infantry.mjs");
   const rows = [
     f("weapon_kills", "44505", "0", 600), // rifle on foot
@@ -44,7 +44,7 @@ test("v2: vehicle total row not double-counted, MAX kills counted as infantry", 
   ];
   const s = summarizeInfantryKills(rows);
   assert.ok(MAX_ITEMS.has("7505"));
-  assert.equal(s.v, 2);
+  assert.equal(s.v, 3);
   assert.equal(s.kills, 1000);
   assert.equal(s.vehKills, 200);
   assert.equal(s.maxKills, 200);
@@ -54,4 +54,20 @@ test("v2: vehicle total row not double-counted, MAX kills counted as infantry", 
   assert.equal(infantryShares({ ...s, kills: 50 }), null);
   assert.equal(infantryShares({ ...s, v: 1 }), null);
   assert.match(infantryKillsUrl("B/", ["1", "2"]), /character_id=1,2&stat_name=weapon_kills&c:show=character_id,stat_name,/);
+});
+
+test("safeShare: sniper/scout/explosive/rocket foot kills over foot kills (owner 2026-12-12)", async () => {
+  const { summarizeInfantryKills, SAFE_WEAPON_ITEMS } = await import("../infantry.mjs");
+  assert.ok(SAFE_WEAPON_ITEMS.has("24000")); // Gauss SPR
+  assert.ok(SAFE_WEAPON_ITEMS.has("24007")); // AF-6 Shadow
+  assert.ok(SAFE_WEAPON_ITEMS.has("1044")); // Bouncing Betty
+  assert.ok(SAFE_WEAPON_ITEMS.has("650")); // Tank Mine
+  assert.ok(!SAFE_WEAPON_ITEMS.has("7169")); // GD-7F carbine is a fair fight
+  const s = summarizeInfantryKills([
+    f("weapon_kills", "24000", "0", 300), f("weapon_kills", "1044", "0", 200),
+    f("weapon_kills", "7169", "0", 500), f("weapon_kills", "24000", "12", 999), // vehicle seat: not foot
+  ]);
+  assert.equal(s.footKills, 1000);
+  assert.equal(s.safeKills, 500);
+  assert.equal(s.safeShare, 0.5);
 });

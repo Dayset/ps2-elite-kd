@@ -8,8 +8,9 @@
  *      Zerg score itself is in the top quarter (same 75 line). Hover = the
  *      confirmed tip. An estimated "~N" 🪳 (no Zerg score) never gets a mark.
  *   🐣 Newbie softening: a negative 🔀 Diff was raised by the play-time
- *      factor (newbie-diff.mjs) by at least AUTO_MARK_MIN points (same rule as
- *      🛖, hut.mjs HUT_MARK_MIN). Hover = "Softened from …".
+ *      factor (newbie-diff.mjs) by at least AUTO_MARK_MIN points. Hover =
+ *      "Softened from …". (Decoupled from 🛖 HUT_MARK_MIN 2026-12-12: the hut
+ *      badge threshold dropped to 5, this one stays 10.)
  *   🐣 New player (owner 2026-10-23, "A and B"): also when play time is under
  *      the data cut (newbie-diff.mjs NBD_NEW_Q), whatever the Diff. Hover =
  *      "New player (about N h played)" (+ "Diff softened from …" when both).
@@ -22,7 +23,6 @@
  */
 import { REV_CONFIRM, zrevConfirmedTip } from "./zerg-revive.mjs?v=20261024-crowd1";
 import { nbdFromTip, nbdNewTip } from "./newbie-diff.mjs?v=20261023-nbh1";
-import { HUT_MARK_MIN } from "./hut.mjs?v=20261030-hs1";
 import { fmtSigned } from "./trait-tips.mjs?v=20261024-crowd1";
 import { flairsFor, FLAIR_RULES } from "./flairs.mjs?v=20261118-grave1";
 import { t as tr, currentLang } from "./i18n.mjs";
@@ -30,7 +30,7 @@ import { tractorMarked, tractorHint, TRACTOR_EMOJI } from "./tractor.mjs?v=20261
 
 export const ZERG_MARK = "🪳";
 export const NBD_MARK = "🐣";
-export const AUTO_MARK_MIN = HUT_MARK_MIN;
+export const AUTO_MARK_MIN = 10; // 🐣 softening badge threshold, own value since 2026-12-12
 
 const fin = (v) => typeof v === "number" && Number.isFinite(v);
 

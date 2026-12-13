@@ -1,7 +1,7 @@
 // 🛖 safe-spot Diff damping (owner t504u / t505u): data-derived cuts, soft gates, damping, owner override.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { hutCuts, hutParts, hutFactor, hutDamp, hutCleared, deathsPerMin, hutActMult, playMinutes, HUT_ACT_MULT, HUT_ACT_MULT_TOP, HUT_MARK_MIN } from "../hut.mjs";
+import { hutCuts, hutParts, hutFactor, hutDamp, hutCleared, hutAssistCuts, hutAssistMarked, hutWeaponCuts, hutWeaponMarked, deathsPerMin, hutActMult, playMinutes, HUT_ACT_MULT, HUT_ACT_MULT_TOP, HUT_MARK_MIN } from "../hut.mjs";
 import { traitPools, aimGap } from "../trait-scores.mjs";
 import { applyHutColumn, LITE_COLS } from "../scripts/build-ranks.mjs";
 
@@ -120,4 +120,75 @@ test("experience ramp (owner t508u): new accounts keep the low cut, veterans get
   assert.ok(Math.abs(hutParts({ ...p, playMin: 1600 }, c).exp - 0.5) < 1e-9);
   assert.equal(playMinutes(600, 0.5), 1200);
   assert.ok(Number.isNaN(playMinutes(0, 0.5)));
+});
+
+test("assist recipe (owner 2026-12-12): low activity + many assists + weak aim, no survivability gate", () => {
+  assert.equal(HUT_MARK_MIN, 5);
+  // 100 players: act 0.01…1.00, apk 0.01…1.00, acc 1…100 → cuts act 0.06, apk 0.86, acc 41.
+  const rows = Array.from({ length: 100 }, (_, i) => ({ act: (i + 1) / 100, apk: (i + 1) / 100, acc: i + 1, inf: 90 }));
+  const c = hutAssistCuts(rows);
+  assert.equal(c.actCut, 0.06);
+  assert.equal(c.apkCut, 0.86);
+  assert.equal(c.accCut, 41);
+  const nik = { act: 0.014, apk: 0.67, acc: 11.8, inf: 74.4 }; // NikFury69 shape, scaled to this pop below
+  assert.equal(hutAssistMarked({ ...nik, apk: 0.9 }, c), true);
+  assert.equal(hutAssistMarked({ ...nik, apk: null }, c), false); // unknown assists never mark
+  assert.equal(hutAssistMarked({ ...nik, apk: 0.9, inf: 59 }, c), false); // vehicle-heavy stays out
+  assert.equal(hutAssistMarked({ ...nik, apk: 0.9, act: 0.5 }, c), false); // median activity is not the recipe
+  assert.equal(hutAssistMarked(null, c), false);
+});
+
+test("build: assist-recipe player is 🛖 with no factor and a negative Diff; cleared assist player gets nothing", () => {
+  const cols = ["name", "slug", "act", "kpm", "kd", "acc", "inf", "apk", "adjs", "ivi"];
+  const rows = pop.map((p, i) => [`P${i}`, `p${i}`, p.act, p.kpm, p.kd, p.acc, p.inf, (i + 1) / 100, i, 100 - i]);
+  // Dies constantly (dpm 0.28), Diff negative, but activity p~1, assists top, aim weak.
+  rows.push(["NikLike", "niklike", 0.01, 0.075, 0.27, 11.8, 74.4, 0.99, -900, 100]);
+  rows.push(["NikCleared", "nikcleared", 0.01, 0.075, 0.27, 11.8, 74.4, 0.99, -900, 100]);
+  rows.push(["NikUnknown", "nikunknown", 0.01, 0.075, 0.27, 11.8, 74.4, null, -900, 100]);
+  const ranks = { cols: cols.slice(), rows };
+  const st = applyHutColumn(ranks, { players: { nikcleared: { hut: "cleared" } } });
+  const ih = ranks.cols.indexOf("hut"), im = ranks.cols.indexOf("hutMk");
+  const nik = ranks.rows.find((r) => r[1] === "niklike");
+  assert.equal(nik[ih], null); // no damping factor: infantry gate and negative Diff
+  assert.equal(nik[im], 1); // badge from the assist recipe alone
+  assert.equal(ranks.rows.find((r) => r[1] === "nikcleared")[im], null);
+  assert.equal(ranks.rows.find((r) => r[1] === "nikunknown")[im], null);
+  const listed = st.players.find((p) => p.slug === "niklike");
+  assert.ok(listed.assist && listed.assistOnly && listed.marked);
+  assert.ok(st.assistOnly >= 1 && st.cuts.assist.apkCut > 0);
+  assert.match(st.rule, /assist recipe/);
+});
+
+test("weapon recipe (owner 2026-12-12): safe-weapon share + Diff + weak aim, ufoxxxxufo shape", () => {
+  const rows = Array.from({ length: 100 }, (_, i) => ({ acc: 10 + i / 5, hsr: 5 + i / 3 }));
+  const c = hutWeaponCuts(rows);
+  const ufo = { safeShare: 0.51, footKills: 15793, diffRaw: 43, acc: 20.3, hsr: 9.5, inf: 65.4 };
+  assert.equal(hutWeaponMarked(ufo, c), true);
+  assert.equal(hutWeaponMarked({ ...ufo, safeShare: null }, c), false); // unknown weapon share never marks
+  assert.equal(hutWeaponMarked({ ...ufo, safeShare: 0.39 }, c), false); // under 40% safe weapons
+  assert.equal(hutWeaponMarked({ ...ufo, footKills: 999 }, c), false); // lifetime sample too small
+  assert.equal(hutWeaponMarked({ ...ufo, diffRaw: 5 }, c), false); // legit sniper: Diff low
+  assert.equal(hutWeaponMarked({ ...ufo, hsr: 45 }, c), false); // legit sniper: headshots high
+  assert.equal(hutWeaponMarked({ ...ufo, inf: 49 }, c), false); // vehicle main stays out
+  assert.equal(hutWeaponMarked(null, c), false);
+});
+
+test("build: weapon-recipe player is 🛖 badge-only; cleared and unknown-share players get nothing", () => {
+  const cols = ["name", "slug", "act", "kpm", "kd", "acc", "hsr", "inf", "apk", "adjs", "ivi"];
+  const rows = pop.map((p, i) => [`P${i}`, `p${i}`, p.act, p.kpm, p.kd, p.acc, 10 + (i % 30), p.inf, 0.3, i, 100 - i]);
+  // Median activity and assists, Diff far positive, weak headshots, 51% safe weapons.
+  rows.push(["UfoLike", "ufolike", 0.28, 0.24, 1.5, 20.3, 9.5, 65.4, 0.48, 1000, 1]);
+  rows.push(["UfoCleared", "ufocleared", 0.28, 0.24, 1.5, 20.3, 9.5, 65.4, 0.48, 1000, 1]);
+  rows.push(["UfoUnknown", "ufounknown", 0.28, 0.24, 1.5, 20.3, 9.5, 65.4, 0.48, 1000, 1]);
+  const ranks = { cols: cols.slice(), rows };
+  const safeBy = new Map([["ufolike", [0.51, 15793]], ["ufocleared", [0.51, 15793]]]);
+  const st = applyHutColumn(ranks, { players: { ufocleared: { hut: "cleared" } } }, { safeBy });
+  const im = ranks.cols.indexOf("hutMk");
+  assert.equal(ranks.rows.find((r) => r[1] === "ufolike")[im], 1);
+  assert.equal(ranks.rows.find((r) => r[1] === "ufocleared")[im], null);
+  assert.equal(ranks.rows.find((r) => r[1] === "ufounknown")[im], null); // unknown share never marks
+  const listed = st.players.find((p) => p.slug === "ufolike");
+  assert.ok(listed.weapon && listed.marked && listed.safeShare === 0.51);
+  assert.ok(st.weaponMarked >= 1 && st.cuts.weapon.measured === 2);
+  assert.match(st.rule, /weapon recipe/);
 });

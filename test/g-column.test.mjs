@@ -115,7 +115,7 @@ test("distribution on the checked-in snapshot: shape holds (bands, not pinned co
   assert.equal(vals.filter((v) => v >= 5 && v <= 20).length / n > 0.48, true); // bulk in 5–20%
 });
 
-test("pin chain: g-score at 20261108-g2f1, neg2 chains, rankings/app chain at 20261122-findme1 (stats-table grave1)", () => {
+test("pin chain: g-score at 20261108-g2f1, neg2 chains, rankings/app chain at 20261212-hutassist2", () => {
   assert.match(read("rankings.mjs"), /g-score\.mjs\?v=20261108-g2f1/);
   assert.match(read("stats-table.mjs"), /g-score\.mjs\?v=20261108-g2f1/);
   assert.match(read("columns-example.mjs"), /g-score\.mjs\?v=20261108-g2f1/);
@@ -124,15 +124,15 @@ test("pin chain: g-score at 20261108-g2f1, neg2 chains, rankings/app chain at 20
   assert.match(read("stats-table.mjs"), /tiers\.mjs\?v=20261108-neg2/);
   assert.match(read("stats-table.mjs"), /kill-feed\.mjs\?v=20261108-neg2/);
   assert.match(read("stats-table.mjs"), /duels-panel\.mjs\?v=20261108-neg2/);
-  assert.match(read("shared-index.mjs"), /rankings\.mjs\?v=20261122-findme1/);
-  assert.match(read("app.js"), /shared-index\.mjs\?v=20261122-findme1/);
-  assert.match(read("app.js"), /stats-table\.mjs\?v=20261118-grave1/);
-  assert.match(read("index.html"), /app\.js\?v=20261122-findme1/);
-  assert.match(read("columns.html"), /columns-example\.mjs\?v=20261110-swp1/); // unchanged in the rename, keeps its swap pin
-  assert.match(read("live.html"), /app\.js\?v=20261122-findme1/);
-  assert.match(read("live.mjs"), /live-model\.mjs\?v=20261108-neg2/);
-  assert.match(read("live.html"), /live\.mjs\?v=20261108-chip1/);
-  assert.match(read("scripts/build-live.mjs"), /live\.mjs\?v=20261108-chip1/);
+  assert.match(read("shared-index.mjs"), /rankings\.mjs\?v=20261212-hutassist2/);
+  assert.match(read("app.js"), /shared-index\.mjs\?v=20261212-hutassist2/);
+  assert.match(read("app.js"), /stats-table\.mjs\?v=20261212-hutassist2/);
+  assert.match(read("index.html"), /app\.js\?v=20261212-hutassist2/);
+  assert.match(read("columns.html"), /columns-example\.mjs\?v=20261212-hutassist2/); // pin chain bumped 2026-12-12 (hutassist2)
+  assert.match(read("live.html"), /app\.js\?v=20261212-hutassist2/);
+  assert.match(read("live.mjs"), /live-model\.mjs\?v=20261212-hutassist2/);
+  assert.match(read("live.html"), /live\.mjs\?v=20261212-hutassist2/);
+  assert.match(read("scripts/build-live.mjs"), /live\.mjs\?v=20261212-hutassist2/);
 });
 
 test("rankings + positions tables: lone-value cells (Luck, Zerg, G, Infantry) sit on the value line", () => {

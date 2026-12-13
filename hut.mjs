@@ -20,7 +20,27 @@
  *     🪖 Infantry %:          0 at/below 75 → 1 at/above 85
  *     accuracy:               1 at/below the median → 0 at/above p60
  *   factor m = 1 − w × (1 − a); positive Diff × m (rounded). Negative Diff untouched.
- * 🛖 next to the name only where it matters: Diff reduced by ≥ HUT_MARK_MIN points.
+ * 🛖 next to the name only where it matters: Diff reduced by ≥ HUT_MARK_MIN points
+ * (owner 2026-12-12: lowered 10 → 5, PietyKill's 6-point cut was invisible).
+ *
+ * Second recipe, same 🛖 (owner 2026-12-12, NikFury69): the damping gates above
+ * confound skill with position. A really bad safe-spot player dies often and has
+ * no positive Diff to damp, so w_dpm and the Diff-drop badge both read him as
+ * fighting outside. The assist recipe has no survivability or Diff gate at all:
+ * 🏃 Activity at/below p5, 🤝 assists/kill at/above p85, accuracy at/below p40
+ * and 🪖 infantry at least 60%, cuts from this room's population. Unknown 🤝
+ * assists (no Honu sessions) never mark. It badges only; no Diff change.
+ *
+ * Third recipe, same 🛖 (owner 2026-12-12, ufoxxxxufo): the weapon recipe.
+ * His activity and assists read median, but 51% of his foot kills are sniper /
+ * scout rifle, mines, C-4 and rockets (infantry.mjs SAFE_WEAPON_ITEMS), with
+ * Diff +43 and headshot rate p12: the kills come from safe spots, not fights.
+ * Badge only, no Diff change: safe-weapon share of foot kills at least 40%
+ * over at least 1,000 foot kills, raw Diff at least +20, accuracy at/below
+ * p60, headshot rate at/below p40, 🪖 infantry at least 50%. The Diff and
+ * aim gates keep legit sniper mains out (their IvI is high, Diff low or
+ * negative, headshot rate high). Unknown weapon share never marks: it is
+ * measured at refresh (infantry v3) or by scripts/build-safe-share.mjs.
  * Owner override (human wins): data/reviewed.json "hut": "cleared" on the
  * player's entry removes the gate (no 🛖, no damping anywhere).
  * build-ranks.mjs stores m in the trailing ranks.json / ranks-lite.json column
@@ -47,10 +67,10 @@ export function playMinutes(kills, kpm) {
 export const HUT_DPM_BAND = [0.1, 0.2]; // deaths/min: full weight at/below p10, none at/above p20
 export const HUT_INF_BAND = [75, 85]; // 🪖 infantry %: none at/below 75, full at/above 85
 export const HUT_ACC_BAND = [0.5, 0.6]; // accuracy: full at/below the median, none at/above p60
-export const HUT_MARK_MIN = 10; // 🛖 shown only when Diff drops by at least this many points
+export const HUT_MARK_MIN = 5; // 🛖 shown when Diff drops by at least this many points (owner 2026-12-12: was 10)
 // Short hover on the 🛖 mark (owner t511u); the full meaning lives in HUT_EXPLAIN ("♿ What … means" under ✨ Stats, columns.html#hut).
 export const HUT_TIP = tr("hut.tip", "🛖 Spawn Room Warrior");
-export const HUT_EXPLAIN = tr("hut.explain", "🛖 Spawn Room Warrior: rarely dies, slow pace and weak aim, yet a high ⚔️ iVi. Likely plays from safe spots, so the 🔀 Diff is lowered.");
+export const HUT_EXPLAIN = tr("hut.explain", "🛖 Spawn Room Warrior: safe-spot pattern, either rarely dies with a high ⚔️ iVi for the aim, very low activity with many assists and weak aim, or most foot kills from sniper and scout rifles, mines, C-4 and rockets. Likely plays from safe spots, so the 🔀 Diff is lowered where it was positive.");
 // ⛑️ instead of 🛖 (owner t781u: "get rid of spawn room warrior icon if it's combat squad pocket med/engi/support
 // (replace spawnroom warrior with ⛑️) because same safe activity but outside of the spawnroom"): a 🛖 player who is
 // (or whose linked account is) a ⛑️ Heavy support player (pocket duo, steady squad or general medic; data/heavysupport.json)
@@ -68,7 +88,7 @@ export function hutHsCleared(reviewed, slug) {
   const e = reviewed && reviewed.players && reviewed.players[slug];
   return !!e && (e.heavySupport === "cleared" || e.heavySupport === false);
 }
-export const HUT_DIFF_NOTE = tr("hut.diffNote", "🛖 players (rarely die, slow pace, low accuracy): a positive Diff is reduced.");
+export const HUT_DIFF_NOTE = tr("hut.diffNote", "🛖 players (safe-spot pattern): a positive Diff is reduced.");
 
 const fin = (v) => typeof v === "number" && Number.isFinite(v);
 function median(sorted) {
@@ -139,6 +159,62 @@ export function hutParts(r, cuts) {
 export function hutFactor(r, cuts) {
   const p = hutParts(r, cuts);
   return p && p.m < 1 ? p.m : null;
+}
+
+// Assist recipe (owner 2026-12-12): badge-only, no survivability / Diff gate.
+export const HUT_ASSIST_ACT_Q = 0.05; // 🏃 Activity at/below p5
+export const HUT_ASSIST_APK_Q = 0.85; // 🤝 assists/kill at/above p85
+export const HUT_ASSIST_ACC_Q = 0.4; // accuracy at/below p40
+export const HUT_ASSIST_INF_MIN = 60; // 🪖 infantry % at least this (vehicle-heavy stays out)
+/** Assist-recipe cuts from the population: rows = [{ act, apk, acc }…]. */
+export function hutAssistCuts(rows) {
+  const act = [], apk = [], acc = [];
+  for (const r of rows || []) {
+    if (fin(r.act)) act.push(r.act);
+    if (fin(r.apk)) apk.push(r.apk);
+    if (fin(r.acc)) acc.push(r.acc);
+  }
+  act.sort((a, b) => a - b); apk.sort((a, b) => a - b); acc.sort((a, b) => a - b);
+  return {
+    actCut: at(act, HUT_ASSIST_ACT_Q), apkCut: at(apk, HUT_ASSIST_APK_Q), accCut: at(acc, HUT_ASSIST_ACC_Q),
+    infMin: HUT_ASSIST_INF_MIN, n: { act: act.length, apk: apk.length, acc: acc.length },
+  };
+}
+/** True when { act, apk, acc, inf } matches the assist recipe; any missing stat → false. */
+export function hutAssistMarked(r, cuts) {
+  if (!r || !cuts || ![cuts.actCut, cuts.apkCut, cuts.accCut].every(fin)) return false;
+  return fin(r.act) && fin(r.apk) && fin(r.acc) && fin(r.inf)
+    && r.act <= cuts.actCut && r.apk >= cuts.apkCut && r.acc <= cuts.accCut && r.inf >= cuts.infMin;
+}
+
+// Weapon recipe (owner 2026-12-12): badge-only, safe-weapon share of foot kills.
+export const HUT_WEAPON_SHARE_MIN = 0.4; // safe-spot weapons at least 40% of foot kills
+export const HUT_WEAPON_FOOT_MIN = 1000; // over at least this many foot kills (lifetime sample)
+export const HUT_WEAPON_DIFF_MIN = 20; // raw 🔀 Diff at least +20 (legit snipers sit low or negative)
+export const HUT_WEAPON_ACC_Q = 0.6; // accuracy at/below p60
+export const HUT_WEAPON_HSR_Q = 0.4; // headshot rate at/below p40
+export const HUT_WEAPON_INF_MIN = 50; // 🪖 infantry % at least this (vehicle mains stay out)
+/** Weapon-recipe cuts from the population: rows = [{ acc, hsr }…]. */
+export function hutWeaponCuts(rows) {
+  const acc = [], hsr = [];
+  for (const r of rows || []) {
+    if (fin(r.acc)) acc.push(r.acc);
+    if (fin(r.hsr)) hsr.push(r.hsr);
+  }
+  acc.sort((a, b) => a - b); hsr.sort((a, b) => a - b);
+  return {
+    accCut: at(acc, HUT_WEAPON_ACC_Q), hsrCut: at(hsr, HUT_WEAPON_HSR_Q),
+    shareMin: HUT_WEAPON_SHARE_MIN, footMin: HUT_WEAPON_FOOT_MIN,
+    diffMin: HUT_WEAPON_DIFF_MIN, infMin: HUT_WEAPON_INF_MIN,
+    n: { acc: acc.length, hsr: hsr.length },
+  };
+}
+/** True when { safeShare, footKills, diffRaw, acc, hsr, inf } matches the weapon recipe; any missing stat → false. */
+export function hutWeaponMarked(r, cuts) {
+  if (!r || !cuts || ![cuts.accCut, cuts.hsrCut].every(fin)) return false;
+  return fin(r.safeShare) && fin(r.footKills) && fin(r.diffRaw) && fin(r.acc) && fin(r.hsr) && fin(r.inf)
+    && r.safeShare >= cuts.shareMin && r.footKills >= cuts.footMin && r.diffRaw >= cuts.diffMin
+    && r.acc <= cuts.accCut && r.hsr <= cuts.hsrCut && r.inf >= cuts.infMin;
 }
 
 /** Diff after damping: positive scores × factor (rounded); everything else unchanged. */

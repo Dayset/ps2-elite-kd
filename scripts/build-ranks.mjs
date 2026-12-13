@@ -31,7 +31,7 @@ import { infantryTagCounts, INFANTRY_TAG, infantryShares } from "../infantry.mjs
 import { VEH_CUT } from "../vehicle-cut.mjs";
 import { nbdCuts, newbieFactor, newbieCleared, newPlayerHours, NBD_BAND, NBD_NEW_Q } from "../newbie-diff.mjs";
 import { heavySupportSlugs, familyIndex } from "../heavy-support.mjs";
-import { hutHsCleared, hutCuts, hutParts, hutCleared, deathsPerMin, HUT_ACT_MULT, HUT_ACT_MULT_TOP, HUT_EXP_BAND, playMinutes, HUT_DPM_BAND, HUT_INF_BAND, HUT_ACC_BAND, HUT_MARK_MIN } from "../hut.mjs";
+import { hutHsCleared, hutCuts, hutParts, hutCleared, hutAssistCuts, hutAssistMarked, hutWeaponCuts, hutWeaponMarked, deathsPerMin, HUT_ACT_MULT, HUT_ACT_MULT_TOP, HUT_EXP_BAND, playMinutes, HUT_DPM_BAND, HUT_INF_BAND, HUT_ACC_BAND, HUT_MARK_MIN, HUT_ASSIST_ACT_Q, HUT_ASSIST_APK_Q, HUT_ASSIST_ACC_Q, HUT_ASSIST_INF_MIN, HUT_WEAPON_SHARE_MIN, HUT_WEAPON_FOOT_MIN, HUT_WEAPON_DIFF_MIN, HUT_WEAPON_ACC_Q, HUT_WEAPON_HSR_Q, HUT_WEAPON_INF_MIN } from "../hut.mjs";
 import { traitPools, aimGap, zergScore } from "../trait-scores.mjs";
 import { zergChargedAdjs, ZERG_CHARGE, zergFresh, dayOf } from "../zerg-charge.mjs";
 import { crowdSample, crowdPercentiles, zergEstimate, zergCleared, CROWD_MIN_DEATHS, CROWD_MIN_MIN, REV_SOFT_BAND, REV_CONFIRM, ZEST_MIN, HL_MIN, HL_W } from "../zerg-revive.mjs";
@@ -425,6 +425,7 @@ export function buildRanksWithGuard(dataDir, { known = KNOWN_EXTREMES, zergCharg
   const tracS = new Map(); // 🚜 name mark: slug → { rep, vk } per minute (data/xp, 2+ h; owner t622u)
   const tracIds = readTracIds(dataDir);
   const playMin = new Map(); // 🛖 experience: estimated lifetime play minutes by slug (owner t508u)
+  const safeBy = readSafeShare(dataDir); // 🛖 weapon recipe: slug → [safeShare, footKills] (data/safe-share.json; player-file infantry v3 wins below)
   const factionBy = new Map(); // 🏳️ faction by slug (player file "faction" or data/faction-backfill.json; t795u)
   const facBackfill = readFactionBackfill(dataDir);
   const worldBy = new Map(); // 🌐 Census home world by slug (player file "world" or data/server-backfill.json; t798u)
@@ -449,6 +450,7 @@ export function buildRanksWithGuard(dataDir, { known = KNOWN_EXTREMES, zergCharg
       // 🧪 Honu session metrics (assists pass + data/xp detail); only measured players count.
       const pl = raw.player || raw;
       playMin.set(row[2], playMinutes(pl.infantry && pl.infantry.kills, pl.global_kpm));
+      if (pl.infantry && pl.infantry.v >= 3 && Number.isFinite(pl.infantry.safeShare)) safeBy.set(row[2], [pl.infantry.safeShare, pl.infantry.footKills]);
       factionBy.set(row[2], factionOf(pl, facBackfill));
       // 🌍 Own world first (player file, then Census backfill); a world the file took from its outfit
       // (worldSource "outfit": deleted character, scripts/outfit-worlds.mjs) only when neither knows one.
@@ -513,7 +515,7 @@ export function buildRanksWithGuard(dataDir, { known = KNOWN_EXTREMES, zergCharg
   ranks.cols.push("vcut"); // 🚜 vehicle cut % on adjs (adjs is already cut)
   ranks.cols.push("adjsPreVeh"); // 🧘 pre-vehicle/pre-🪳 iVi (see onPlayer); ranks.json only, not lite
   const reviewedJson = readReviewed(dataDir);
-  const hut = applyHutColumn(ranks, reviewedJson, { playMin, hsSlugs: readHeavySupportSlugs(dataDir) }); // 🛖 trailing "hut" column (damping factor on positive 🔀 Diff)
+  const hut = applyHutColumn(ranks, reviewedJson, { playMin, hsSlugs: readHeavySupportSlugs(dataDir), safeBy }); // 🛖 trailing "hut" column (damping factor on positive 🔀 Diff)
   const vehDiff = applyVehDiffColumn(ranks, reviewedJson); // 🔀🚜 trailing "vdf" column (vehicle damp on positive 🔀 Diff)
   const newbieDiff = applyNewbieDiffColumn(ranks, reviewedJson, playMin); // 🐣 trailing "nbd" column (play-time factor on negative 🔀 Diff)
   const zergRevive = applyReviveColumn(ranks, reviewedJson, revShare); // 🪳 trailing "rvp" / "crp" columns (revive / crowd percentiles)
@@ -620,7 +622,9 @@ function readReviewed(dataDir) {
  * 🛖 Safe-spot damping (hut.mjs, owner t504u / t505u): cuts from this population,
  * then trailing columns "hut" = damping factor m on positive 🔀 Diff (3 decimals;
  * null = no reduction or cleared by the owner in reviewed.json "hut": "cleared")
- * and "hutMk" = 1 where 🛖 shows (Diff reduced by ≥ HUT_MARK_MIN points).
+ * and "hutMk" = 1 where 🛖 shows (Diff reduced by ≥ HUT_MARK_MIN points, or
+ * the assist recipe in hut.mjs: activity ≤ p5, assists ≥ p85, accuracy ≤ p40,
+ * infantry ≥ 60%, no survivability/Diff gate; badge only, no factor needed).
  * Returns the status.json "hut" block for build-log: cuts, counts, the 🛖-marked (t512u)
  * player with Diff before / after and the gate weights, and the owner-cleared ones.
  */
@@ -632,17 +636,36 @@ export function readHeavySupportSlugs(dataDir) {
   return heavySupportSlugs(store, familyIndex({ altFamilies: rd("alt-families.json"), alts: rd("alts.json"), extra: store.families }));
 }
 
-export function applyHutColumn(ranks, reviewed, { playMin = null, hsSlugs = null } = {}) {
+/**
+ * 🛖 weapon-recipe shares measured outside the player files (owner 2026-12-12):
+ * data/safe-share.json { players: { slug: [safeShare, footKills] } }, written by
+ * scripts/build-safe-share.mjs for the candidate pool. A player-file infantry v3
+ * summary (refresh) overrides it in buildRanksWithGuard. Missing file → empty.
+ */
+export function readSafeShare(dataDir) {
+  try {
+    const j = JSON.parse(fs.readFileSync(path.join(dataDir, "safe-share.json"), "utf8"));
+    const out = new Map();
+    for (const [slug, v] of Object.entries((j && j.players) || {})) {
+      if (Array.isArray(v) && Number.isFinite(v[0]) && Number.isFinite(v[1])) out.set(slug, [v[0], v[1]]);
+    }
+    return out;
+  } catch { return new Map(); }
+}
+
+export function applyHutColumn(ranks, reviewed, { playMin = null, hsSlugs = null, safeBy = null } = {}) {
   const ix = Object.fromEntries(ranks.cols.map((c, i) => [c, i]));
   const get = (r, k) => (ix[k] != null ? r[ix[k]] : null);
   // playMin: Map slug → estimated play minutes; without the map (tests / old callers) the experience ramp is off (e = 1).
-  const feat = (r) => ({ act: get(r, "act"), kpm: get(r, "kpm"), kd: get(r, "kd"), acc: get(r, "acc"), inf: get(r, "inf"), playMin: playMin ? (playMin.get(get(r, "slug")) ?? null) : undefined });
+  const feat = (r) => ({ act: get(r, "act"), kpm: get(r, "kpm"), kd: get(r, "kd"), acc: get(r, "acc"), hsr: get(r, "hsr"), inf: get(r, "inf"), apk: get(r, "apk"), playMin: playMin ? (playMin.get(get(r, "slug")) ?? null) : undefined });
   const cuts = hutCuts(ranks.rows.map(feat));
+  const assistCuts = hutAssistCuts(ranks.rows.map(feat)); // assist recipe (owner 2026-12-12), cuts from this room
+  const weaponCuts = hutWeaponCuts(ranks.rows.map(feat)); // weapon recipe (owner 2026-12-12), cuts from this room
   const colOf = (k) => ranks.rows.map((r) => get(r, k));
   const tp = traitPools({ adjs: colOf("adjs"), ivi: colOf("ivi") });
   const players = [], cleared = [];
   let dieHardBefore = 0, dieHardAfter = 0;
-  const r3 = (v) => Math.round(v * 1000) / 1000;
+  const r3 = (v) => (Number.isFinite(v) ? Math.round(v * 1000) / 1000 : null);
   ranks.cols.push("hut", "hutMk");
   for (const r of ranks.rows) {
     const g = aimGap(tp, get(r, "adjs"), get(r, "ivi"));
@@ -652,19 +675,23 @@ export function applyHutColumn(ranks, reviewed, { playMin = null, hsSlugs = null
     if (h === 1) h = null;
     const slug = get(r, "slug"), name = get(r, "name");
     const after0 = g ? aimGap(tp, get(r, "adjs"), get(r, "ivi"), h).score : null;
-    const info = () => ({ name, slug, act: f.act, dpm: r3(deathsPerMin(f.kpm, f.kd)), acc: f.acc, inf: f.inf, diffRaw: g ? g.raw : null, iviPct: f.iviPct, playH: Number.isFinite(f.playMin) ? Math.round(f.playMin / 60) : null, exp: r3(parts.exp), cut: r3(parts.cut), factor: h, w: r3(parts.w), wDpm: r3(parts.wDpm), wInf: r3(parts.wInf), wAcc: r3(parts.wAcc) });
-    if (h != null && hutCleared(reviewed, slug)) {
-      if (g && after0 !== g.raw) cleared.push({ ...info(), diffWould: after0 });
+    const safe = safeBy ? safeBy.get(slug) : null;
+    const info = () => ({ name, slug, act: f.act, apk: f.apk ?? null, safeShare: safe ? r3(safe[0]) : null, footKills: safe ? safe[1] : null, dpm: r3(deathsPerMin(f.kpm, f.kd)), acc: f.acc, inf: f.inf, diffRaw: g ? g.raw : null, iviPct: f.iviPct, playH: Number.isFinite(f.playMin) ? Math.round(f.playMin / 60) : null, exp: r3(parts?.exp), cut: r3(parts?.cut), factor: h, w: r3(parts?.w), wDpm: r3(parts?.wDpm), wInf: r3(parts?.wInf), wAcc: r3(parts?.wAcc) });
+    const assist = hutAssistMarked(f, assistCuts);
+    const weapon = hutWeaponMarked({ ...f, diffRaw: g ? g.raw : null, safeShare: safe ? safe[0] : null, footKills: safe ? safe[1] : null }, weaponCuts);
+    if ((h != null || assist || weapon) && hutCleared(reviewed, slug)) {
+      if ((g && after0 !== g.raw) || assist || weapon) cleared.push({ ...info(), diffWould: after0, ...(assist ? { assist: true } : {}), ...(weapon ? { weapon: true } : {}) });
       h = null;
     }
     const after = g ? aimGap(tp, get(r, "adjs"), get(r, "ivi"), h).score : null;
-    let mk = g && h != null && g.raw - after >= HUT_MARK_MIN ? 1 : null;
+    const diffMk = !!(g && h != null && g.raw - after >= HUT_MARK_MIN);
+    let mk = !hutCleared(reviewed, slug) && (diffMk || assist || weapon) ? 1 : null;
     // ⛑️ instead of 🛖 for Heavy support players (owner t781u); reviewed.json "heavySupport": "cleared" keeps 🛖.
     if (mk && hsSlugs && hsSlugs.has(slug) && !hutHsCleared(reviewed, slug)) mk = 2;
     r.push(h, mk);
     if (g && g.raw >= 33) dieHardBefore++;
     if (after != null && after >= 33) dieHardAfter++;
-    if (mk) players.push({ ...info(), diff: after, marked: true, ...(mk === 2 ? { hs: true } : {}) }); // build-log lists only 🛖-marked players (owner t512u); smaller reductions still apply in ranks.json
+    if (mk) players.push({ ...info(), diff: after, marked: true, ...(assist ? { assist: true } : {}), ...(weapon ? { weapon: true } : {}), ...(!diffMk && assist ? { assistOnly: true } : {}), ...(!diffMk && weapon ? { weaponOnly: true } : {}), ...(mk === 2 ? { hs: true } : {}) }); // build-log lists only 🛖-marked players (owner t512u); smaller reductions still apply in ranks.json
   }
   players.sort((a, b) => (b.diffRaw ?? -999) - (a.diffRaw ?? -999));
   const r4 = (v) => (Number.isFinite(v) ? Math.round(v * 10000) / 10000 : null);
@@ -677,11 +704,17 @@ export function applyHutColumn(ranks, reviewed, { playMin = null, hsSlugs = null
       dpmLo: r4(cuts.dpmLo), dpmHi: r4(cuts.dpmHi), dpmBand: HUT_DPM_BAND.map(pc),
       accLo: r4(cuts.accLo), accHi: r4(cuts.accHi), accBand: HUT_ACC_BAND.map(pc),
       infLo: cuts.infLo, infHi: cuts.infHi, markMin: HUT_MARK_MIN, n: cuts.n,
+      assist: { actCut: r4(assistCuts.actCut), apkCut: r4(assistCuts.apkCut), accCut: r4(assistCuts.accCut), infMin: assistCuts.infMin, n: assistCuts.n },
+      weapon: { shareMin: weaponCuts.shareMin, footMin: weaponCuts.footMin, diffMin: weaponCuts.diffMin, accCut: r4(weaponCuts.accCut), hsrCut: r4(weaponCuts.hsrCut), infMin: weaponCuts.infMin, measured: safeBy ? safeBy.size : 0, n: weaponCuts.n },
     },
     marked: players.length,
     hsSwapped: players.filter((p) => p.hs).length, // ⛑️ instead of 🛖 (owner t781u)
+    assistMarked: players.filter((p) => p.assist).length, // assist-recipe matches among the marked (2026-12-12)
+    assistOnly: players.filter((p) => p.assistOnly).length, // marked by the assist recipe alone, no Diff-drop badge
+    weaponMarked: players.filter((p) => p.weapon).length, // weapon-recipe matches among the marked (2026-12-12)
+    weaponOnly: players.filter((p) => p.weaponOnly).length, // marked by the weapon recipe alone, no Diff-drop badge
     dieHardBefore, dieHardAfter,
-    rule: `🛖 safe-spot damping, gradual, all cuts from this build's players. a = (🏃 Activity ÷ cut)², cut = median × (${HUT_ACT_MULT} + (${HUT_ACT_MULT_TOP} − ${HUT_ACT_MULT}) × ⚔️ iVi percentile ÷ 100 × e), a straight line, where e = experience 0 → 1 on estimated play time (lifetime kills ÷ lifetime KPM) from ${pc(HUT_EXP_BAND[0])} to ${pc(HUT_EXP_BAND[1])} of this build's players (new accounts stay near ×${HUT_ACT_MULT}), so weaker players get a lower cut and the top of the board up to ×${HUT_ACT_MULT_TOP} (Activity at or above the cut → no change). w = product of three 0–1 ramps: deaths/min (KPM ÷ K/D) 1 at ${pc(HUT_DPM_BAND[0])} → 0 at ${pc(HUT_DPM_BAND[1])}; 🪖 infantry 0 at ${HUT_INF_BAND[0]}% → 1 at ${HUT_INF_BAND[1]}%; accuracy 1 at the median → 0 at ${pc(HUT_ACC_BAND[1])}. A positive 🔀 Diff × (1 − w × (1 − a)), rounded; a negative Diff is untouched. 🛖 next to the name only when Diff drops by ${HUT_MARK_MIN}+ points. Owner override: "hut": "cleared" on the data/reviewed.json entry (no 🛖, no damping).`,
+    rule: `🛖 safe-spot damping, gradual, all cuts from this build's players. a = (🏃 Activity ÷ cut)², cut = median × (${HUT_ACT_MULT} + (${HUT_ACT_MULT_TOP} − ${HUT_ACT_MULT}) × ⚔️ iVi percentile ÷ 100 × e), a straight line, where e = experience 0 → 1 on estimated play time (lifetime kills ÷ lifetime KPM) from ${pc(HUT_EXP_BAND[0])} to ${pc(HUT_EXP_BAND[1])} of this build's players (new accounts stay near ×${HUT_ACT_MULT}), so weaker players get a lower cut and the top of the board up to ×${HUT_ACT_MULT_TOP} (Activity at or above the cut → no change). w = product of three 0–1 ramps: deaths/min (KPM ÷ K/D) 1 at ${pc(HUT_DPM_BAND[0])} → 0 at ${pc(HUT_DPM_BAND[1])}; 🪖 infantry 0 at ${HUT_INF_BAND[0]}% → 1 at ${HUT_INF_BAND[1]}%; accuracy 1 at the median → 0 at ${pc(HUT_ACC_BAND[1])}. A positive 🔀 Diff × (1 − w × (1 − a)), rounded; a negative Diff is untouched. 🛖 next to the name when Diff drops by ${HUT_MARK_MIN}+ points, or by the assist recipe (owner 2026-12-12, badge only, no Diff change, no survivability gate: 🏃 Activity at/below ${pc(HUT_ASSIST_ACT_Q)}, 🤝 assists/kill at/above ${pc(HUT_ASSIST_APK_Q)}, accuracy at/below ${pc(HUT_ASSIST_ACC_Q)}, 🪖 infantry at least ${HUT_ASSIST_INF_MIN}%; unknown assists never mark), or by the weapon recipe (owner 2026-12-12, badge only, no Diff change: safe-spot weapons (sniper/scout rifles, explosives, rockets, anti-materiel rifles) at least ${Math.round(HUT_WEAPON_SHARE_MIN * 100)}% of foot kills over at least ${HUT_WEAPON_FOOT_MIN} foot kills, raw Diff at least +${HUT_WEAPON_DIFF_MIN}, accuracy at/below ${pc(HUT_WEAPON_ACC_Q)}, headshot rate at/below ${pc(HUT_WEAPON_HSR_Q)}, 🪖 infantry at least ${HUT_WEAPON_INF_MIN}%; unknown weapon share never marks). Owner override: "hut": "cleared" on the data/reviewed.json entry (no 🛖, no damping).`,
     players,
     cleared,
   };

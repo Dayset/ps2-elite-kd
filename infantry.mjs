@@ -32,6 +32,8 @@ await i18nReady;
  *                on foot, vehicle_id 0); maxShare shows how much of it was MAX.
  *                Vehicle seats, MANA/AA turrets and the Glaive count as NOT infantry.
  *   maxShare     maxKills / kills
+ *   safeKills    foot kills with safe-spot weapons (SAFE_WEAPON_ITEMS)
+ *   safeShare    safeKills / footKills (v3, owner 2026-12-12: 🛖 weapon recipe)
  *   part         "kills" = backfill summary from ONE kills-only call (deaths,
  *                footSecs, infKd, infKpm are null until the next normal refresh)
  * Note: footSecs sums per-weapon play time, which can overlap a bit (two weapons
@@ -67,6 +69,26 @@ export const MAX_ITEMS = new Set([
 ]);
 
 /** Shown from this many weapon-stat kills (same floor as the tag). */
+/**
+ * Safe-spot weapons (owner 2026-12-12, ufoxxxxufo): long-range and non-combat
+ * foot weapons whose kills do not need a fair fight: sniper and scout rifles,
+ * explosives (mines, C-4), rocket launchers, anti-materiel rifles. Item ids
+ * from assets/weapons/catalog.json by Census category, like MAX_ITEMS above,
+ * so the weapon-stat call stays join-free. safeShare = safeKills / footKills.
+ */
+export const SAFE_WEAPON_ITEMS = new Set([
+  // Sniper Rifle (39)
+  "87", "88", "89", "1969", "1974", "1979", "7301", "7316", "7337", "24000", "24001", "24002", "24003", "24004", "25000", "25001", "25002", "25003", "25004", "26000", "26001", "26002", "26003", "26004", "804255", "6002732", "6002745", "6002758", "6006850", "6008652", "6008670", "6010510", "6010511", "6010512", "6011255", "6013975", "6013976", "6013977", "6013978",
+  // Scout Rifle (33)
+  "1984", "1989", "1994", "2311", "2312", "2313", "7358", "7365", "7372", "24007", "24008", "25007", "25008", "26007", "26008", "804252", "6004008", "6004009", "6004010", "6004198", "6004209", "6004214", "6004216", "6005970", "6008654", "6008669", "6009101", "6010045", "6010046", "6010047", "6011155", "6011257", "6014263",
+  // Explosive (17)
+  "429", "432", "650", "1044", "1045", "800623", "6005243", "6005422", "6005961", "6005962", "6005963", "6009782", "6010115", "6011878", "6011915", "6011923", "6011924",
+  // Rocket Launcher (39)
+  "84", "85", "86", "266", "267", "268", "1964", "33002", "33003", "33004", "34002", "34003", "34004", "35002", "35003", "35004", "50560", "50561", "802299", "802300", "802301", "802302", "802969", "804179", "6002637", "6003611", "6004407", "6005966", "6009905", "6009906", "6009907", "6010049", "6011151", "6011735", "6011773", "6013979", "6014299", "6015273", "6015279",
+  // Anti-Materiel Rifle (13)
+  "802771", "802910", "802921", "6002918", "6002930", "6002943", "6004294", "6004992", "6008496", "6013463", "6013464", "6013465", "6013466",
+]);
+
 export const INF_SHARE_MIN_KILLS = 100;
 
 /** Backfill: kills-only weapon stats for several characters in ONE call (~200 rows each). */
@@ -94,7 +116,7 @@ const r3 = (x) => Math.round(x * 1000) / 1000;
 
 /** Raw Census rows -> summary (or null if Census had no kill rows at all). */
 export function summarizeInfantry(facRows, plainRows, now = Date.now()) {
-  const s = { footKills: 0, maxKills: 0, vehKills: 0, otherKills: 0, footDeaths: 0, vehDeaths: 0, otherDeaths: 0, footSecs: 0 };
+  const s = { footKills: 0, maxKills: 0, safeKills: 0, vehKills: 0, otherKills: 0, footDeaths: 0, vehDeaths: 0, otherDeaths: 0, footSecs: 0 };
   let seen = 0;
   // Census lists vehicle kills twice: one item_id 0 row per vehicle_id (the vehicle total,
   // incl. road kills) AND one row per seat weapon. Count max(total, weapon sum) per vehicle
@@ -118,6 +140,7 @@ export function summarizeInfantry(facRows, plainRows, now = Date.now()) {
     if (isKill) {
       s[k === "foot" ? "footKills" : k === "vehicle" ? "vehKills" : "otherKills"] += v;
       if (k === "foot" && MAX_ITEMS.has(String(r.item_id))) s.maxKills += v;
+      if (k === "foot" && SAFE_WEAPON_ITEMS.has(String(r.item_id))) s.safeKills += v;
     } else s[k === "foot" ? "footDeaths" : k === "vehicle" ? "vehDeaths" : "otherDeaths"] += v;
   }
   for (const e of vk.weapon_kills.values()) s.vehKills += Math.max(e.total, e.items);
@@ -132,7 +155,7 @@ export function summarizeInfantry(facRows, plainRows, now = Date.now()) {
   const T = INFANTRY_TAG;
   const tag = kills < T.MIN_KILLS ? null : vehShare < T.INFANTRY_MAX ? "infantry" : vehShare >= T.VEHICLE_MIN ? "vehicle" : "mixed";
   return {
-    v: 2,
+    v: 3, // v3 (2026-12-12): + safeKills / safeShare (safe-spot weapons, above)
     at: now,
     ...s,
     kills,
@@ -142,6 +165,7 @@ export function summarizeInfantry(facRows, plainRows, now = Date.now()) {
     vehShare: r3(vehShare),
     infShare: r3(kills ? s.footKills / kills : 0),
     maxShare: r3(kills ? s.maxKills / kills : 0),
+    safeShare: r3(s.footKills ? s.safeKills / s.footKills : 0),
     tag,
   };
 }
