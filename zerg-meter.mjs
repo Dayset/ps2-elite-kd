@@ -1,5 +1,5 @@
 // 🪳 Zerg meter (zerg-meter.html): one followed enemy's live 🪳 Zerg, on the
-// clean LED bar. Standalone page — no nav, no links, no header/footer, no
+// flat colour stripe (2026-12-13; was the LED-dot PNG). Standalone page — no nav, no links, no header/footer, no
 // site CSS or background image, solid black page (the meter image is pure
 // black, so it blends into the page).
 //
@@ -25,7 +25,7 @@
 import { classifyDeath, cidNameEntry, slugKey } from "./live-model.mjs?v=20261212-hutassist2";
 import { CENSUS_SERVICE_ID } from "./config.mjs?v=20261010-sav1";
 import { traitPools, zergScore } from "./trait-scores.mjs?v=20261027-z79";
-import { valueToY, roachTop, createMotion, meterValue, parseLastEventRow, createFightQueue, fightTitle, shouldFadeDown, hasArrived, odoDigits, odoLayout, odoStep, DECAY_MS } from "./zerg-meter-motion.mjs?v=20261113-zm12";
+import { METER, valueToY, createMotion, meterValue, parseLastEventRow, createFightQueue, fightTitle, shouldFadeDown, hasArrived, odoDigits, odoLayout, odoStep, DECAY_MS } from "./zerg-meter-motion.mjs?v=20261113-zm12";
 
 const CENSUS = `https://census.daybreakgames.com/s:${CENSUS_SERVICE_ID}/get/ps2:v2/`;
 const STREAM = `wss://push.planetside2.com/streaming?environment=ps2&service-id=s:${CENSUS_SERVICE_ID}`;
@@ -38,7 +38,22 @@ const odoMode = params.get("odo") === "float" ? "float" : params.get("odo") === 
 const meterEl = document.getElementById("zergMeter");
 const roachEl = document.getElementById("zmRoach");
 const laserEl = document.getElementById("zmLaser");
+const railEl = document.getElementById("zmRail");
 const motion = createMotion();
+
+// Stripe meter (owner 2026-12-13): the stripe's ends and the scale numbers
+// come from METER, so they share the roach's scale. Drawn once; static.
+meterEl.style.setProperty("--y100", METER.y100);
+meterEl.style.setProperty("--y0", METER.y0);
+for (let v = 0; v <= 100; v += 10) {
+  const n = document.createElement("div");
+  n.className = "zm-num";
+  n.textContent = String(v);
+  n.style.top = `${(valueToY(v) * 100).toFixed(3)}%`;
+  meterEl.appendChild(n);
+}
+// The roach sits on the rail with its eyes on the rail's top edge (the laser).
+roachEl.style.top = `${(-METER.eyeY * METER.roachW * METER.aspect * 100).toFixed(3)}%`;
 
 // Name line (owner 2026-11-13): the little text between the meter and the
 // odometer naming the victim (on a kill) or the killer (on a death) whose
@@ -63,7 +78,7 @@ function updateName() {
 // round (odoStep: a rise 9→0 is +1, a fall 0→9 is −1) and without ever
 // running off the end of the strip (a wheel can move up to 9 steps from
 // the middle copy and still be on the strip). The roll is driven by JS
-// (the frame loop below), not a CSS transition — a transition might not
+// (the step loop below), not a CSS transition — a transition might not
 // run on the user's phone, which runs with animations disabled.
 // data-value carries the reading for the test harness (the strip's text
 // is all ten digits, so it can't be read from the text alone). There are
@@ -143,16 +158,26 @@ function updateOdo(value, nowMs) {
     }
   });
 }
+// Precise digit height (a float: clientHeight rounds to an integer and the
+// error accumulates with the wheel position). Read once and on resize only —
+// reading it every frame forced a layout per frame (CPU, 2026-12-13).
+let odoH = 0;
+const readOdoH = () => { odoH = odoWins[0] ? odoWins[0].getBoundingClientRect().height : 0; odoPaintedH = -1; };
+let odoPaintedH = -1;
+const odoPainted = Array(odoWheels).fill(NaN);
+addEventListener("resize", readOdoH);
+/** True while any wheel is still rolling toward its target. */
+const odoRolling = () => odoPos.some((p, i) => p !== odoTarget[i]);
 function stepOdo(nowMs) {
   if (lastOdoMs == null) { lastOdoMs = nowMs; return; }
   const dt = Math.max(0, nowMs - lastOdoMs);
   lastOdoMs = nowMs;
   if (dt === 0) return;
-  // Precise digit height (a float): clientHeight rounds to an integer, and
-  // the rounding error accumulates with the wheel position, leaving the
-  // digits sitting between two values with a bar across the middle.
-  const h = odoWins[0].getBoundingClientRect().height;
+  if (!odoH) readOdoH();
+  const h = odoH;
   if (h === 0) return;
+  const hChanged = odoPaintedH !== h;
+  odoPaintedH = h;
   odoStrips.forEach((strip, i) => {
     odoPos[i] += (odoTarget[i] - odoPos[i]) * (1 - Math.exp(-dt / ODO_TAU_MS));
     if (Math.abs(odoTarget[i] - odoPos[i]) < 0.005) odoPos[i] = odoTarget[i];
@@ -164,6 +189,8 @@ function stepOdo(nowMs) {
     // the strip before it ever settled, so it showed a blank wheel.
     while (odoPos[i] < 20) { odoPos[i] += 10; odoTarget[i] += 10; }
     while (odoPos[i] >= 30) { odoPos[i] -= 10; odoTarget[i] -= 10; }
+    if (!hChanged && odoPainted[i] === odoPos[i]) return; // settled: no write
+    odoPainted[i] = odoPos[i];
     strip.style.transform = `translateY(${-odoPos[i] * h}px)`;
   });
 }
@@ -552,12 +579,12 @@ function frame(nowMs) {
     scheduleMark(pendingMark.zerg, pendingMark.kind);
     pendingMark = null;
   }
-  if (shown != null && (lastShown == null || Math.abs(shown - lastShown) > 0.005)) {
+  // One transform on the rail moves roach + laser together (compositor
+  // only). 0.05 Zerg ≈ 1 px on a full-height meter: smaller moves skip.
+  if (shown != null && (lastShown == null || Math.abs(shown - lastShown) > 0.05)) {
     lastShown = shown;
-    roachEl.style.top = `${(roachTop(shown) * 100).toFixed(3)}%`;
-    laserEl.style.top = `${(valueToY(shown) * 100).toFixed(3)}%`;
-    roachEl.hidden = false;
-    laserEl.hidden = false;
+    railEl.style.transform = `translateY(${(valueToY(shown) * 100).toFixed(2)}%)`;
+    railEl.hidden = false;
   }
   if (shown != null) {
     const t = fightTitle(displayKind, displayName, displayUnknown ? null : shown);
@@ -566,9 +593,14 @@ function frame(nowMs) {
   updateName(); // the victim/killer line between the meter and the odometer
   updateOdo(displayUnknown ? null : shown, nowMs); // unknown fight: no value — the wheels hold their last reading, never dashes
   stepOdo(nowMs);
-  requestAnimationFrame(frame);
+  // Low-CPU loop (owner 2026-12-13, stream overlay): no per-frame
+  // animation-frame loop. 20 steps/s while something moves (the CSS
+  // transition on the rail and wheels fills the gaps), 4 steps/s at rest —
+  // enough for the queue dwell and the idle fade, nothing is drawn.
+  const moving = demo || odoRolling() || (shown != null && currentValue != null && Math.abs(shown - currentValue) > 0.05) || fightQueue.size > 0;
+  setTimeout(() => frame(performance.now()), moving ? 50 : 250);
 }
 
-requestAnimationFrame(frame);
+frame(performance.now());
 if (demo) displayName = target || "Demo";
 else startLive();
