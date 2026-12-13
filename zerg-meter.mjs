@@ -37,24 +37,53 @@ const odoMode = params.get("odo") === "float" ? "float" : params.get("odo") === 
 
 const meterEl = document.getElementById("zergMeter");
 const roachEl = document.getElementById("zmRoach");
-const laserEl = document.getElementById("zmLaser");
+const laserEls = document.querySelectorAll(".zm-laser"); // both sides of the roach
 const railEl = document.getElementById("zmRail");
 const motion = createMotion();
 
 // Stripe meter (owner 2026-12-13): the stripe's ends and the 25 / 50 / 75
 // notches come from METER, so they share the roach's scale. Drawn once.
-for (const v of [25, 50, 75]) {
+// "All notches" (option) adds the minor ones every 10.
+for (const v of [10, 20, 25, 30, 40, 50, 60, 70, 75, 80, 90]) {
   const n = document.createElement("div");
-  n.className = v === 50 ? "zm-notch zm-half" : "zm-notch";
+  n.className = v === 50 ? "zm-notch zm-half" : v % 25 === 0 ? "zm-notch" : "zm-notch zm-minor";
   n.style.top = `${(valueToY(v) * 100).toFixed(3)}%`;
   meterEl.insertBefore(n, railEl); // under the roach
 }
 meterEl.style.setProperty("--y100", METER.y100);
 meterEl.style.setProperty("--y0", METER.y0);
-// The roach sits on the rail with its eyes on the rail's top edge (the laser).
-// ROACH_W matches .zm-roach's CSS width (square sprite, % of meter width).
-const ROACH_W = 1;
-roachEl.style.top = `${(-METER.eyeY * ROACH_W * METER.aspect * 100).toFixed(3)}%`;
+// Options (⚙ menu, owner 2026-12-13): saved in this browser (OBS keeps
+// its own), applied as classes. The roach sits on the rail with its eyes on
+// the rail's top edge (the laser); its width (% of the meter's width,
+// square sprite) matches --roach-w in the CSS: chibi 100%, old roach 35%.
+const OPTS_KEY = "zerg-meter-opts";
+const opts = { name: true, odo: true, oldRoach: false, allNotches: false, oldBar: false };
+try { Object.assign(opts, JSON.parse(localStorage.getItem(OPTS_KEY)) || {}); } catch { /* no storage: defaults */ }
+const CHIBI_SRC = roachEl.getAttribute("src");
+function applyOpts() {
+  document.body.classList.toggle("zm-no-name", !opts.name);
+  document.body.classList.toggle("zm-no-odo", !opts.odo);
+  meterEl.classList.toggle("zm-old-roach", opts.oldRoach);
+  meterEl.classList.toggle("zm-all-notches", opts.allNotches);
+  meterEl.classList.toggle("zm-old-bar", opts.oldBar);
+  roachEl.src = opts.oldRoach ? "assets/zerg-roach.png?v=20261113-roach3" : CHIBI_SRC;
+  roachEl.style.top = `${(-METER.eyeY * (opts.oldRoach ? 0.35 : 1) * METER.aspect * 100).toFixed(3)}%`;
+}
+applyOpts();
+const gearEl = document.getElementById("zmGear");
+const menuEl = document.getElementById("zmMenu");
+gearEl.addEventListener("click", () => {
+  menuEl.hidden = !menuEl.hidden;
+  gearEl.setAttribute("aria-expanded", String(!menuEl.hidden));
+});
+for (const box of menuEl.querySelectorAll("input[data-opt]")) {
+  box.checked = !!opts[box.dataset.opt];
+  box.addEventListener("change", () => {
+    opts[box.dataset.opt] = box.checked;
+    try { localStorage.setItem(OPTS_KEY, JSON.stringify(opts)); } catch { /* not saved */ }
+    applyOpts();
+  });
+}
 
 // Name line (owner 2026-11-13): the little text between the meter and the
 // odometer naming the victim (on a kill) or the killer (on a death) whose
@@ -206,10 +235,11 @@ function stepOdo(nowMs) {
 // same colour (placeMark, below).
 const LASER_COLORS = ["zm-green", "zm-yellow", "zm-blue"];
 function setLaserColor(kind) {
-  laserEl.classList.remove(...LASER_COLORS);
-  if (kind === "kill") laserEl.classList.add("zm-green");
-  else if (kind === "unknown") laserEl.classList.add("zm-yellow");
-  else if (kind === "rest") laserEl.classList.add("zm-blue");
+  const cls = kind === "kill" ? "zm-green" : kind === "unknown" ? "zm-yellow" : kind === "rest" ? "zm-blue" : null;
+  for (const el of laserEls) {
+    el.classList.remove(...LASER_COLORS);
+    if (cls) el.classList.add(cls);
+  }
   // death: no class (red is the base)
 }
 setLaserColor("rest"); // resting at the player's own value: blue
@@ -219,10 +249,10 @@ setLaserColor("rest"); // resting at the player's own value: blue
 // fight shows. The mark then stays 4 s from placement (placeMark).
 const MARK_DELAY_MS = 1000;
 let markGen = 0; // increments when the meter goes back to rest — cancels pending mark placements
-function scheduleMark(zerg, kind) {
+function scheduleMark(zerg, kind, unknown = false) {
   if (zerg == null) return;
   const gen = markGen;
-  setTimeout(() => { if (gen === markGen) placeMark(zerg, kind); }, MARK_DELAY_MS);
+  setTimeout(() => { if (gen === markGen) placeMark(zerg, kind, unknown); }, MARK_DELAY_MS);
 }
 
 // Mirror (owner 2026-11-13): an unknown opponent — a killer or victim
@@ -260,18 +290,19 @@ const marks = []; // { line, num } pairs, oldest first — the line and its queu
 function renumberMarks() {
   marks.forEach((m, i) => { m.num.textContent = marks.length > 1 ? String(i + 1) : ""; });
 }
-function placeMark(zerg, kind) {
+function placeMark(zerg, kind, unknown = false) {
   const y = valueToY(zerg);
   if (y == null) return;
+  // Side (owner 2026-12-13): kills right of the roach, deaths left — mirror
+  // images. Colour: green kill, red death (the base), yellow unknown (on
+  // its fight's side).
+  const cls = (kind === "death" ? " zm-left" : "") + (unknown ? " zm-yellow" : kind === "kill" ? " zm-green" : "");
   const line = document.createElement("div");
-  // Unknown: yellow. Kill: green. Death: red (the base).
-  line.className = "zm-mark" + (kind === "unknown" ? " zm-yellow" : kind === "kill" ? " zm-green" : "");
+  line.className = "zm-mark" + cls;
   line.style.top = `${(y * 100).toFixed(3)}%`;
   const num = document.createElement("div");
-  num.className = "zm-mark-num" + (kind === "unknown" ? " zm-yellow" : kind === "kill" ? " zm-green" : "");
+  num.className = "zm-mark-num" + cls;
   num.style.top = line.style.top;
-  num.style.left = "76.5%"; // just right of the line — unknown marks too
-  // (owner 2026-12-13: on the left they sat on the roach's face)
   meterEl.appendChild(line);
   meterEl.appendChild(num);
   const pair = { line, num };
@@ -283,7 +314,7 @@ function placeMark(zerg, kind) {
     if (i >= 0) { marks.splice(i, 1); renumberMarks(); }
     line.remove();
     num.remove();
-  }, kind === "unknown" ? MARK_UNKNOWN_MS : MARK_MS);
+  }, unknown ? MARK_UNKNOWN_MS : MARK_MS);
 }
 
 let me = null; // { cid, name, cached: { adjs, zerg } | null }
@@ -532,7 +563,7 @@ function frame(nowMs) {
       faded = false;
       setLaserColor("unknown"); // yellow
       startMirroring();
-      scheduleMark(motion.displayed, "unknown"); // unknown mark: yellow
+      scheduleMark(motion.displayed, next.kind, true); // unknown mark: yellow, on its fight's side
     } else {
       stopMirroring();
       currentValue = meterValue(lifeZerg, next.zerg);
