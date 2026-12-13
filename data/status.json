@@ -4,34 +4,34 @@
   "runId": "37689275367",
   "startedAt": "2026-10-07T21:25:32.180Z",
   "lastRun": {
-    "runId": "49179134025",
+    "runId": "49179345454",
     "event": "workflow_dispatch",
     "kind": "on-demand",
-    "startedAt": "2026-12-13T23:40:46.154Z",
-    "endedAt": "2026-12-13T23:43:41.591Z",
+    "startedAt": "2026-12-13T23:46:35.837Z",
+    "endedAt": "2026-12-13T23:49:30.733Z",
     "seconds": 175,
     "updated": [],
     "added": [
-      "MajesticStoat"
+      "Saranox007"
     ],
     "failed": [],
     "stoppedEarly": null,
-    "indexSize": 25262,
+    "indexSize": 25263,
     "honu": {
       "day": "2026-12-13",
-      "calls": 5987,
+      "calls": 6019,
       "cap": 10000
     },
     "batch": [
       {
-        "name": "MajesticStoat",
+        "name": "Saranox007",
         "src": "on-demand",
         "status": "done"
       }
     ]
   },
   "outlierGuard": {
-    "checkedAt": "2026-12-13T23:44:15.088Z",
+    "checkedAt": "2026-12-13T23:49:50.312Z",
     "rule": "robust z beyond ±6 AND past p99 + 3×(p99 − median) (or the mirror below p01)",
     "unexplained": 51,
     "explained": 154,
@@ -90,7 +90,7 @@
         "id": "kd",
         "value": 140,
         "bound": 19.993,
-        "z": 192.053,
+        "z": 192.042,
         "side": "high",
         "explained": false,
         "reason": "",
@@ -102,7 +102,7 @@
         "id": "kd",
         "value": 131.4,
         "bound": 19.993,
-        "z": 180.172,
+        "z": 180.162,
         "side": "high",
         "explained": false,
         "reason": "",
@@ -282,7 +282,7 @@
         "id": "kd",
         "value": 36.444,
         "bound": 19.993,
-        "z": 48.99,
+        "z": 48.987,
         "side": "high",
         "explained": false,
         "reason": "",
@@ -318,7 +318,7 @@
         "id": "kd",
         "value": 31.544,
         "bound": 19.993,
-        "z": 42.219,
+        "z": 42.217,
         "side": "high",
         "explained": false,
         "reason": "",
@@ -342,7 +342,7 @@
         "id": "kd",
         "value": 28.667,
         "bound": 19.993,
-        "z": 38.246,
+        "z": 38.244,
         "side": "high",
         "explained": false,
         "reason": "",
@@ -414,7 +414,7 @@
         "id": "kd",
         "value": 23.48,
         "bound": 19.993,
-        "z": 31.079,
+        "z": 31.078,
         "side": "high",
         "explained": false,
         "reason": "",
@@ -737,7 +737,7 @@
         "id": "kd",
         "value": 351,
         "bound": 19.993,
-        "z": 483.552,
+        "z": 483.526,
         "side": "high",
         "explained": true,
         "reason": "Also in 🚩 red flags (rampage, session-forensics), listed there",
@@ -813,7 +813,7 @@
         "id": "kd",
         "value": 224.333,
         "bound": 19.993,
-        "z": 308.561,
+        "z": 308.544,
         "side": "high",
         "explained": true,
         "reason": "Also in 🚩 red flags (aim, rampage, session-forensics), listed there",
@@ -858,7 +858,7 @@
         "id": "kd",
         "value": 218,
         "bound": 19.993,
-        "z": 299.811,
+        "z": 299.795,
         "side": "high",
         "explained": true,
         "reason": "Also in 🚩 red flags (rampage), listed there",
@@ -1024,7 +1024,7 @@
         "id": "kd",
         "value": 156.375,
         "bound": 19.993,
-        "z": 214.675,
+        "z": 214.663,
         "side": "high",
         "explained": true,
         "reason": "Also in 🚩 red flags (aim), listed there",
@@ -1332,7 +1332,7 @@
         "id": "kd",
         "value": 72.154,
         "bound": 19.993,
-        "z": 98.323,
+        "z": 98.317,
         "side": "high",
         "explained": true,
         "reason": "Also in 🚩 red flags (aim, rampage, session, session-forensics), listed there",
@@ -1447,7 +1447,7 @@
         "id": "kd",
         "value": 59.875,
         "bound": 19.993,
-        "z": 81.359,
+        "z": 81.355,
         "side": "high",
         "explained": true,
         "reason": "Also in 🚩 red flags (aim, session-forensics), listed there",
@@ -1619,6 +1619,21 @@
       {
         "slug": "iclickyoudie",
         "name": "IClickYouDie",
+        "id": "ownKpm",
+        "value": 21.903,
+        "bound": 9.601,
+        "z": 73.914,
+        "side": "high",
+        "explained": true,
+        "reason": "Also in 🚩 red flags (rampage, session-forensics), listed there",
+        "red": [
+          "rampage",
+          "session-forensics"
+        ]
+      },
+      {
+        "slug": "iclickyoudie",
+        "name": "IClickYouDie",
         "id": "own",
         "value": 21.903,
         "bound": 9.601,
@@ -1634,25 +1649,10 @@
       {
         "slug": "iclickyoudie",
         "name": "IClickYouDie",
-        "id": "ownKpm",
-        "value": 21.903,
-        "bound": 9.601,
-        "z": 73.893,
-        "side": "high",
-        "explained": true,
-        "reason": "Also in 🚩 red flags (rampage, session-forensics), listed there",
-        "red": [
-          "rampage",
-          "session-forensics"
-        ]
-      },
-      {
-        "slug": "iclickyoudie",
-        "name": "IClickYouDie",
         "id": "kpm",
         "value": 16.076,
         "bound": 7.464,
-        "z": 73.698,
+        "z": 73.705,
         "side": "high",
         "explained": true,
         "reason": "Also in 🚩 red flags (rampage, session-forensics), listed there",
@@ -1682,7 +1682,7 @@
         "id": "kd",
         "value": 53.333,
         "bound": 19.993,
-        "z": 72.322,
+        "z": 72.318,
         "side": "high",
         "explained": true,
         "reason": "Also in 🚩 red flags (rampage), listed there",
@@ -1775,7 +1775,7 @@
         "id": "kpm",
         "value": 12.469,
         "bound": 7.464,
-        "z": 56.854,
+        "z": 56.859,
         "side": "high",
         "explained": true,
         "reason": "Also in 🚩 red flags (rampage), listed there",
@@ -1800,10 +1800,10 @@
       {
         "slug": "iclickedyoudied",
         "name": "IClickedYouDied",
-        "id": "own",
+        "id": "ownKpm",
         "value": 16.7,
         "bound": 9.601,
-        "z": 56.005,
+        "z": 56.018,
         "side": "high",
         "explained": true,
         "reason": "Also in 🚩 red flags (rampage), listed there",
@@ -1814,10 +1814,10 @@
       {
         "slug": "iclickedyoudied",
         "name": "IClickedYouDied",
-        "id": "ownKpm",
+        "id": "own",
         "value": 16.7,
         "bound": 9.601,
-        "z": 56.002,
+        "z": 56.005,
         "side": "high",
         "explained": true,
         "reason": "Also in 🚩 red flags (rampage), listed there",
@@ -1845,7 +1845,7 @@
         "id": "kd",
         "value": 41.071,
         "bound": 19.993,
-        "z": 55.382,
+        "z": 55.379,
         "side": "high",
         "explained": true,
         "reason": "Also in 🚩 red flags (session-forensics), listed there",
@@ -1859,7 +1859,7 @@
         "id": "kd",
         "value": 40.5,
         "bound": 19.993,
-        "z": 54.592,
+        "z": 54.589,
         "side": "high",
         "explained": true,
         "reason": "Also in 🚩 red flags (session), listed there",
@@ -1873,7 +1873,7 @@
         "id": "kd",
         "value": 40.313,
         "bound": 19.993,
-        "z": 54.335,
+        "z": 54.332,
         "side": "high",
         "explained": true,
         "reason": "Also in 🚩 red flags (rampage, session, session-forensics), listed there",
@@ -1915,7 +1915,7 @@
         "id": "kd",
         "value": 37.667,
         "bound": 19.993,
-        "z": 50.678,
+        "z": 50.675,
         "side": "high",
         "explained": true,
         "reason": "Also in 🚩 red flags (session, session-forensics), listed there",
@@ -2086,7 +2086,7 @@
         "id": "kd",
         "value": 33.035,
         "bound": 19.993,
-        "z": 44.28,
+        "z": 44.277,
         "side": "high",
         "explained": true,
         "reason": "Owner reviewed 2026-10-18 (#10): vehicle main try-harding K/D (lifetime KD 33, 658 kills / 25 deaths vs 200 opponents); explained, not a cheater",
@@ -2110,7 +2110,7 @@
         "id": "kd",
         "value": 31.625,
         "bound": 19.993,
-        "z": 42.331,
+        "z": 42.329,
         "side": "high",
         "explained": true,
         "reason": "Also in 🚩 red flags (session-forensics), listed there",
@@ -2178,7 +2178,7 @@
         "id": "kd",
         "value": 27.551,
         "bound": 19.993,
-        "z": 36.704,
+        "z": 36.702,
         "side": "high",
         "explained": true,
         "reason": "Also in 🚩 red flags (session-forensics), listed there",
@@ -2222,7 +2222,7 @@
         "id": "kd",
         "value": 27,
         "bound": 19.993,
-        "z": 35.942,
+        "z": 35.94,
         "side": "high",
         "explained": true,
         "reason": "Also in 🚩 red flags (aim), listed there",
@@ -2262,7 +2262,7 @@
         "id": "kd",
         "value": 26.158,
         "bound": 19.993,
-        "z": 34.779,
+        "z": 34.777,
         "side": "high",
         "explained": true,
         "reason": "Also in 🚩 red flags (session, session-forensics), listed there",
@@ -2504,7 +2504,7 @@
         "id": "kd",
         "value": 21.177,
         "bound": 19.993,
-        "z": 27.898,
+        "z": 27.897,
         "side": "high",
         "explained": true,
         "reason": "Also in 🚩 red flags (vehicle), listed there",
@@ -2530,7 +2530,7 @@
         "id": "kd",
         "value": 20.719,
         "bound": 19.993,
-        "z": 27.264,
+        "z": 27.263,
         "side": "high",
         "explained": true,
         "reason": "Also in 🚩 red flags (session-forensics), listed there",
@@ -2544,7 +2544,7 @@
         "id": "kd",
         "value": 20,
         "bound": 19.993,
-        "z": 26.271,
+        "z": 26.27,
         "side": "high",
         "explained": true,
         "reason": "Also in 🚩 red flags (session, session-forensics), listed there",
@@ -2916,7 +2916,7 @@
             "label": "KD",
             "value": 131.4,
             "bound": 19.993,
-            "z": 180.172,
+            "z": 180.162,
             "side": "high"
           },
           {
@@ -2990,7 +2990,7 @@
             "label": "KD",
             "value": 36.444,
             "bound": 19.993,
-            "z": 48.99,
+            "z": 48.987,
             "side": "high"
           },
           {
@@ -3092,7 +3092,7 @@
             "label": "KD",
             "value": 31.544,
             "bound": 19.993,
-            "z": 42.219,
+            "z": 42.217,
             "side": "high"
           },
           {
@@ -3168,7 +3168,7 @@
             "label": "KD",
             "value": 23.48,
             "bound": 19.993,
-            "z": 31.079,
+            "z": 31.078,
             "side": "high"
           }
         ]
@@ -3179,14 +3179,14 @@
         "explained": false,
         "reason": "",
         "red": [],
-        "maxZ": 192.053,
+        "maxZ": 192.042,
         "metrics": [
           {
             "id": "kd",
             "label": "KD",
             "value": 140,
             "bound": 19.993,
-            "z": 192.053,
+            "z": 192.042,
             "side": "high"
           },
           {
@@ -3246,7 +3246,7 @@
             "label": "KD",
             "value": 28.667,
             "bound": 19.993,
-            "z": 38.246,
+            "z": 38.244,
             "side": "high"
           }
         ]
@@ -3582,7 +3582,7 @@
             "label": "KD",
             "value": 40.5,
             "bound": 19.993,
-            "z": 54.592,
+            "z": 54.589,
             "side": "high"
           },
           {
@@ -3694,7 +3694,7 @@
             "label": "KD",
             "value": 72.154,
             "bound": 19.993,
-            "z": 98.323,
+            "z": 98.317,
             "side": "high"
           },
           {
@@ -3755,7 +3755,7 @@
             "label": "KD",
             "value": 37.667,
             "bound": 19.993,
-            "z": 50.678,
+            "z": 50.675,
             "side": "high"
           },
           {
@@ -3849,7 +3849,7 @@
             "label": "KD",
             "value": 40.313,
             "bound": 19.993,
-            "z": 54.335,
+            "z": 54.332,
             "side": "high"
           },
           {
@@ -4002,7 +4002,7 @@
             "label": "KD",
             "value": 27,
             "bound": 19.993,
-            "z": 35.942,
+            "z": 35.94,
             "side": "high"
           },
           {
@@ -4061,7 +4061,7 @@
             "label": "KD",
             "value": 33.035,
             "bound": 19.993,
-            "z": 44.28,
+            "z": 44.277,
             "side": "high"
           },
           {
@@ -4137,7 +4137,7 @@
             "label": "KD",
             "value": 53.333,
             "bound": 19.993,
-            "z": 72.322,
+            "z": 72.318,
             "side": "high"
           },
           {
@@ -4214,7 +4214,7 @@
             "label": "KD",
             "value": 26.158,
             "bound": 19.993,
-            "z": 34.779,
+            "z": 34.777,
             "side": "high"
           }
         ]
@@ -4258,7 +4258,7 @@
             "label": "KD",
             "value": 41.071,
             "bound": 19.993,
-            "z": 55.382,
+            "z": 55.379,
             "side": "high"
           },
           {
@@ -4327,7 +4327,7 @@
             "label": "KD",
             "value": 59.875,
             "bound": 19.993,
-            "z": 81.359,
+            "z": 81.355,
             "side": "high"
           },
           {
@@ -4357,14 +4357,14 @@
           "rampage",
           "session-forensics"
         ],
-        "maxZ": 483.552,
+        "maxZ": 483.526,
         "metrics": [
           {
             "id": "kd",
             "label": "KD",
             "value": 351,
             "bound": 19.993,
-            "z": 483.552,
+            "z": 483.526,
             "side": "high"
           },
           {
@@ -4376,6 +4376,14 @@
             "side": "high"
           },
           {
+            "id": "ownKpm",
+            "label": "own KPM (public)",
+            "value": 21.903,
+            "bound": 9.601,
+            "z": 73.914,
+            "side": "high"
+          },
+          {
             "id": "own",
             "label": "own KPM",
             "value": 21.903,
@@ -4384,19 +4392,11 @@
             "side": "high"
           },
           {
-            "id": "ownKpm",
-            "label": "own KPM (public)",
-            "value": 21.903,
-            "bound": 9.601,
-            "z": 73.893,
-            "side": "high"
-          },
-          {
             "id": "kpm",
             "label": "KPM",
             "value": 16.076,
             "bound": 7.464,
-            "z": 73.698,
+            "z": 73.705,
             "side": "high"
           },
           {
@@ -4417,14 +4417,14 @@
         "red": [
           "rampage"
         ],
-        "maxZ": 299.811,
+        "maxZ": 299.795,
         "metrics": [
           {
             "id": "kd",
             "label": "KD",
             "value": 218,
             "bound": 19.993,
-            "z": 299.811,
+            "z": 299.795,
             "side": "high"
           },
           {
@@ -4432,7 +4432,15 @@
             "label": "KPM",
             "value": 12.469,
             "bound": 7.464,
-            "z": 56.854,
+            "z": 56.859,
+            "side": "high"
+          },
+          {
+            "id": "ownKpm",
+            "label": "own KPM (public)",
+            "value": 16.7,
+            "bound": 9.601,
+            "z": 56.018,
             "side": "high"
           },
           {
@@ -4441,14 +4449,6 @@
             "value": 16.7,
             "bound": 9.601,
             "z": 56.005,
-            "side": "high"
-          },
-          {
-            "id": "ownKpm",
-            "label": "own KPM (public)",
-            "value": 16.7,
-            "bound": 9.601,
-            "z": 56.002,
             "side": "high"
           },
           {
@@ -4501,7 +4501,7 @@
             "label": "KD",
             "value": 20.719,
             "bound": 19.993,
-            "z": 27.264,
+            "z": 27.263,
             "side": "high"
           }
         ]
@@ -4537,7 +4537,7 @@
             "label": "KD",
             "value": 27.551,
             "bound": 19.993,
-            "z": 36.704,
+            "z": 36.702,
             "side": "high"
           },
           {
@@ -4581,7 +4581,7 @@
             "label": "KD",
             "value": 21.177,
             "bound": 19.993,
-            "z": 27.898,
+            "z": 27.897,
             "side": "high"
           },
           {
@@ -4618,7 +4618,7 @@
             "label": "KD",
             "value": 31.625,
             "bound": 19.993,
-            "z": 42.331,
+            "z": 42.329,
             "side": "high"
           },
           {
@@ -4709,7 +4709,7 @@
             "label": "KD",
             "value": 224.333,
             "bound": 19.993,
-            "z": 308.561,
+            "z": 308.544,
             "side": "high"
           },
           {
@@ -4745,7 +4745,7 @@
             "label": "KD",
             "value": 156.375,
             "bound": 19.993,
-            "z": 214.675,
+            "z": 214.663,
             "side": "high"
           },
           {
@@ -4889,7 +4889,7 @@
             "label": "KD",
             "value": 20,
             "bound": 19.993,
-            "z": 26.271,
+            "z": 26.27,
             "side": "high"
           }
         ]
@@ -5801,7 +5801,7 @@
     ]
   },
   "bins": {
-    "checkedAt": "2026-12-13T23:45:15.235Z",
+    "checkedAt": "2026-12-13T23:50:17.861Z",
     "red": 106,
     "padding": 58,
     "adjusted": 41,
@@ -5812,7 +5812,7 @@
     "forensics": 53
   },
   "sessionStats": {
-    "checkedAt": "2026-12-13T23:44:15.256Z",
+    "checkedAt": "2026-12-13T23:49:50.446Z",
     "min": {
       "MIN_KILLS": 100,
       "SESSION_SEC": 600,
@@ -5825,14 +5825,14 @@
     },
     "ruleText": "[session pattern] in recent Honu sessions (≥ 100 kills counted): assists per kill ≤ 0.1, headshot share ≥ 50% (headshot XP per kill; Census lifetime HSR when no XP detail) and K/D ≥ 7 (session deaths; Census lifetime KD when none). A very one-sided record; a lead for manual review, not proof.",
     "coverage": {
-      "players": 25261,
-      "withSessions": 25174,
+      "players": 25262,
+      "withSessions": 25175,
       "measured": 17820,
-      "sessions": 236843,
-      "kills": 8592988,
-      "xpPlayers": 2774,
-      "xpMeasured": 2068,
-      "xpSessions": 28018
+      "sessions": 236848,
+      "kills": 8593494,
+      "xpPlayers": 2777,
+      "xpMeasured": 2069,
+      "xpSessions": 28030
     },
     "metrics": [
       {
@@ -5944,7 +5944,7 @@
         "max": 1.401
       },
       "s_share": {
-        "n": 17013,
+        "n": 17012,
         "min": 0.27,
         "p01": 0.461,
         "p05": 0.486,
@@ -5974,7 +5974,7 @@
         "max": 16.942
       },
       "s_kpmCv": {
-        "n": 16784,
+        "n": 16785,
         "min": 0,
         "p01": 0.031,
         "p05": 0.094,
@@ -5989,7 +5989,7 @@
         "p01": 0.316,
         "p05": 0.459,
         "median": 1.306,
-        "p95": 4.006,
+        "p95": 4.004,
         "p99": 7.964,
         "max": 679
       },
@@ -6004,7 +6004,7 @@
         "max": 618
       },
       "s_hsk": {
-        "n": 2487,
+        "n": 2488,
         "min": 0,
         "p01": 0.007,
         "p05": 0.055,
@@ -6014,17 +6014,17 @@
         "max": 0.972
       },
       "s_ksk": {
-        "n": 2487,
+        "n": 2488,
         "min": 0,
         "p01": 0.014,
         "p05": 0.077,
         "median": 0.269,
-        "p95": 0.582,
+        "p95": 0.581,
         "p99": 0.831,
         "max": 0.99
       },
       "s_domk": {
-        "n": 2487,
+        "n": 2488,
         "min": 0,
         "p01": 0,
         "p05": 0.015,
@@ -6034,7 +6034,7 @@
         "max": 0.245
       },
       "s_revk": {
-        "n": 2487,
+        "n": 2488,
         "min": 0,
         "p01": 0,
         "p05": 0.013,
@@ -6044,7 +6044,7 @@
         "max": 0.357
       },
       "s_revDom": {
-        "n": 2429,
+        "n": 2430,
         "min": 0,
         "p01": 0,
         "p05": 0.167,
@@ -6054,7 +6054,7 @@
         "max": 27
       },
       "s_savk": {
-        "n": 2487,
+        "n": 2488,
         "min": 0,
         "p01": 0,
         "p05": 0.024,
@@ -6064,7 +6064,7 @@
         "max": 0.286
       },
       "s_spotk": {
-        "n": 2487,
+        "n": 2488,
         "min": 0,
         "p01": 0,
         "p05": 0,
@@ -6074,7 +6074,7 @@
         "max": 0.417
       },
       "s_prik": {
-        "n": 2487,
+        "n": 2488,
         "min": 0,
         "p01": 0.055,
         "p05": 0.119,
@@ -6084,7 +6084,7 @@
         "max": 0.714
       },
       "s_stopk": {
-        "n": 2487,
+        "n": 2488,
         "min": 0,
         "p01": 0,
         "p05": 0.035,
@@ -9807,7 +9807,7 @@
         "explained": false,
         "reason": "",
         "red": [],
-        "maxZ": 192.053,
+        "maxZ": 192.042,
         "metrics": [
           {
             "id": "s_kd",
@@ -10112,7 +10112,7 @@
           "rampage",
           "session-forensics"
         ],
-        "maxZ": 483.552,
+        "maxZ": 483.526,
         "metrics": [
           {
             "id": "s_kd",
@@ -10443,17 +10443,17 @@
     "outliersUnexplained": 7
   },
   "size": {
-    "at": "2026-12-13T23:43:42.235Z",
+    "at": "2026-12-13T23:49:31.395Z",
     "repoBytes": 821229568,
-    "dataBytes": 560101204,
-    "playersBytes": 487103126,
-    "playerFiles": 25262,
+    "dataBytes": 560129220,
+    "playersBytes": 487107326,
+    "playerFiles": 25263,
     "warnAtBytes": 734003200,
     "warning": true
   },
   "sizeWarning": true,
   "forensics": {
-    "checkedAt": "2026-12-13T23:44:15.348Z",
+    "checkedAt": "2026-12-13T23:49:50.514Z",
     "candidates": [
       "celestialbeing0",
       "backstabjohny",
@@ -52351,7 +52351,7 @@
     ]
   },
   "review": {
-    "checkedAt": "2026-12-13T23:44:15.372Z",
+    "checkedAt": "2026-12-13T23:49:50.530Z",
     "count": 582,
     "players": [
       {
@@ -57240,8 +57240,8 @@
     ]
   },
   "infantry": {
-    "checkedAt": "2026-12-13T23:45:18.819Z",
-    "players": 25262,
+    "checkedAt": "2026-12-13T23:50:19.946Z",
+    "players": 25263,
     "counts": {
       "infantry": 16256,
       "mixed": 5332,
@@ -57250,7 +57250,7 @@
       "none": 0
     },
     "v2": 25256,
-    "pending": 6,
+    "pending": 7,
     "rule": {
       "INFANTRY_MAX": 0.25,
       "VEHICLE_MIN": 0.6,
@@ -57260,7 +57260,7 @@
   "assistGroups": {
     "byTag": {
       "infantry": {
-        "count": 12371,
+        "count": 12370,
         "medApk": 0.468,
         "medShare": 0.55
       },
@@ -57297,11 +57297,11 @@
       }
     },
     "tagMin": 20,
-    "checkedAt": "2026-12-13T23:45:05.510Z",
+    "checkedAt": "2026-12-13T23:50:12.069Z",
     "coverage": {
-      "players": 25200,
-      "withSessions": 25113,
-      "measured": 16957,
+      "players": 25201,
+      "withSessions": 25114,
+      "measured": 16956,
       "measuredPct": 67.3
     },
     "cuts": {
@@ -57309,8 +57309,8 @@
       "shareHi": 0.571,
       "shareLo": 0.522,
       "apk": 0.7,
-      "iviLo": 245.944,
-      "iviHi": 571.363,
+      "iviLo": 245.942,
+      "iviHi": 571.36,
       "medApk": 0.461,
       "medShare": 0.547
     },
@@ -57419,7 +57419,7 @@
         ]
       },
       "finishers": {
-        "count": 667,
+        "count": 666,
         "top": [
           {
             "slug": "airborndestroyer",
@@ -57608,7 +57608,7 @@
   },
   "burst": {
     "rule": "KPM ≥ 5 and ≥ 15 kills in ≥ 2 min (one stored session, no 10-minute floor); skipped when within the player's own normal (≥ 5 other sessions of ≥ 10 min, ≤ 2× their median KPM, career K/D < 10); 🛡️ established players (account ≥ 1 year, eKPM ≥ 0.75, ≥ 3 stored sessions) show as cleared automatically",
-    "checkedAt": "2026-12-13T23:45:24.414Z",
+    "checkedAt": "2026-12-13T23:50:23.249Z",
     "sessions": 40,
     "ownNormalSkipped": 0,
     "flaggedPlayers": 0,
@@ -58201,7 +58201,7 @@
     ]
   },
   "padderPenalty": {
-    "checkedAt": "2026-12-13T23:44:15.438Z",
+    "checkedAt": "2026-12-13T23:49:50.575Z",
     "ranked": 25111,
     "penalty": 0.1,
     "ref": 610.6,
@@ -58442,7 +58442,7 @@
     ]
   },
   "vehicleCut": {
-    "checkedAt": "2026-12-13T23:44:15.541Z",
+    "checkedAt": "2026-12-13T23:49:50.654Z",
     "ranked": 25111,
     "cut": 14466,
     "buckets": {
@@ -60860,7 +60860,7 @@
       "HIP": 0.9,
       "HSR": 0.55
     },
-    "checkedAt": "2026-12-13T23:43:47.945Z",
+    "checkedAt": "2026-12-13T23:49:34.599Z",
     "checked": 38,
     "errors": 0,
     "pending": 0,
@@ -61237,7 +61237,7 @@
     ]
   },
   "hut": {
-    "builtAt": "2026-12-13T23:44:13.743Z",
+    "builtAt": "2026-12-13T23:49:49.177Z",
     "cuts": {
       "actMedian": 0.2441,
       "actMult": 1.333,
@@ -61256,8 +61256,8 @@
         "p10",
         "p20"
       ],
-      "accLo": 19.7641,
-      "accHi": 21.4708,
+      "accLo": 19.7639,
+      "accHi": 21.4701,
       "accBand": [
         "p50",
         "p60"
@@ -61268,31 +61268,31 @@
       "n": {
         "act": 25111,
         "dpm": 25178,
-        "acc": 25200,
+        "acc": 25201,
         "play": 25172
       },
       "assist": {
         "actCut": 0.0224,
         "apkCut": 0.646,
-        "accCut": 18.1491,
+        "accCut": 18.149,
         "infMin": 60,
         "n": {
           "act": 25111,
           "apk": 17693,
-          "acc": 25200
+          "acc": 25201
         }
       },
       "weapon": {
         "shareMin": 0.4,
         "footMin": 1000,
         "diffMin": 20,
-        "accCut": 21.4708,
-        "hsrCut": 16.4218,
+        "accCut": 21.4701,
+        "hsrCut": 16.4217,
         "infMin": 50,
         "measured": 2894,
         "n": {
-          "acc": 25200,
-          "hsr": 25200
+          "acc": 25201,
+          "hsr": 25201
         }
       }
     },
@@ -63113,7 +63113,7 @@
         "w": 0,
         "wDpm": 0.486,
         "wInf": 0,
-        "wAcc": 0.263,
+        "wAcc": 0.262,
         "diff": 55,
         "marked": true,
         "weapon": true,
@@ -63256,10 +63256,10 @@
         "exp": 1,
         "cut": 1.66,
         "factor": 0.906,
-        "w": 0.114,
+        "w": 0.113,
         "wDpm": 1,
         "wInf": 1,
-        "wAcc": 0.114,
+        "wAcc": 0.113,
         "diff": 49,
         "marked": true
       },
@@ -64294,7 +64294,7 @@
         "exp": 1,
         "cut": 1.53,
         "factor": 0.483,
-        "w": 0.556,
+        "w": 0.555,
         "wDpm": 1,
         "wInf": 0.73,
         "wAcc": 0.761,
@@ -65299,7 +65299,7 @@
         "playH": 7222,
         "exp": 1,
         "cut": 1.318,
-        "factor": 0.838,
+        "factor": 0.839,
         "w": 0.165,
         "wDpm": 1,
         "wInf": 1,
@@ -66713,11 +66713,11 @@
         "playH": 2588,
         "exp": 1,
         "cut": 1.514,
-        "factor": 0.714,
-        "w": 0.302,
+        "factor": 0.715,
+        "w": 0.301,
         "wDpm": 1,
         "wInf": 1,
-        "wAcc": 0.302,
+        "wAcc": 0.301,
         "diff": 27,
         "marked": true,
         "hs": true
@@ -67064,7 +67064,7 @@
         "w": 0.427,
         "wDpm": 0.802,
         "wInf": 1,
-        "wAcc": 0.533,
+        "wAcc": 0.532,
         "diff": 26,
         "marked": true
       },
@@ -67604,10 +67604,10 @@
         "exp": 1,
         "cut": 1.79,
         "factor": 0.544,
-        "w": 0.518,
+        "w": 0.517,
         "wDpm": 1,
         "wInf": 1,
-        "wAcc": 0.518,
+        "wAcc": 0.517,
         "diff": 19,
         "marked": true
       },
@@ -67700,7 +67700,7 @@
         "w": 0,
         "wDpm": 1,
         "wInf": 0,
-        "wAcc": 0.123,
+        "wAcc": 0.122,
         "diff": 35,
         "marked": true,
         "weapon": true,
@@ -67860,11 +67860,11 @@
         "playH": 3284,
         "exp": 1,
         "cut": 1.481,
-        "factor": 0.658,
-        "w": 0.36,
+        "factor": 0.659,
+        "w": 0.359,
         "wDpm": 1,
         "wInf": 1,
-        "wAcc": 0.36,
+        "wAcc": 0.359,
         "diff": 22,
         "marked": true
       },
@@ -69899,7 +69899,7 @@
         "exp": 1,
         "cut": 1.676,
         "factor": 0.825,
-        "w": 0.213,
+        "w": 0.212,
         "wDpm": 0.319,
         "wInf": 1,
         "wAcc": 0.666,
@@ -70672,7 +70672,7 @@
         "w": 0.649,
         "wDpm": 0.882,
         "wInf": 0.97,
-        "wAcc": 0.759,
+        "wAcc": 0.758,
         "diff": 15,
         "marked": true
       },
@@ -71718,10 +71718,10 @@
         "exp": 1,
         "cut": 1.758,
         "factor": 0.465,
-        "w": 0.721,
+        "w": 0.72,
         "wDpm": 1,
         "wInf": 1,
-        "wAcc": 0.721,
+        "wAcc": 0.72,
         "diff": 12,
         "marked": true
       },
@@ -72211,10 +72211,10 @@
         "exp": 1,
         "cut": 1.53,
         "factor": 0.51,
-        "w": 0.506,
+        "w": 0.505,
         "wDpm": 1,
         "wInf": 1,
-        "wAcc": 0.506,
+        "wAcc": 0.505,
         "diff": 12,
         "marked": true
       },
@@ -72725,7 +72725,7 @@
         "playH": 293,
         "exp": 1,
         "cut": 1.546,
-        "factor": 0.703,
+        "factor": 0.704,
         "w": 0.327,
         "wDpm": 1,
         "wInf": 1,
@@ -74965,10 +74965,10 @@
         "exp": 1,
         "cut": 1.676,
         "factor": 0.473,
-        "w": 0.578,
+        "w": 0.577,
         "wDpm": 1,
         "wInf": 1,
-        "wAcc": 0.578,
+        "wAcc": 0.577,
         "diff": 8,
         "marked": true
       },
@@ -75060,7 +75060,7 @@
         "w": 0.602,
         "wDpm": 0.792,
         "wInf": 1,
-        "wAcc": 0.761,
+        "wAcc": 0.76,
         "diff": 7,
         "marked": true
       },
@@ -75171,7 +75171,7 @@
         "playH": 365,
         "exp": 1,
         "cut": 1.725,
-        "factor": 0.693,
+        "factor": 0.694,
         "w": 0.442,
         "wDpm": 0.5,
         "wInf": 1,
@@ -75609,7 +75609,7 @@
         "exp": 1,
         "cut": 1.481,
         "factor": 0.284,
-        "w": 0.769,
+        "w": 0.768,
         "wDpm": 0.844,
         "wInf": 1,
         "wAcc": 0.911,
@@ -76627,7 +76627,7 @@
         "playH": 2962,
         "exp": 1,
         "cut": 1.807,
-        "factor": 0.474,
+        "factor": 0.475,
         "w": 0.728,
         "wDpm": 1,
         "wInf": 1,
@@ -76696,7 +76696,7 @@
         "playH": 2019,
         "exp": 1,
         "cut": 1.221,
-        "factor": 0.271,
+        "factor": 0.272,
         "w": 0.744,
         "wDpm": 1,
         "wInf": 1,
@@ -79017,7 +79017,7 @@
     "cleared": []
   },
   "vehDiff": {
-    "builtAt": "2026-12-13T23:44:13.905Z",
+    "builtAt": "2026-12-13T23:49:49.291Z",
     "start": 14.4,
     "damped": 5595,
     "dieHardHut": 2094,
@@ -84694,7 +84694,7 @@
         "slug": "lukas85",
         "veh": 21.6,
         "factor": 0.916,
-        "hut": 0.943,
+        "hut": 0.944,
         "by": "veh",
         "diffRaw": 46,
         "diffHut": 43,
@@ -100347,7 +100347,7 @@
         "slug": "cleansington",
         "veh": 20.1,
         "factor": 0.933,
-        "hut": 0.963,
+        "hut": 0.964,
         "by": "veh",
         "diffRaw": 30,
         "diffHut": 29,
@@ -102833,7 +102833,7 @@
         "slug": "skywood1",
         "veh": 19.1,
         "factor": 0.945,
-        "hut": 0.97,
+        "hut": 0.971,
         "by": "veh",
         "diffRaw": 29,
         "diffHut": 28,
@@ -140573,14 +140573,14 @@
     "cleared": []
   },
   "zergRevive": {
-    "builtAt": "2026-12-13T23:44:14.192Z",
+    "builtAt": "2026-12-13T23:49:49.508Z",
     "zergScored": 17673,
-    "measured": 2132,
-    "measuredZerg": 1990,
-    "confirmed": 662,
+    "measured": 2134,
+    "measuredZerg": 1992,
+    "confirmed": 663,
     "confirmedHigh": 166,
     "softened": 291,
-    "byCrowdOnly": 146,
+    "byCrowdOnly": 147,
     "hardlight": 70,
     "estimated": 22,
     "cuts": {
@@ -140588,10 +140588,10 @@
       "minMinutes": 120,
       "p25": 18.4,
       "p50": 28.4,
-      "p75": 42.2,
-      "n": 2132
+      "p75": 42.1,
+      "n": 2134
     },
-    "rule": "🪳 Zerg crowd check, from Honu XP detail (data/xp, players looked up or discovered; 50+ deaths by enemy players and 2+ h of play there, no kill minimum). Per death we count what the player RECEIVED: revives (Revive + Squad Revive), heals, shield repairs and resupplies (each + its squad version). rvp = the revived share's percentile among the 2132 measured players of this build (revived share p25 18.4%, median 28.4%, p75 42.2%). Crowd score = mean of the four percentiles; engineers with Hardlight barrier blocking XP (id 1393, only ticks inside a big crowd) at 0.02+ events/min get max(crowd, 0.8 × crowd + 0.2 × their Hardlight percentile) — it can only add (70 players). crp = the crowd score's percentile again among the same players. rvp ≥ 75 OR crp ≥ 75 → Zerg confirmed (unchanged, said on hover; 146 confirmed by the crowd score alone). Softening uses the HIGHER of rvp and crp (check): w = 1 at/below p25 → 0 at/above p50, Zerg = raw − round(w × max(0, raw − check)); never raised. No XP detail → unchanged. Estimated 🪳 (no Zerg score, e.g. few kills or assists): max(rvp, crp) when ≥ 75, shown as \"~N\" — display only, never sorted, pooled or marked (22 players). Listed: every softened player, confirmed ones with raw Zerg ≥ 67, and the estimates. Owner override: \"zerg\": \"cleared\" on the data/reviewed.json player entry (no crowd result at all; also left out of the pools).",
+    "rule": "🪳 Zerg crowd check, from Honu XP detail (data/xp, players looked up or discovered; 50+ deaths by enemy players and 2+ h of play there, no kill minimum). Per death we count what the player RECEIVED: revives (Revive + Squad Revive), heals, shield repairs and resupplies (each + its squad version). rvp = the revived share's percentile among the 2134 measured players of this build (revived share p25 18.4%, median 28.4%, p75 42.1%). Crowd score = mean of the four percentiles; engineers with Hardlight barrier blocking XP (id 1393, only ticks inside a big crowd) at 0.02+ events/min get max(crowd, 0.8 × crowd + 0.2 × their Hardlight percentile) — it can only add (70 players). crp = the crowd score's percentile again among the same players. rvp ≥ 75 OR crp ≥ 75 → Zerg confirmed (unchanged, said on hover; 147 confirmed by the crowd score alone). Softening uses the HIGHER of rvp and crp (check): w = 1 at/below p25 → 0 at/above p50, Zerg = raw − round(w × max(0, raw − check)); never raised. No XP detail → unchanged. Estimated 🪳 (no Zerg score, e.g. few kills or assists): max(rvp, crp) when ≥ 75, shown as \"~N\" — display only, never sorted, pooled or marked (22 players). Listed: every softened player, confirmed ones with raw Zerg ≥ 67, and the estimates. Owner override: \"zerg\": \"cleared\" on the data/reviewed.json player entry (no crowd result at all; also left out of the pools).",
     "players": [
       {
         "name": "SaumsNC",
@@ -141371,7 +141371,7 @@
         "deaths": 1296,
         "minutes": 4486,
         "rvp": 90,
-        "crp": 88,
+        "crp": 89,
         "hl": null,
         "zergRaw": 84,
         "zerg": 84,
@@ -141748,7 +141748,7 @@
         "revived": 238,
         "deaths": 297,
         "minutes": 1491,
-        "rvp": 96,
+        "rvp": 97,
         "crp": 97,
         "hl": null,
         "zergRaw": 81,
@@ -141832,7 +141832,7 @@
         "revived": 341,
         "deaths": 509,
         "minutes": 718,
-        "rvp": 93,
+        "rvp": 94,
         "crp": 96,
         "hl": null,
         "zergRaw": 80,
@@ -142140,7 +142140,7 @@
         "revived": 123,
         "deaths": 546,
         "minutes": 4464,
-        "rvp": 34,
+        "rvp": 35,
         "crp": 38,
         "hl": null,
         "zergRaw": 76,
@@ -142980,7 +142980,7 @@
         "revived": 204,
         "deaths": 427,
         "minutes": 1050,
-        "rvp": 81,
+        "rvp": 82,
         "crp": 45,
         "hl": null,
         "zergRaw": 70,
@@ -142995,7 +142995,7 @@
         "deaths": 197,
         "minutes": 328,
         "rvp": 65,
-        "crp": 84,
+        "crp": 83,
         "hl": null,
         "zergRaw": 70,
         "zerg": 70,
@@ -143219,7 +143219,7 @@
         "deaths": 168,
         "minutes": 762,
         "rvp": 73,
-        "crp": 90,
+        "crp": 91,
         "hl": 0.026,
         "zergRaw": 69,
         "zerg": 69,
@@ -143667,10 +143667,10 @@
         "deaths": 163,
         "minutes": 236,
         "rvp": 32,
-        "crp": 33,
+        "crp": 34,
         "hl": null,
         "zergRaw": 61,
-        "zerg": 42,
+        "zerg": 44,
         "status": "softened"
       },
       {
@@ -143793,7 +143793,7 @@
         "deaths": 158,
         "minutes": 368,
         "rvp": 45,
-        "crp": 21,
+        "crp": 20,
         "hl": null,
         "zergRaw": 58,
         "zerg": 55,
@@ -144066,6 +144066,20 @@
         "status": "softened"
       },
       {
+        "name": "ASDASASS",
+        "slug": "asdasass",
+        "share": 22.9,
+        "revived": 111,
+        "deaths": 484,
+        "minutes": 1013,
+        "rvp": 36,
+        "crp": 45,
+        "hl": null,
+        "zergRaw": 53,
+        "zerg": 51,
+        "status": "softened"
+      },
+      {
         "name": "Grindfatherr",
         "slug": "grindfatherr",
         "share": 8.2,
@@ -144170,7 +144184,7 @@
         "revived": 77,
         "deaths": 426,
         "minutes": 1266,
-        "rvp": 24,
+        "rvp": 23,
         "crp": 38,
         "hl": null,
         "zergRaw": 51,
@@ -144227,10 +144241,10 @@
         "deaths": 1515,
         "minutes": 3651,
         "rvp": 20,
-        "crp": 43,
+        "crp": 44,
         "hl": null,
         "zergRaw": 50,
-        "zerg": 48,
+        "zerg": 49,
         "status": "softened"
       },
       {
@@ -144591,10 +144605,10 @@
         "deaths": 62,
         "minutes": 241,
         "rvp": 23,
-        "crp": 41,
+        "crp": 40,
         "hl": null,
         "zergRaw": 44,
-        "zerg": 43,
+        "zerg": 42,
         "status": "softened"
       },
       {
@@ -144688,7 +144702,7 @@
         "revived": 23,
         "deaths": 110,
         "minutes": 323,
-        "rvp": 31,
+        "rvp": 30,
         "crp": 32,
         "hl": null,
         "zergRaw": 42,
@@ -144836,20 +144850,6 @@
         "status": "softened"
       },
       {
-        "name": "COMANDODEGUERRABR",
-        "slug": "comandodeguerrabr",
-        "share": 23.8,
-        "revived": 31,
-        "deaths": 130,
-        "minutes": 573,
-        "rvp": 38,
-        "crp": 35,
-        "hl": null,
-        "zergRaw": 40,
-        "zerg": 39,
-        "status": "softened"
-      },
-      {
         "name": "BMLJ0ONGY",
         "slug": "bmlj0ongy",
         "share": 17.9,
@@ -144955,7 +144955,7 @@
         "deaths": 92,
         "minutes": 429,
         "rvp": 30,
-        "crp": 10,
+        "crp": 9,
         "hl": null,
         "zergRaw": 38,
         "zerg": 32,
@@ -144983,10 +144983,10 @@
         "deaths": 806,
         "minutes": 2160,
         "rvp": 13,
-        "crp": 21,
+        "crp": 20,
         "hl": null,
         "zergRaw": 38,
-        "zerg": 21,
+        "zerg": 20,
         "status": "softened"
       },
       {
@@ -144996,11 +144996,11 @@
         "revived": 21,
         "deaths": 116,
         "minutes": 832,
-        "rvp": 24,
-        "crp": 19,
+        "rvp": 23,
+        "crp": 18,
         "hl": null,
         "zergRaw": 38,
-        "zerg": 24,
+        "zerg": 23,
         "status": "softened"
       },
       {
@@ -145136,7 +145136,7 @@
         "revived": 41,
         "deaths": 288,
         "minutes": 1904,
-        "rvp": 15,
+        "rvp": 14,
         "crp": 20,
         "hl": null,
         "zergRaw": 36,
@@ -145304,7 +145304,7 @@
         "revived": 79,
         "deaths": 436,
         "minutes": 936,
-        "rvp": 24,
+        "rvp": 23,
         "crp": 32,
         "hl": null,
         "zergRaw": 33,
@@ -145753,7 +145753,7 @@
         "deaths": 254,
         "minutes": 240,
         "rvp": 14,
-        "crp": 2,
+        "crp": 1,
         "hl": null,
         "zergRaw": 26,
         "zerg": 14,
@@ -145836,11 +145836,11 @@
         "revived": 52,
         "deaths": 366,
         "minutes": 847,
-        "rvp": 15,
+        "rvp": 14,
         "crp": 9,
         "hl": null,
         "zergRaw": 26,
-        "zerg": 15,
+        "zerg": 14,
         "status": "softened"
       },
       {
@@ -146424,7 +146424,7 @@
         "revived": 25,
         "deaths": 176,
         "minutes": 799,
-        "rvp": 15,
+        "rvp": 14,
         "crp": 15,
         "hl": null,
         "zergRaw": 16,
@@ -147162,6 +147162,20 @@
         "est": 85
       },
       {
+        "name": "Meshug",
+        "slug": "meshug",
+        "share": 49,
+        "revived": 25,
+        "deaths": 51,
+        "minutes": 125,
+        "rvp": 83,
+        "crp": 66,
+        "hl": null,
+        "zergRaw": null,
+        "zerg": null,
+        "est": 83
+      },
+      {
         "name": "MUFFINOFTERRAN",
         "slug": "muffinofterran",
         "share": 32.6,
@@ -147169,11 +147183,11 @@
         "deaths": 86,
         "minutes": 247,
         "rvp": 58,
-        "crp": 84,
+        "crp": 83,
         "hl": null,
         "zergRaw": null,
         "zerg": null,
-        "est": 84
+        "est": 83
       },
       {
         "name": "DarxxEagle",
@@ -147183,21 +147197,7 @@
         "deaths": 59,
         "minutes": 177,
         "rvp": 81,
-        "crp": 84,
-        "hl": null,
-        "zergRaw": null,
-        "zerg": null,
-        "est": 84
-      },
-      {
-        "name": "Meshug",
-        "slug": "meshug",
-        "share": 49,
-        "revived": 25,
-        "deaths": 51,
-        "minutes": 125,
-        "rvp": 83,
-        "crp": 66,
+        "crp": 83,
         "hl": null,
         "zergRaw": null,
         "zerg": null,
@@ -147305,7 +147305,7 @@
     "cleared": []
   },
   "newbieDiff": {
-    "builtAt": "2026-12-13T23:44:14.082Z",
+    "builtAt": "2026-12-13T23:49:49.423Z",
     "loH": 5,
     "hiH": 250.5,
     "n": 25172,
@@ -231691,7 +231691,7 @@
     "cleared": []
   },
   "assistGap": {
-    "checkedAt": "2026-12-13T23:45:05.517Z",
+    "checkedAt": "2026-12-13T23:50:12.074Z",
     "start": "2026-04-01T13:00:00.000Z",
     "end": "2026-05-07T05:00:00.000Z",
     "url": "https://www.planetside2.com/patch-notes/may-6-hotfix-2026",
@@ -239460,8 +239460,8 @@
     ]
   },
   "tractorMark": {
-    "checkedAt": "2026-12-13T23:44:14.239Z",
-    "rule": "🚜 = infantry % < p25 (72.3%) and (vehicle repair/min ≥ p75 (0.923) or vehicle kills/min ≥ p75 (0.219) of the 2460 players with 2+ h of XP detail), or infantry % < p2 (19.9%)",
+    "checkedAt": "2026-12-13T23:49:49.550Z",
+    "rule": "🚜 = infantry % < p25 (72.3%) and (vehicle repair/min ≥ p75 (0.923) or vehicle kills/min ≥ p75 (0.219) of the 2462 players with 2+ h of XP detail), or infantry % < p2 (19.9%)",
     "cuts": {
       "cut": 72.3,
       "fb": 19.9,
@@ -239469,7 +239469,7 @@
       "rep": 0.923,
       "vk": 0.219
     },
-    "xpPool": 2460,
+    "xpPool": 2462,
     "withInf": 22766,
     "marked": 818,
     "byXp": 365,
@@ -239793,15 +239793,6 @@
         "marked": false
       },
       {
-        "name": "COMANDODEGUERRABR",
-        "slug": "comandodeguerrabr",
-        "inf": 69.4,
-        "rep": 0.873,
-        "vk": 0.098,
-        "xpRatio": 0.95,
-        "marked": false
-      },
-      {
         "name": "OussamaBeenLaging",
         "slug": "oussamabeenlaging",
         "inf": 20,
@@ -239835,6 +239826,15 @@
         "rep": 2.522,
         "vk": 0.206,
         "xpRatio": 2.73,
+        "marked": false
+      },
+      {
+        "name": "Lucifiel",
+        "slug": "lucifiel",
+        "inf": 72.4,
+        "rep": 1.841,
+        "vk": 0.184,
+        "xpRatio": 1.99,
         "marked": false
       }
     ]
