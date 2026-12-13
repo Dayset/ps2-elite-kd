@@ -60,7 +60,7 @@ meterEl.style.setProperty("--y0", METER.y0);
 // Options (⚙ menu, owner 2026-12-13): saved in this browser (OBS keeps
 // its own), applied as classes. The roach sits on the rail with its eyes on
 // the rail's top edge (the laser); its width (% of the meter's width,
-// square sprite) matches --roach-w in the CSS: chibi 100%, old roach 35%.
+// square sprite) matches --roach-w in the CSS: chibi 100%, old roach 80%.
 const OPTS_KEY = "zerg-meter-opts";
 const opts = { name: true, odo: true, noRoach: false, oldRoach: false, allNotches: false, noNotches: false, oldBar: false, hist: true, gap: 0.4, pos: "center", smooth: false };
 try { Object.assign(opts, JSON.parse(localStorage.getItem(OPTS_KEY)) || {}); } catch { /* no storage: defaults */ }
@@ -82,7 +82,7 @@ function applyOpts() {
   for (const n of meterEl.querySelectorAll(".zm-notch")) n.hidden = opts.noNotches;
   meterEl.classList.toggle("zm-old-bar", opts.oldBar);
   roachEl.src = opts.oldRoach ? "assets/zerg-roach.png?v=20261113-roach3" : CHIBI_SRC;
-  roachEl.style.top = `${(-METER.eyeY * (opts.oldRoach ? 0.35 : 1) * METER.aspect * 100).toFixed(3)}%`;
+  roachEl.style.top = `${(-METER.eyeY * (opts.oldRoach ? 0.8 : 1) * METER.aspect * 100).toFixed(3)}%`;
   drawHist();
 }
 
