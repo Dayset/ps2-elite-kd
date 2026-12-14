@@ -37,15 +37,15 @@ import {
 import { formatClock, fmtNum, slugKey, bareName, parseNames, namesEqualIgnoreCase, namesSetKey, niceLinTicks, niceNum, niceLogTicks, formatTick, escapeHtml, makeAbortError, isAbortError, checkAborted, readJsonLS, writeJsonLS } from "./app-util.mjs?v=20261027-z79";
 import { createAnalyze } from "./analyze.mjs?v=20261101-bg1";
 import { createShareAdd } from "./share-add.mjs?v=20261027-z79";
-import { createSharedIndex } from "./shared-index.mjs?v=20261212-hutassist2";
+import { createSharedIndex } from "./shared-index.mjs?v=20261213-statue1";
 import { createNamesField } from "./names-field.mjs?v=20261102-pending1";
 import { initFactionPanel } from "./faction-panel.mjs?v=20261031-fr4";
 import { initServerPanel } from "./server-panel.mjs?v=20261031-sr2";
 import { createOutfitRoster, canTakeName as canTakeNameRule, OUTFIT_MAX_NAMES } from "./outfit-tags.mjs?v=20261101-osrv1";
-import { createStatsTable } from "./stats-table.mjs?v=20261212-hutassist2";
+import { createStatsTable } from "./stats-table.mjs?v=20261213-statue1";
 import { createChartWave } from "./chart-wave.mjs?v=20261029-puregraph1";
-import { createChart } from "./chart.mjs?v=20261212-hutassist2";
-import { createLoader } from "./loader.mjs?v=20261212-hutassist2";
+import { createChart } from "./chart.mjs?v=20261213-statue1";
+import { createLoader } from "./loader.mjs?v=20261213-statue1";
 import { createCacheChips } from "./cache-chips.mjs?v=20261027-z79";
 import { createLocalCache } from "./local-cache.mjs?v=20261027-z79";
 import { createProgress } from "./progress.mjs?v=20261101-bg1";
@@ -62,9 +62,9 @@ import { AIMGAP_HINT, ZERG_HINT, AIMGAP_MISSING, ZERG_MISSING, fmtSigned, diffVa
 import { ZREV_NOTE } from "./zerg-revive.mjs?v=20261024-crowd1";
 import { VDIFF_NOTE } from "./diff-vehicle.mjs?v=20261023-short1";
 import { NBD_NOTE, newbieFactor, newPlayerHours } from "./newbie-diff.mjs?v=20261023-nbh1";
-import { INF_HINT, INF_PENDING_TIP, infTip } from "./infantry.mjs?v=20261212-hutassist2";
-import { vehicleCutTip } from "./vehicle-cut.mjs?v=20261212-hutassist2";
-import { infantryKillsUrl, summarizeInfantryKills } from "./infantry.mjs?v=20261212-hutassist2";
+import { INF_HINT, INF_PENDING_TIP, infTip } from "./infantry.mjs?v=20261213-statue1";
+import { vehicleCutTip } from "./vehicle-cut.mjs?v=20261213-statue1";
+import { infantryKillsUrl, summarizeInfantryKills } from "./infantry.mjs?v=20261213-statue1";
 import { infMedian } from "./tractor.mjs?v=20261024-trac1";
 import { mountWeapons } from "./weapons.mjs?v=20261106-wplink1";
 import { isTouchUi, showHeadTip } from "./head-tip.mjs?v=20261025-loc1";
@@ -114,7 +114,7 @@ import {
   THIN_MARK,
   THIN_NOTE_HEAD,
   thinPlayerLine,
-} from "./player-metrics.mjs?v=20261212-hutassist2";
+} from "./player-metrics.mjs?v=20261213-statue1";
 /** "22 kills / 60 deaths" in the opponent sample (MIN_FIGHTS counts). */
 function fightsText(r) {
   const k = r.sampleKills || 0;
@@ -130,8 +130,8 @@ import { markNote, statMark, confirmedPadderSlugs, isPenalizedPadder, POOP_MARK,
 import { psIviBaseline, psKpmRatio } from "./ps-baseline.mjs?v=20261027-z79";
 import { removedList } from "./opt-out.mjs?v=20261023-proof1";
 import { createPairMatch, PAIR_MATCH_ENABLED } from "./pair-match.mjs?v=20261027-pmoff1"; // t710: 👯 play-pattern match of two names
-import { HUT_MARK, HUT_TIP, HUT_DIFF_NOTE, playMinutes } from "./hut.mjs?v=20261212-hutassist2";
-import { autoMarksHtml } from "./auto-marks.mjs?v=20261212-hutassist2";
+import { HUT_MARK, HUT_TIP, HUT_DIFF_NOTE, playMinutes } from "./hut.mjs?v=20261213-statue1";
+import { autoMarksHtml } from "./auto-marks.mjs?v=20261213-statue1";
 // Account flairs (🪦 inactive, 👴🏽 veteran) from Census character.times: chart name list only.
 import { accountTimes, flairsHtml, flairsFor } from "./flairs.mjs?v=20261118-grave1";
 // Full-name popup for truncated .nm names (tap / long-press on touch); installs itself.
@@ -260,6 +260,7 @@ import {
       get els() { return els; },
       get ghostsOn() { return ghostsOn; }, set ghostsOn(v) { ghostsOn = v; },
       get hutMarked() { return hutMarked; },
+      get statueMarked() { return statueMarked; },
       get IS_PS() { return IS_PS; },
       get isLightTheme() { return isLightTheme; },
       get lastAnalyzedNames() { return lastAnalyzedNames; }, set lastAnalyzedNames(v) { lastAnalyzedNames = v; },
@@ -1020,6 +1021,7 @@ import {
       get els() { return els; },
       get hutBySlug() { return hutBySlug; }, set hutBySlug(v) { hutBySlug = v; },
       get hutMarked() { return hutMarked; },
+      get statueMarked() { return statueMarked; },
       get hutOf() { return hutOf; },
       get IS_PS() { return IS_PS; },
       get isSavedName() { return isSavedName; },
@@ -1266,6 +1268,7 @@ import {
     return e ? e.f : null;
   };
   const hutMarked = (display) => !!(hutBySlug && display && hutBySlug.get(slugKey(display))?.mk); // assist / weapon recipe 🛖 has no factor (2026-12-12)
+  const statueMarked = (display) => !!(hutBySlug && display && hutBySlug.get(slugKey(display))?.stm); // 🗿 Statue (statue.mjs, owner 2026-12-13)
   // 🔀 vehicle damp factor (diff-vehicle.mjs, ranks-lite "vdf") and 🪳 revive / crowd percentiles (zerg-revive.mjs, "rvp" / "crp") by slug; reviewed.json clearances applied at build time.
   // 🐣 newbie factor on a negative 🔀 Diff (newbie-diff.mjs, ranks-lite "nbd").
   // 🐣 "nbh" = new-player hours; liteSlugs = players in this build. A player fetched after

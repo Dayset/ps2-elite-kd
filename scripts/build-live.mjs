@@ -7,7 +7,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
-export const LIVE_JS = "live.mjs?v=20261212-hutassist2";
+export const LIVE_JS = "live.mjs?v=20261213-statue1";
 /** #66: the live page's own CSS (moved out of styles.css), loaded right after styles.css. */
 export const LIVE_CSS = "live.css?v=20261203-launch1";
 

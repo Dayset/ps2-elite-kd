@@ -114,15 +114,15 @@ test("stats table: combined is the visible column after zerg, off the 🧘 Pure 
   assert.ok(src.includes("gBySlug.get(slugKey(r.p.display))"), "G from the lazy full-payload load");
 });
 
-test("pin chain: module still 20261110-cmb1, rankings/app links now 20261212-hutassist2", () => {
+test("pin chain: module still 20261110-cmb1, rankings/app links now 20261213-statue1", () => {
   assert.match(read("rankings.mjs"), /combined-ivi\.mjs\?v=20261110-cmb1/);
   assert.match(read("stats-table.mjs"), /combined-ivi\.mjs\?v=20261110-cmb1/);
-  assert.match(read("shared-index.mjs"), /rankings\.mjs\?v=20261212-hutassist2/);
-  assert.match(read("app.js"), /shared-index\.mjs\?v=20261212-hutassist2/);
-  assert.match(read("app.js"), /stats-table\.mjs\?v=20261212-hutassist2/);
-  assert.match(read("index.html"), /app\.js\?v=20261212-hutassist2/);
-  assert.match(read("live.html"), /app\.js\?v=20261212-hutassist2/);
-  assert.match(read("columns.html"), /columns-example\.mjs\?v=20261212-hutassist2/); // pin chain bumped 2026-12-12 (hutassist2)
+  assert.match(read("shared-index.mjs"), /rankings\.mjs\?v=20261213-statue1/);
+  assert.match(read("app.js"), /shared-index\.mjs\?v=20261213-statue1/);
+  assert.match(read("app.js"), /stats-table\.mjs\?v=20261213-statue1/);
+  assert.match(read("index.html"), /app\.js\?v=20261213-statue1/);
+  assert.match(read("live.html"), /app\.js\?v=20261213-statue1/);
+  assert.match(read("columns.html"), /columns-example\.mjs\?v=20261213-statue1/); // pin chain bumped 2026-12-12 (hutassist2)
 });
 
 test("columns page: combined is a public card with a How-it's-measured section, Pure moved to debug", () => {

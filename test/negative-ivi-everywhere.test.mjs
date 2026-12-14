@@ -32,7 +32,7 @@ test("negative iVi is shown as-is in stats table, live page, kill feed and duels
   assert.equal(en["tier.below"], "Below the rating scale");
   const cx = read("columns-example.mjs");
   assert.doesNotMatch(cx, /Math\.max\(0, .*adjs\)/, "example page no longer floors iVi at 0");
-  assert.match(read("columns.html"), /columns-example\.mjs\?v=20261212-hutassist2/);
+  assert.match(read("columns.html"), /columns-example\.mjs\?v=20261213-statue1/);
 });
 
 test("distribution graph: adjs and combinedivi use sqrt, both floor 0 (negatives as one underflow bar), tier grouping unchanged", () => {

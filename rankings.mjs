@@ -9,9 +9,10 @@ import { t as tr, currentLang } from "./i18n.mjs";
 const tipOf = (c) => (c.id ? tr("tip." + c.id, c.tip || "") : c.tip || "") + (c.tipExtra ? " " + c.tipExtra : "");
 import { compareByCharName } from "./analyze-run.mjs?v=20261101-bg1";
 import { histogram, binIndexOf, percentileOf, shareAtOrAbove, stepDigits, binJumpTarget } from "./dist.mjs?v=20261117-sqrt1";
-import { MIN_FIGHTS_RULE, MIN_FIGHTS_TIP, THIN_METRICS, LEGACY_SAMPLE_MARK, LEGACY_SAMPLE_TIP } from "./player-metrics.mjs?v=20261212-hutassist2";
+import { MIN_FIGHTS_RULE, MIN_FIGHTS_TIP, THIN_METRICS, LEGACY_SAMPLE_MARK, LEGACY_SAMPLE_TIP } from "./player-metrics.mjs?v=20261213-statue1";
 import { PADDING_MARK, PADDING_MARK_TIP, ADJUSTED_MARK, ADJUSTED_MARK_TIP, isPenalizedPadder, POOP_MARK, POOP_TIP } from "./padding.mjs?v=20261023-short1";
-import { HUT_DIFF_NOTE, hutMarkOf } from "./hut.mjs?v=20261212-hutassist2";
+import { HUT_DIFF_NOTE, hutMarkOf } from "./hut.mjs?v=20261213-statue1";
+import { STATUE_MARK, STATUE_TIP } from "./statue.mjs?v=20261213-statue1";
 import { paletteColor } from "./palette.mjs?v=20261010-sav1";
 import { keepSortedColumnVisible } from "./sort-scroll.mjs?v=20261020-wide1";
 import { isTouchUi, showHeadTip } from "./head-tip.mjs?v=20261025-loc1";
@@ -23,22 +24,22 @@ import { groupByTier, openTierIds, pickedInGroup, groupIndexAt, tierOf } from ".
 import { createDistCycler, createWheelSwiper } from "./dist-cycle.mjs?v=20261017-cycle15";
 import { sfx } from "./sfx.mjs?v=20261026-sfx2";
 import { slideSwap, attachDragCarousel } from "./chart-slide.mjs?v=20261020-flick1";
-import { mergeFreshRows } from "./rank-row.mjs?v=20261212-hutassist2";
+import { mergeFreshRows } from "./rank-row.mjs?v=20261213-statue1";
 import { gScores } from "./g-score.mjs?v=20261108-g2f1";
 import { combinedIvI } from "./combined-ivi.mjs?v=20261110-cmb1";
 import { renderAvgPlanetman } from "./average-planetman.mjs?v=20261109-avg3";
 import { readOutfitWorlds } from "./outfit-tags.mjs?v=20261101-osrv1";
 import { layoutLabels, estimateWidth } from "./dist-labels.mjs?v=20261010-sav1";
 import { confirmedPadderSlugs } from "./padding.mjs?v=20261023-short1";
-import { slugKey, bareName } from "./rank-row.mjs?v=20261212-hutassist2";
+import { slugKey, bareName } from "./rank-row.mjs?v=20261213-statue1";
 import { hiddenList } from "./hidden.mjs?v=20261025-oor1";
 // PC | PlayStation rooms (#55): each room ranks its own players only (data/ or data-ps/).
 import { pageRoom, dataPrefix, roomLsKey, psServer } from "./rooms.mjs?v=20261022-ps1";
 import { SERVER_LABEL, serversOfRoom } from "./server-rating.mjs?v=20261031-sr1";
 import { srvKeyOf } from "./srv-key.mjs?v=20261101-srv1";
-import { INF_HINT, INF_PENDING_TIP, infTip } from "./infantry.mjs?v=20261212-hutassist2";
+import { INF_HINT, INF_PENDING_TIP, infTip } from "./infantry.mjs?v=20261213-statue1";
 import { infMedian } from "./tractor.mjs?v=20261024-trac1";
-import { vehicleCutTip } from "./vehicle-cut.mjs?v=20261212-hutassist2";
+import { vehicleCutTip } from "./vehicle-cut.mjs?v=20261213-statue1";
 import { traitPools, aimGap, zergScore } from "./trait-scores.mjs?v=20261027-z79";
 import { zergChargedAdjs, zergFresh } from "./zerg-charge.mjs?v=20261029-zadj2";
 import { pureIvI } from "./pure-ivi.mjs?v=20261029-purevis1";
@@ -46,7 +47,7 @@ import { AIMGAP_HINT, ZERG_HINT, AIMGAP_MISSING, ZERG_MISSING, fmtSigned, DIFF_T
 import { ZREV_NOTE, zergEstimate } from "./zerg-revive.mjs?v=20261024-crowd1";
 import { VDIFF_NOTE } from "./diff-vehicle.mjs?v=20261023-short1";
 import { NBD_NOTE } from "./newbie-diff.mjs?v=20261023-nbh1";
-import { autoMarksHtml, inactiveMark } from "./auto-marks.mjs?v=20261212-hutassist2";
+import { autoMarksHtml, inactiveMark } from "./auto-marks.mjs?v=20261213-statue1";
 import { graveSlot } from "./online-status.mjs?v=20261118-grave1";
 import { playerLuck, loadLuckData, luckPoints, luckCellHtml, luckLabel, luckText, LUCK_HINT_EN } from "./luck-col.mjs?v=20261102-luck5";
 
@@ -357,6 +358,7 @@ export function initRankings(host) {
         hut: idx.hut != null && Number.isFinite(r[idx.hut]) ? r[idx.hut] : null,
         // 🛖 shown where the Diff drop is meaningful (≥ HUT_MARK_MIN) or the assist recipe matches (build-ranks).
         hutMk: idx.hutMk != null && (r[idx.hutMk] === 1 || r[idx.hutMk] === 2) ? r[idx.hutMk] : 0, // 1 = 🛖, 2 = ⛑️ (owner t781u)
+        stm: idx.stm != null && r[idx.stm] === 1 ? 1 : 0, // 🗿 Statue (statue.mjs, owner 2026-12-13), stacks next to 🛖 / 🚜
         // 🔀 vehicle damp factor on positive Diff (diff-vehicle.mjs; null = none) and 🪳 revive percentile (zerg-revive.mjs; null = no XP detail).
         vdf: idx.vdf != null && Number.isFinite(r[idx.vdf]) ? r[idx.vdf] : null,
         rvp: idx.rvp != null && Number.isFinite(r[idx.rvp]) ? r[idx.rvp] : null,
@@ -386,7 +388,7 @@ export function initRankings(host) {
       // recipe badges with no factor at all (owner 2026-12-12), so hutMk stands
       // even when hut is null. reviewed.json "hut": "cleared" is applied at
       // build time (scripts/build-ranks.mjs → null factor, no mark).
-      o.label = o.name + o.mark + (o.poop ? POOP_MARK : "") + (o.hutMk ? hutMarkOf(o.hutMk).mark : "");
+      o.label = o.name + o.mark + (o.poop ? POOP_MARK : "") + (o.hutMk ? hutMarkOf(o.hutMk).mark : "") + (o.stm ? STATUE_MARK : "");
       for (const id of Object.keys(pools)) {
         const v = r[idx[id]];
         o[id] = v;
@@ -691,7 +693,10 @@ export function initRankings(host) {
   /** 🛖 next to the name (owner t504u: auto changes are marked by the name, never inside numeric cells). */
   function hutHtml(r) {
     const hm = r && r.hutMk ? hutMarkOf(r.hutMk) : null;
-    return hm ? `<span class="poop-mark hut-mark" title="${esc(hm.tip)}" aria-label="${esc(hm.tip)}">${hm.mark}</span>` : "";
+    const hut = hm ? `<span class="poop-mark hut-mark" title="${esc(hm.tip)}" aria-label="${esc(hm.tip)}">${hm.mark}</span>` : "";
+    // 🗿 Statue stacks right after 🛖 / ⛑️ (owner 2026-12-13); 🚜 comes from autoMarksHtml after this.
+    const statue = r && r.stm ? `<span class="poop-mark statue-mark" title="${esc(STATUE_TIP)}" aria-label="${esc(STATUE_TIP)}">${STATUE_MARK}</span>` : "";
+    return hut + statue;
   }
   /** PlayStation room: the player's server after the name ("Genudine" / "Ceres"). */
   // 🎬 Solo replay link hidden for now (owner 2026-11-07, whole replay system
@@ -1494,7 +1499,7 @@ export function initRankings(host) {
     const hlItems = [];
     hl.forEach((r, i) => {
       const x = xOf(r[distMetric]);
-      if (x != null) hlItems.push({ r, i, x, text: shortName(r.name) + r.mark + (r.poop ? POOP_MARK : "") + (r.hutMk ? hutMarkOf(r.hutMk).mark : "") });
+      if (x != null) hlItems.push({ r, i, x, text: shortName(r.name) + r.mark + (r.poop ? POOP_MARK : "") + (r.hutMk ? hutMarkOf(r.hutMk).mark : "") + (r.stm ? STATUE_MARK : "") });
     });
     const famly = getComputedStyle(svg).fontFamily || "sans-serif";
     const widthAt = (k, scale) => textWidth(hlItems[k].text, fs * scale, famly);
@@ -1613,7 +1618,7 @@ export function initRankings(host) {
       gm.appendChild(t);
       const shown = fin(v) ? (+v).toFixed(col.digits) : "—";
       const p = r.pcts[distMetric];
-      gm.appendChild(svgEl("title", {}, tr("dist.dotTip", "{label}{mark}{poop}: {col} {shown}{p} · rank #{rank} (current sort){fresh}", { label: r.label, mark: r.mark ? ` (${r.markTip})` : "", poop: (r.poop ? ` (${POOP_TIP})` : "") + (r.hutMk ? ` (${hutMarkOf(r.hutMk).tip})` : ""), col: col.label, shown, p: p != null ? ` · p${p}` : "", rank: r.rank, fresh: r.freshAt ? tr("dist.freshTag", " · {mark} your fresh fetch", { mark: FRESH_MARK }) : "" })));
+      gm.appendChild(svgEl("title", {}, tr("dist.dotTip", "{label}{mark}{poop}: {col} {shown}{p} · rank #{rank} (current sort){fresh}", { label: r.label, mark: r.mark ? ` (${r.markTip})` : "", poop: (r.poop ? ` (${POOP_TIP})` : "") + (r.hutMk ? ` (${hutMarkOf(r.hutMk).tip})` : "") + (r.stm ? ` (${STATUE_TIP})` : ""), col: col.label, shown, p: p != null ? ` · p${p}` : "", rank: r.rank, fresh: r.freshAt ? tr("dist.freshTag", " · {mark} your fresh fetch", { mark: FRESH_MARK }) : "" })));
       marks.appendChild(gm);
     });
     svg.appendChild(leaders);
