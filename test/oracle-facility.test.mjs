@@ -31,7 +31,7 @@ test("odds: sum to 1, all three held = won, more time = closer to even", () => {
   const even = facilityWin(["VS", "NC", "TR"], 20);
   assert.ok(Math.abs(even.VS - 1 / 3) < 1e-9);
   assert.deepEqual(endDist(null, 10), [1 / 3, 1 / 3, 1 / 3]);
-  assert.equal(FAC_LAMBDA, 0.012);
+  assert.equal(FAC_LAMBDA, 0.008, "refit on 518 archived alerts (#135)");
 });
 
 test("orders: take where the faction can reach, hold what it has", () => {
@@ -41,7 +41,7 @@ test("orders: take where the faction can reach, hold what it has", () => {
   const s = facilityState({ zone: 4, sub: "biolab", owners, t: 10, dur: 45, adj });
   assert.deepEqual(s.count, { VS: 0, NC: 2, TR: 1 });
   assert.equal(s.orders.VS.move, "take"); assert.equal(s.orders.VS.name, "Bitol");
-  assert.deepEqual([s.orders.NC.move, s.orders.NC.name], ["take", "Zotz"], "NC can reach Zotz: taking it wins outright");
+  assert.deepEqual([s.orders.NC.move, s.orders.NC.name], ["hold", "Bitol"], "NC already leads 2-1: losing Bitol turns the win into a draw, worth more than taking Zotz");
   assert.equal(s.orders.TR.move, "take"); // TR reaches Acan (next to Zotz)
   assert.equal(facilityState({ zone: 8, sub: "biolab", owners, t: 0, dur: 45 }), null, "Esamir has no 3 Biolabs");
 });
@@ -69,4 +69,24 @@ test("reach uses each facility's own capture minutes (1 min hexes reach where 5 
   assert.equal(facilityState({ zone: 4, sub: "biolab", owners, t: 35, dur: 45, adj, capMin: slow }).win.NC.pct, 0);
   // 20 min left: 4 x 5 min = 20 fits exactly
   assert.ok(facilityState({ zone: 4, sub: "biolab", owners, t: 25, dur: 45, adj, capMin: slow }).win.NC.pct > 0);
+});
+
+test("facilityDist: a tie is a draw, not a coin flip (#135)", async () => {
+  const { facilityDist } = await import("../oracle-worker/src/facility.js");
+  const late = facilityDist(["VS", "NC", "TR"], 1);
+  assert.ok(late.draw > 0.95, "1-1-1 with 1 minute left is almost surely a draw");
+  assert.ok(Math.abs(late.VS + late.NC + late.TR + late.draw - 1) < 1e-9, "sums to 1");
+  assert.deepEqual(facilityDist(["TR", "TR", "TR"], 30), { VS: 0, NC: 0, TR: 1, draw: 0 });
+  const lead = facilityDist(["NC", "NC", "TR"], 1);
+  assert.ok(lead.NC > 0.9 && lead.draw < 0.05);
+  const s = facilityState({ zone: 4, sub: "biolab", owners: { 302000: "VS", 303000: "NC", 304000: "TR" }, t: 40, dur: 45 });
+  assert.ok(s.draw.pct > 50, "state exposes the draw chance");
+  assert.ok(Math.abs(["VS", "NC", "TR"].reduce((t, f) => t + s.win[f].pct, 0) + s.draw.pct - 100) < 0.5);
+});
+
+test("brier scores a facility draw four ways", async () => {
+  const { brier } = await import("../oracle-worker/src/engine.js");
+  assert.equal(brier({ VS: 0, NC: 0, TR: 0, draw: 1 }, "draw"), 0);
+  assert.ok(brier({ VS: 0.3, NC: 0.3, TR: 0.3, draw: 0.1 }, "draw") > brier({ VS: 0.1, NC: 0.1, TR: 0.1, draw: 0.7 }, "draw"));
+  assert.equal(brier({ VS: 1, NC: 0, TR: 0 }, "VS"), 0, "territory slices stay three-way");
 });
