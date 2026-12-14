@@ -399,7 +399,9 @@ export function sliceMinutes(dur) {
 
 /** Brier = Σ(p − o)² / 3 (uniform = 0.2222). */
 export function brier(probs, winner) {
-  return FACS.reduce((s, f) => s + (probs[f] - (f === winner ? 1 : 0)) ** 2, 0) / 3;
+  // Facility alerts carry a `draw` outcome (a tie is its own result): scored 4-way, same /3 scale.
+  const keys = probs.draw != null ? [...FACS, "draw"] : FACS;
+  return keys.reduce((s, f) => s + (probs[f] - (f === winner ? 1 : 0)) ** 2, 0) / 3;
 }
 
 /** Winner from a {VS,NC,TR} score object; "draw" when the top two are equal. */

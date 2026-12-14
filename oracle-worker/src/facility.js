@@ -21,7 +21,7 @@
 
 import { CAPTURE_MINUTES } from "./capture-minutes.gen.js";
 
-export const FAC_LAMBDA = 0.012;
+export const FAC_LAMBDA = 0.008; // refit 2026-12-14 on 518 archived alerts (#135): 4-way Brier 0.1687 vs 0.1714 at 0.012
 export const CAPTURE_MIN = 3; // fallback minutes per hex captured on the way in, where the facility's timer is unknown
 export const FACS3 = ["VS", "NC", "TR"];
 
@@ -86,6 +86,28 @@ export function facilityWin(owners, T, lam = FAC_LAMBDA, reach = null) {
   return Object.fromEntries(FACS3.map((f, i) => [f, w[i]]));
 }
 
+/**
+ * Four-way outcome {VS, NC, TR, draw} (0..1). A draw is any tie for the most targets held (1-1-1, 0-1-1,
+ * nobody holding any): the game ends those as a draw, 209 of 518 archived alerts (#135, 2026-12-14), so
+ * a tie is its own outcome, not a coin flip between the tied factions. Holding all 3 wins at once.
+ */
+export function facilityDist(owners, T, lam = FAC_LAMBDA, reach = null) {
+  if (owners.length === 3 && owners[0] && owners.every((o) => o === owners[0])) {
+    return { ...Object.fromEntries(FACS3.map((f) => [f, f === owners[0] ? 1 : 0])), draw: 0 };
+  }
+  const d = owners.map((o, i) => { const v = endDist(o, T, lam, reach ? reach[i] : undefined); return [...v, Math.max(0, 1 - v[0] - v[1] - v[2])]; });
+  const w = [0, 0, 0], out = { draw: 0 };
+  for (let a = 0; a < 4; a++) for (let b = 0; b < 4; b++) for (let c = 0; c < 4; c++) {
+    const p = d[0][a] * d[1][b] * d[2][c];
+    if (!p) continue;
+    const cnt = [0, 0, 0]; for (const x of [a, b, c]) if (x < 3) cnt[x]++;
+    const m = Math.max(...cnt);
+    const top = [0, 1, 2].filter((i) => cnt[i] === m);
+    if (!m || top.length > 1) out.draw += p; else w[top[0]] += p;
+  }
+  return { ...Object.fromEntries(FACS3.map((f, i) => [f, w[i]])), draw: out.draw };
+}
+
 /** Minutes to capture each lattice node for faction f (0 = already its own): the cheapest way in, weighted per facility. */
 function captureCosts(f, owners, adj, capMin) {
   const nb = new Map();
@@ -130,7 +152,7 @@ export function facilityState({ zone, sub, owners, t, dur, adj = null, lam = FAC
   const T = Math.max(0, dur - t);
   const own = list.map(([fid]) => owners[fid] || null);
   const reach = reachOf(owners, list, T, adj, capMin);
-  const p = facilityWin(own, T, lam, reach);
+  const dist = facilityDist(own, T, lam, reach), p = dist; // outright win chances; the draw is its own outcome
   const count = Object.fromEntries(FACS3.map((f) => [f, own.filter((o) => o === f).length]));
   const canAttack = (fid, f) => !adj || (adj.get(fid) || adj.get(String(fid)) || []).some((n) => owners[n] === f);
   const orders = {};
@@ -141,12 +163,12 @@ export function facilityState({ zone, sub, owners, t, dur, adj = null, lam = FAC
         // hold: what losing it to the likeliest enemy (the one that can reach it, else either) would cost
         const foes = FACS3.filter((g) => g !== f && canAttack(fid, g));
         const loss = Math.max(0, ...(foes.length ? foes : FACS3.filter((g) => g !== f)).map((g) => {
-          const o2 = own.slice(); o2[i] = g; return p[f] - facilityWin(o2, T, lam, reach)[f];
+          const o2 = own.slice(); o2[i] = g; return p[f] - facilityDist(o2, T, lam, reach)[f];
         }));
         if (!best || loss > best.gain) best = { move: "hold", fid, name, gain: loss };
       } else if (canAttack(fid, f)) {
         const o2 = own.slice(); o2[i] = f;
-        const gain = facilityWin(o2, T, lam, reach)[f] - p[f];
+        const gain = facilityDist(o2, T, lam, reach)[f] - p[f];
         if (!best || gain > best.gain) best = { move: "take", fid, name, gain };
       }
     });
@@ -157,7 +179,7 @@ export function facilityState({ zone, sub, owners, t, dur, adj = null, lam = FAC
   }
   return {
     sub, targets: list.map(([fid, name], i) => ({ fid, name, owner: own[i] })), count,
-    win: Object.fromEntries(FACS3.map((f) => [f, { pct: round1(p[f] * 100) }])), orders,
+    win: Object.fromEntries(FACS3.map((f) => [f, { pct: round1(p[f] * 100) }])), draw: { pct: round1(dist.draw * 100) }, orders,
   };
 }
 

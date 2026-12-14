@@ -10,13 +10,13 @@ import { modeFocus, ownerLookup, heatLookup, spawnLookup, pickMode, MODE_KEY, pi
 import { nextPoll } from "./poll.js?v=20261026-mode1";
 import { voiceToggle, voiceTick, bindVoiceMenu } from "./voice.js?v=20261203-say1";
 import { reportPanel } from "./players.js?v=20261102-layout1";
-import { benchPanel, initResults, refreshHistory, renderHist, finalNum, finalUnit } from "./results.js?v=20261114-dur1";
+import { benchPanel, initResults, refreshHistory, renderHist, finalNum, finalUnit } from "./results.js?v=20261214-draw1";
 import { renderAlertSkill } from "./skill-foot.js?v=20261102-globfoot1";
 import { initAuth } from "./auth.js?v=20261028-dev82";
 import { initLocate } from "./locate.js?v=20261112-locate1";
 import { enhance, onSectionExpand, refreshSummary } from "./collapse.js?v=20261026-pulse1";
 import { t as tr, ready } from "../../i18n.mjs";
-import { patchLine, kindName, kindNoteHtml, facilityCmdHtml } from "./other.js?v=20261111-flat1";
+import { patchLine, kindName, kindNoteHtml, facilityCmdHtml } from "./other.js?v=20261214-draw1";
 import { maintNotice, when, schedState, lastOnline, plannedDown, STATUS_URL } from "./maint.js?v=20261101-int1";
 import { fightsCard, popLiveLine } from "./fights.js?v=20261102-conduit1";
 await ready;   // #73: the language file is in before anything renders

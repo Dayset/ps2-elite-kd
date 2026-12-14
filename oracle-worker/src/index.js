@@ -226,7 +226,7 @@ export function dataSuspect(zNow, nowTs, s10, zone, flipsIn10, now, kind = "terr
   return out;
 }
 
-const sliceOf = (w, t) => ({ VS: w.VS.pct / 100, NC: w.NC.pct / 100, TR: w.TR.pct / 100, t: Math.round(t * 10) / 10 });
+const sliceOf = (w, t, draw = null) => ({ VS: w.VS.pct / 100, NC: w.NC.pct / 100, TR: w.TR.pct / 100, ...(draw != null ? { draw: draw / 100 } : {}), t: Math.round(t * 10) / 10 }); // draw: facility alerts only (a tie is its own outcome)
 
 /** Sum of an ended row's own region scores (VS + NC + TR, % of regions). */
 export function finalSum(final) { return FACS.reduce((s, f) => s + (+final[f] || 0), 0); }
@@ -518,14 +518,14 @@ export async function runCycle(env, nowMs = Date.now()) {
         if (slices[label] || t < m) continue;
         if (label === "t0") {
           if (t > 5) continue;
-          if (other) { slices.t0 = sliceOf(state.win, t); changed = true; continue; }
+          if (other) { slices.t0 = sliceOf(state.win, t, state.facility ? state.facility.draw.pct : null); changed = true; continue; }
           const f0 = forecast({ getBin: binGetter(a.zone), kind: alertKind(a.event_id), snapNow: zNow, snap15: null, t: Math.max(t, 0), dur, zeroMomentum: true });
           slices.t0 = sliceOf(f0.win, t);
           if (f0.winRaw) { slices.t0_raw = sliceOf(f0.winRaw, t); slices.t0_v0 = sliceOf(f0.winV0, t); }
           const pa = state.pop_source ? popAdjusted(f0.win, state.pop, Math.max(t, 0)) : null;
           if (pa) slices.t0_pop = sliceOf(pa, t);
         } else if (t <= m + 5) {
-          slices[label] = sliceOf(state.win_tree || state.win, t); // #114: the tree's own number, not the one-faction override
+          slices[label] = sliceOf(state.win_tree || state.win, t, state.facility ? state.facility.draw.pct : null); // #114: the tree's own number, not the one-faction override
           if (cutNow) {
             const c15 = z15 ? cutAwareSnap(z15, a.zone) : null;
             const fc = cutNow.cut.length || (c15 && c15.cut.length)
@@ -658,7 +658,7 @@ export async function runCycle(env, nowMs = Date.now()) {
       benchSettle.push(db.prepare("UPDATE bench SET winner=?, brier=NULL, settled_ts=? WHERE key=?").bind(winner, now, a.key));
     } else if (slices) {
       const b = {};
-      if (FACS.includes(winner)) for (const [k, p] of Object.entries(slices)) b[k] = Math.round(brier(p, winner) * 10000) / 10000;
+      if (FACS.includes(winner) || winner === "draw") for (const [k, p] of Object.entries(slices)) if (winner !== "draw" || p.draw != null) b[k] = Math.round(brier(p, winner) * 10000) / 10000;
       benchSettle.push(db.prepare("UPDATE bench SET winner=?, brier=?, settled_ts=? WHERE key=?").bind(winner, JSON.stringify(b), now, a.key));
     }
   }
