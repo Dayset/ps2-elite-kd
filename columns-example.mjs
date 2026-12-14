@@ -9,11 +9,11 @@
  * (exampleFacts / exampleCard), so Node tests cover them.
  */
 import { t as tr } from "./i18n.mjs";
-import { normalizePlayer, playerMetrics, consistencyParts, MIN_FIGHTS_RULE } from "./player-metrics.mjs?v=20261212-hutassist2";
+import { normalizePlayer, playerMetrics, consistencyParts, MIN_FIGHTS_RULE } from "./player-metrics.mjs?v=20261213-statue1";
 import { RF_SOFT, SPEED_BAND_LOW, SPEED_BAND_HIGH, speedSlowFactor, speedAdjustment, SLOPE_FLOOR, SLOPE_EPS } from "./math.mjs?v=20261114-ysc1";
 import { rfBaseFor } from "./ps-baseline.mjs?v=20261027-z79";
 import { percentileOf, quantile } from "./dist.mjs?v=20261117-sqrt1";
-import { slugKey, bareName } from "./rank-row.mjs?v=20261212-hutassist2";
+import { slugKey, bareName } from "./rank-row.mjs?v=20261213-statue1";
 import { PADDER_PENALTY_REF } from "./padding.mjs?v=20261023-short1";
 import { traitPools, zergScore } from "./trait-scores.mjs?v=20261027-z79";
 import { zergChargedAdjs, ZERG_CHARGE, zergFresh } from "./zerg-charge.mjs?v=20261029-zadj2";

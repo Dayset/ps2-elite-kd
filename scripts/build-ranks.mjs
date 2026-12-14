@@ -37,6 +37,7 @@ import { zergChargedAdjs, ZERG_CHARGE, zergFresh, dayOf } from "../zerg-charge.m
 import { crowdSample, crowdPercentiles, zergEstimate, zergCleared, CROWD_MIN_DEATHS, CROWD_MIN_MIN, REV_SOFT_BAND, REV_CONFIRM, ZEST_MIN, HL_MIN, HL_W } from "../zerg-revive.mjs";
 import { tracXpIds, tracSample, tractorCuts, tractorRule, tractorCleared, TRAC_INF_Q, TRAC_XP_Q, TRAC_FALLBACK_Q, TRAC_XP_MIN } from "../tractor.mjs";
 import { vehDiffStart, vehDiffFactor, vehDiffCleared } from "../diff-vehicle.mjs";
+import { statueMarked, statueCleared, STATUE_RATE_MAX, STATUE_HOURS_MIN } from "../statue.mjs";
 import { percentileOf } from "../dist.mjs";
 import { forensicsSummary, honuSessionUrl } from "../session-forensics.mjs";
 import { hiddenList, isConfirmedCheater } from "../hidden.mjs";
@@ -525,7 +526,7 @@ export function buildRanksWithGuard(dataDir, { known = KNOWN_EXTREMES, zergCharg
   ranks.cols.push("adjsPreVeh"); // 🧘 pre-vehicle/pre-🪳 iVi (see onPlayer); ranks.json only, not lite
   ranks.cols.push("apkLo"); // 🤝~ looser assists per kill for the 🪳 Zerg meter (see onPlayer)
   const reviewedJson = readReviewed(dataDir);
-  const hut = applyHutColumn(ranks, reviewedJson, { playMin, hsSlugs: readHeavySupportSlugs(dataDir), safeBy }); // 🛖 trailing "hut" column (damping factor on positive 🔀 Diff)
+  const hut = applyHutColumn(ranks, reviewedJson, { playMin, hsSlugs: readHeavySupportSlugs(dataDir), safeBy, statueBy: readCaptureRate(dataDir) }); // 🛖 trailing "hut" column (damping factor on positive 🔀 Diff)
   const vehDiff = applyVehDiffColumn(ranks, reviewedJson); // 🔀🚜 trailing "vdf" column (vehicle damp on positive 🔀 Diff)
   const newbieDiff = applyNewbieDiffColumn(ranks, reviewedJson, playMin); // 🐣 trailing "nbd" column (play-time factor on negative 🔀 Diff)
   const zergRevive = applyReviveColumn(ranks, reviewedJson, revShare); // 🪳 trailing "rvp" / "crp" columns (revive / crowd percentiles)
@@ -663,7 +664,25 @@ export function readSafeShare(dataDir) {
   } catch { return new Map(); }
 }
 
-export function applyHutColumn(ranks, reviewed, { playMin = null, hsSlugs = null, safeBy = null } = {}) {
+/**
+ * 🗿 Statue capture rates (owner 2026-12-13, statue.mjs):
+ * data/capture-rate.json { measured, players: { slug: [rate, hours] } },
+ * positives only, written by scripts/build-capture-rate.mjs. Absent slug =
+ * not marked or not measured; absent never marks. Missing file → empty.
+ */
+export function readCaptureRate(dataDir) {
+  try {
+    const j = JSON.parse(fs.readFileSync(path.join(dataDir, "capture-rate.json"), "utf8"));
+    const out = new Map();
+    for (const [slug, v] of Object.entries((j && j.players) || {})) {
+      if (Array.isArray(v) && Number.isFinite(v[0]) && Number.isFinite(v[1])) out.set(slug, [v[0], v[1]]);
+    }
+    out.measured = Number.isFinite(j && j.measured) ? j.measured : out.size;
+    return out;
+  } catch { const out = new Map(); out.measured = 0; return out; }
+}
+
+export function applyHutColumn(ranks, reviewed, { playMin = null, hsSlugs = null, safeBy = null, statueBy = null } = {}) {
   const ix = Object.fromEntries(ranks.cols.map((c, i) => [c, i]));
   const get = (r, k) => (ix[k] != null ? r[ix[k]] : null);
   // playMin: Map slug → estimated play minutes; without the map (tests / old callers) the experience ramp is off (e = 1).
@@ -673,10 +692,10 @@ export function applyHutColumn(ranks, reviewed, { playMin = null, hsSlugs = null
   const weaponCuts = hutWeaponCuts(ranks.rows.map(feat)); // weapon recipe (owner 2026-12-12), cuts from this room
   const colOf = (k) => ranks.rows.map((r) => get(r, k));
   const tp = traitPools({ adjs: colOf("adjs"), ivi: colOf("ivi") });
-  const players = [], cleared = [];
+  const players = [], cleared = [], statuePlayers = [];
   let dieHardBefore = 0, dieHardAfter = 0;
   const r3 = (v) => (Number.isFinite(v) ? Math.round(v * 1000) / 1000 : null);
-  ranks.cols.push("hut", "hutMk");
+  ranks.cols.push("hut", "hutMk", "stm"); // stm = 🗿 Statue (statue.mjs, owner 2026-12-13)
   for (const r of ranks.rows) {
     const g = aimGap(tp, get(r, "adjs"), get(r, "ivi"));
     const f = { ...feat(r), iviPct: g ? g.practice : null };
@@ -698,7 +717,11 @@ export function applyHutColumn(ranks, reviewed, { playMin = null, hsSlugs = null
     let mk = !hutCleared(reviewed, slug) && (diffMk || assist || weapon) ? 1 : null;
     // ⛑️ instead of 🛖 for Heavy support players (owner t781u); reviewed.json "heavySupport": "cleared" keeps 🛖.
     if (mk && hsSlugs && hsSlugs.has(slug) && !hutHsCleared(reviewed, slug)) mk = 2;
-    r.push(h, mk);
+    // 🗿 Statue (statue.mjs): stacks next to 🛖 / ⛑️ / 🚜, badge only.
+    const st = statueBy ? statueBy.get(slug) : null;
+    const stm = st && statueMarked(st[0], st[1]) && !statueCleared(reviewed, slug) ? 1 : null;
+    if (stm) statuePlayers.push({ name, slug, rate: st[0], hours: st[1], hutMk: mk });
+    r.push(h, mk, stm);
     if (g && g.raw >= 33) dieHardBefore++;
     if (after != null && after >= 33) dieHardAfter++;
     if (mk) players.push({ ...info(), diff: after, marked: true, ...(assist ? { assist: true } : {}), ...(weapon ? { weapon: true } : {}), ...(!diffMk && assist ? { assistOnly: true } : {}), ...(!diffMk && weapon ? { weaponOnly: true } : {}), ...(mk === 2 ? { hs: true } : {}) }); // build-log lists only 🛖-marked players (owner t512u); smaller reductions still apply in ranks.json
@@ -723,6 +746,14 @@ export function applyHutColumn(ranks, reviewed, { playMin = null, hsSlugs = null
     assistOnly: players.filter((p) => p.assistOnly).length, // marked by the assist recipe alone, no Diff-drop badge
     weaponMarked: players.filter((p) => p.weapon).length, // weapon-recipe matches among the marked (2026-12-12)
     weaponOnly: players.filter((p) => p.weaponOnly).length, // marked by the weapon recipe alone, no Diff-drop badge
+    statue: { // 🗿 Statue (statue.mjs, owner 2026-12-13): badge only, stacks with 🛖 / 🚜
+      marked: statuePlayers.length,
+      measured: statueBy ? (statueBy.measured ?? statueBy.size) : 0,
+      rateMax: STATUE_RATE_MAX, hoursMin: STATUE_HOURS_MIN,
+      withHut: statuePlayers.filter((p) => p.hutMk).length,
+      rule: `🗿 Statue: lifetime facility captures per lifetime hour under ${STATUE_RATE_MAX} over at least ${STATUE_HOURS_MIN} hours (Census characters_stat_history, scripts/build-capture-rate.mjs, positives only in capture-rate.json; absent never marks). Defence can be earned from the spawn room, capture cannot, so only captures count. About the bottom 2% of experienced players in each room (measured 2026-12-13: PC 301 of 15,458 with 100+ hours, PS 35 of 1,724). Badge only, no score change; stacks next to 🛖 / ⛑️ / 🚜. Owner override: "statue": "cleared" on the data/reviewed.json entry.`,
+      players: statuePlayers.sort((a, b) => a.rate - b.rate),
+    },
     dieHardBefore, dieHardAfter,
     rule: `🛖 safe-spot damping, gradual, all cuts from this build's players. a = (🏃 Activity ÷ cut)², cut = median × (${HUT_ACT_MULT} + (${HUT_ACT_MULT_TOP} − ${HUT_ACT_MULT}) × ⚔️ iVi percentile ÷ 100 × e), a straight line, where e = experience 0 → 1 on estimated play time (lifetime kills ÷ lifetime KPM) from ${pc(HUT_EXP_BAND[0])} to ${pc(HUT_EXP_BAND[1])} of this build's players (new accounts stay near ×${HUT_ACT_MULT}), so weaker players get a lower cut and the top of the board up to ×${HUT_ACT_MULT_TOP} (Activity at or above the cut → no change). w = product of three 0–1 ramps: deaths/min (KPM ÷ K/D) 1 at ${pc(HUT_DPM_BAND[0])} → 0 at ${pc(HUT_DPM_BAND[1])}; 🪖 infantry 0 at ${HUT_INF_BAND[0]}% → 1 at ${HUT_INF_BAND[1]}%; accuracy 1 at the median → 0 at ${pc(HUT_ACC_BAND[1])}. A positive 🔀 Diff × (1 − w × (1 − a)), rounded; a negative Diff is untouched. 🛖 next to the name when Diff drops by ${HUT_MARK_MIN}+ points, or by the assist recipe (owner 2026-12-12, badge only, no Diff change, no survivability gate: 🏃 Activity at/below ${pc(HUT_ASSIST_ACT_Q)}, 🤝 assists/kill at/above ${pc(HUT_ASSIST_APK_Q)}, accuracy at/below ${pc(HUT_ASSIST_ACC_Q)}, 🪖 infantry at least ${HUT_ASSIST_INF_MIN}%; unknown assists never mark), or by the weapon recipe (owner 2026-12-12, badge only, no Diff change: safe-spot weapons (sniper/scout rifles, explosives, rockets, anti-materiel rifles) at least ${Math.round(HUT_WEAPON_SHARE_MIN * 100)}% of foot kills over at least ${HUT_WEAPON_FOOT_MIN} foot kills, raw Diff at least +${HUT_WEAPON_DIFF_MIN}, accuracy at/below ${pc(HUT_WEAPON_ACC_Q)}, headshot rate at/below ${pc(HUT_WEAPON_HSR_Q)}, 🪖 infantry at least ${HUT_WEAPON_INF_MIN}%; unknown weapon share never marks). Owner override: "hut": "cleared" on the data/reviewed.json entry (no 🛖, no damping).`,
     players,
@@ -1383,8 +1414,8 @@ export function buildNames(index, { withFile = false } = {}) {
  * "inflation" rides along for 🪳 Zerg (owner 2026-10-21, trait-scores.mjs): the
  * lower of the 🎈 Inflation and 🤝 Assists percentiles needs the Inflation pool.
  */
-export const LITE_COLS = ["name", "slug", "adjs", "adjs0", "zat", "cons", "apk", "revk", "inf", "infMax", "infVeh", "ivi", "inflation", "hut", "hutMk", "vdf", "rvp", "crp", "nbd", "nbh", "trc"];
-const LITE_DIGITS = { adjs: 1, adjs0: 1, zat: 0, cons: 4, apk: 3, revk: 1, inf: 1, infMax: 1, infVeh: 1, ivi: 1, inflation: 2, hut: 3, hutMk: 0, vdf: 3, rvp: 0, crp: 0, nbd: 3, nbh: 1, trc: 0 };
+export const LITE_COLS = ["name", "slug", "adjs", "adjs0", "zat", "cons", "apk", "revk", "inf", "infMax", "infVeh", "ivi", "inflation", "hut", "hutMk", "stm", "vdf", "rvp", "crp", "nbd", "nbh", "trc"];
+const LITE_DIGITS = { adjs: 1, adjs0: 1, zat: 0, cons: 4, apk: 3, revk: 1, inf: 1, infMax: 1, infVeh: 1, ivi: 1, inflation: 2, hut: 3, hutMk: 0, stm: 0, vdf: 3, rvp: 0, crp: 0, nbd: 3, nbh: 1, trc: 0 };
 export function buildRanksLite(ranks) {
   const ix = LITE_COLS.map((k) => (ranks && Array.isArray(ranks.cols) ? ranks.cols.indexOf(k) : -1));
   if (ix.some((i) => i < 0) || !Array.isArray(ranks.rows)) return null;

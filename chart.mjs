@@ -2,13 +2,14 @@
  * The skill chart: raw / smooth modes, 👻 ghosts, the y-scale and zoom, the SVG drawing (also the 🌊 wave frames), and
  * the chart section's idle / skeleton states (#66: moved out of app.js unchanged).
  */
-import { playerMetrics } from "./player-metrics.mjs?v=20261212-hutassist2";
+import { playerMetrics } from "./player-metrics.mjs?v=20261213-statue1";
 import { bandGhost, cumulativeGhost } from "./ghost.mjs?v=20261027-z79";
 import GHOST_MODEL from "./data/ghost-model.mjs?v=20261010-sav1";
 import { kpmBandCurve, isFiniteNum, X_MAX, bandReliability, clampYZoom, Y_ZOOM_DEFAULT, yScale, windowYValues, applyYZoom, xMaxForZoom, EASY_MAX, HARD_MIN } from "./math.mjs?v=20261114-ysc1";
 import { niceLogTicks, niceLinTicks, formatTick, slugKey } from "./app-util.mjs?v=20261027-z79";
 import { POOP_MARK, POOP_TIP, isPenalizedPadder } from "./padding.mjs?v=20261023-short1";
-import { hutMarkOf } from "./hut.mjs?v=20261212-hutassist2";
+import { hutMarkOf } from "./hut.mjs?v=20261213-statue1";
+import { STATUE_MARK, STATUE_TIP } from "./statue.mjs?v=20261213-statue1";
 import { t as tr } from "./i18n.mjs";
 import { chartFontScale } from "./desk-scale.mjs?v=20261010-sav1";
 import { PURE_IVI_CHARGE } from "./pure-ivi.mjs?v=20261029-purevis1";
@@ -434,10 +435,10 @@ export function createChart($) {
       num.setAttribute("font-size", fz(14));
       num.setAttribute("font-weight", "800");
       num.setAttribute("text-anchor", "end");
-      num.textContent = String(lab.i + 1) + lab.mark.mark + (lab.poop ? POOP_MARK : "") + (lab.hut ? hutMarkOf(lab.hut).mark : "");
-      if (lab.mark.mark || lab.poop || lab.hut) {
+      num.textContent = String(lab.i + 1) + lab.mark.mark + (lab.poop ? POOP_MARK : "") + (lab.hut ? hutMarkOf(lab.hut).mark : "") + (lab.statue ? STATUE_MARK : "");
+      if (lab.mark.mark || lab.poop || lab.hut || lab.statue) {
         const t = $.ns("title");
-        t.textContent = [lab.mark.mark ? `${lab.display}${lab.mark.mark}: ${lab.mark.tip}` : "", lab.poop ? `${lab.display} ${POOP_TIP}` : "", lab.hut ? `${lab.display} ${hutMarkOf(lab.hut).tip}` : ""].filter(Boolean).join("\n");
+        t.textContent = [lab.mark.mark ? `${lab.display}${lab.mark.mark}: ${lab.mark.tip}` : "", lab.poop ? `${lab.display} ${POOP_TIP}` : "", lab.hut ? `${lab.display} ${hutMarkOf(lab.hut).tip}` : "", lab.statue ? `${lab.display} ${STATUE_TIP}` : ""].filter(Boolean).join("\n");
         num.appendChild(t);
       }
       g.appendChild(num);
@@ -969,7 +970,7 @@ export function createChart($) {
         if (!best || (easy && !bestEasy) || (easy === bestEasy && pt.kpm < best.kpm)) ak = k;
       }
       if (ak >= 0) {
-        rs.anchor = { i, col, k: ak, display: p.display, mark: $.playerMark(p), poop: isPenalizedPadder(p.display), hut: $.hutMarked(p.display) };
+        rs.anchor = { i, col, k: ak, display: p.display, mark: $.playerMark(p), poop: isPenalizedPadder(p.display), hut: $.hutMarked(p.display), statue: !!($.statueMarked && $.statueMarked(p.display)) };
         labelAnchors.push({ ...rs.anchor, x: pts[ak].kpm, y: pts[ak].kd });
       }
     });

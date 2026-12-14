@@ -3,7 +3,7 @@
  * (scripts/build-ranks.mjs → data/ranks.json) and ranks.html (a player's own
  * fresher browser copy after "Fetch fresh", t338u) use the SAME code.
  */
-import { normalizePlayer, playerMetrics, shownValue } from "./player-metrics.mjs?v=20261212-hutassist2";
+import { normalizePlayer, playerMetrics, shownValue } from "./player-metrics.mjs?v=20261213-statue1";
 import { markNote, statMark } from "./padding.mjs?v=20261023-short1";
 import { pickNewest, entryFetchedAt } from "./cache-pick.mjs?v=20261010-sav1";
 import { serverOfWorld } from "./server-rating.mjs?v=20261031-sr1";
