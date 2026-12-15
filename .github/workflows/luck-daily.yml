@@ -39,10 +39,17 @@ jobs:
             scripts
             data/players
             data-ps/players
+            .github/actions
 
       - uses: actions/setup-node@v7
         with:
           node-version: "20"
+
+      - name: Pull player data from Cloudflare R2
+        uses: ./.github/actions/r2-pull
+        with:
+          paths: data/players data-ps/players data/ranks-lite.json data-ps/ranks-lite.json data/duel-ivi-player.json data-ps/duel-ivi-player.json data/duel-ivi-fit.json data-ps/duel-ivi-fit.json
+          cache: "false"
 
       - name: Rebuild 🎲 Luck (PC + PS)
         env:
@@ -52,20 +59,10 @@ jobs:
             if [ -n "$REFIT" ]; then node scripts/fit-duel-ivi.mjs "$d"; else node scripts/fit-duel-ivi.mjs "$d" --players-only; fi
           done
 
-      - name: Commit if changed
+      - name: Save if changed
         env:
-          BRANCH: ${{ github.event.repository.default_branch }}
+          CENSUS_PROXY_KEY: ${{ secrets.CENSUS_PROXY_KEY }}
         run: |
-          files="data/duel-ivi-player.json data-ps/duel-ivi-player.json data/duel-ivi-fit.json data-ps/duel-ivi-fit.json"
-          if git diff --quiet -- $files; then echo "🎲 Luck unchanged; no commit."; exit 0; fi
-          git diff --stat -- $files
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -- $files
-          git commit -q -m "chore(luck): daily 🎲 Luck rebuild [bot]"
-          for attempt in 1 2 3 4 5; do
-            if git push -q origin "HEAD:${BRANCH}"; then echo "Pushed."; exit 0; fi
-            echo "Push rejected (attempt $attempt); rebasing…"; sleep $((attempt * 5))
-            git pull -q --rebase origin "$BRANCH" || { git rebase --abort 2>/dev/null; exit 1; }
+          for f in data/duel-ivi-player.json data-ps/duel-ivi-player.json data/duel-ivi-fit.json data-ps/duel-ivi-fit.json; do
+            COMMIT_DIR=$f scripts/ci-commit-push.sh "chore(luck): daily 🎲 Luck rebuild [bot]"
           done
-          echo "::error::Could not push after 5 attempts"; exit 1

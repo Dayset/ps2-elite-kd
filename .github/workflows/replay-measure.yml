@@ -26,6 +26,9 @@ concurrency:
   group: replay-measure
   cancel-in-progress: false
 
+env:
+  CENSUS_PROXY_KEY: ${{ secrets.CENSUS_PROXY_KEY }} # saves data to R2 (scripts/ci-commit-push.sh)
+
 jobs:
   measure:
     runs-on: ubuntu-latest
@@ -38,6 +41,9 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: "22"
+
+      - name: Pull player data from Cloudflare R2
+        uses: ./.github/actions/r2-pull
 
       - name: Git identity
         run: |

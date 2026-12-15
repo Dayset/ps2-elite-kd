@@ -34,6 +34,9 @@ jobs:
         with:
           node-version: "20"
 
+      - name: Pull player data from Cloudflare R2
+        uses: ./.github/actions/r2-pull
+
       - name: Git identity
         run: |
           git config user.name "github-actions[bot]"
@@ -47,6 +50,7 @@ jobs:
         if: steps.gap.outputs.changed == '1'
         env:
           COMMIT_DIR: data-ps/
+          CENSUS_PROXY_KEY: ${{ secrets.CENSUS_PROXY_KEY }} # only to save data-ps/ to R2
           REBUILD_DERIVED: node scripts/build-ranks.mjs --room ps
         run: |
           node scripts/build-ranks.mjs --room ps

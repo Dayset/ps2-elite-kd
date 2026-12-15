@@ -12,7 +12,7 @@
 //    offline. Stats are never stale for more than one refresh.
 //  • Everything else (player cache files, ranks.json, Census/Honu calls) is
 //    not touched: it goes straight to the network as before.
-const VERSION = "20261021-pwa8";
+const VERSION = "20261215-r2";
 const SHELL = "ps2-shell-" + VERSION;
 const DATA = "ps2-data-v1";
 const SCOPE = new URL("./", self.location).href;
@@ -27,7 +27,9 @@ const DATA_FILES = [
   "data/reviewed.json", "data/not-farm.json", "data/farm.json",
   "data/names.json", "data/ranks-lite.json",
 ];
-const DATA_SET = new Set(DATA_FILES.map((p) => new URL(p, SCOPE).pathname));
+// The data files live on Cloudflare R2 behind the cache Worker (data-cdn.js sends the page's fetches there).
+const CDN = "https://ps2-elite-kd-cache.dayset.workers.dev/";
+const DATA_SET = new Set(DATA_FILES.map((p) => CDN + p));
 const STATIC_SET = new Set(STATIC.map((p) => new URL(p, SCOPE).pathname));
 const FRESH_MS = 10 * 60 * 1000;
 const STAMP = "x-sw-fetched-at";
@@ -90,8 +92,8 @@ async function precacheData() {
   const cache = await caches.open(DATA);
   await Promise.all(DATA_FILES.map(async (p) => {
     try {
-      const res = await fetch(new URL(p, SCOPE).href, { cache: "no-cache" });
-      if (res.ok) await cache.put(new URL(p, SCOPE).href, await stamp(res));
+      const res = await fetch(CDN + p, { cache: "no-cache" });
+      if (res.ok) await cache.put(CDN + p, await stamp(res));
     } catch (e) {}
   }));
 }
@@ -167,10 +169,10 @@ async function data(event, req) {
 
 self.addEventListener("fetch", (event) => {
   const req = event.request;
+  if (req.method === "GET" && DATA_SET.has(req.url.split("?")[0])) return event.respondWith(data(event, req));
   if (req.method !== "GET" || !local(req.url)) return; // Census, Honu, imgur…: browser default
   const url = new URL(req.url);
   if (req.mode === "navigate") return event.respondWith(page(req));
-  if (DATA_SET.has(url.pathname)) return event.respondWith(data(event, req));
   if (url.search.includes("v=") || STATIC_SET.has(url.pathname)) return event.respondWith(asset(event, req));
   // anything else: browser default (network + normal HTTP cache)
 });

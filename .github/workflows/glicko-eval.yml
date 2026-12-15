@@ -41,6 +41,8 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: "22"
+      - name: Pull player data from Cloudflare R2
+        uses: ./.github/actions/r2-pull
       - name: Git identity
         run: |
           git config user.name "github-actions[bot]"
