@@ -81,6 +81,10 @@ test("Guide respects the ⚙️ theme picker, not the OS colour scheme", () => {
   assert.doesNotMatch(guide, /prefers-color-scheme/, "OS scheme no longer overrides the picker");
   assert.match(guide, /:root \{\s*color-scheme: dark;\s*--bg: #101215;/, "dark is the default palette");
   assert.match(guide, /html\[data-theme="light"\] \{\s*color-scheme: light;\s*--bg: #f4f4f2;/, "light only when picked");
+  assert.match(guide, /--panel: var\(--surface\)/, "Settings panel follows Guide palette");
+  for (const f of ["styles.css", "dense-advanced-infantry-guide.html", "oracle/index.html"]) {
+    assert.match(read(f), /@media \(max-width: 950px\) \{ \.site-nav \.sn-hide-m \{ display: none; \} \}/, `${f}: bar does not wrap at narrow widths`);
+  }
   // Same early theme snippet on the other picker pages that lacked it.
   for (const f of ["archetypes.html", "online.html", "fresh.html"]) {
     const html = read(f);

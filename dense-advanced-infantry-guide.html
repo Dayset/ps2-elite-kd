@@ -52,6 +52,8 @@
         --code-bg: #ececea;
         --shadow: 0 1px 2px rgba(20, 24, 30, .08);
       }
+      /* Site token aliases for page-settings.mjs (⚙️ panel). */
+      :root { --panel: var(--surface); --text: var(--ink); --dim: var(--ink-2); --border: var(--line); --ctrl-btn-bg: var(--surface-2); }
       /* ---- shared site nav (same rules as styles.css, token names of this page) ---- */
       .site-nav { display: flex; align-items: center; flex-wrap: wrap; background: var(--surface); border-bottom: 1px solid var(--line); padding: 0 10px; position: sticky; top: 0; z-index: 60; }
       .site-nav a { padding: 10px 10px; font-size: 0.85rem; color: var(--ink-2); text-decoration: none; border-bottom: 2px solid transparent; white-space: nowrap; }
@@ -60,7 +62,8 @@
       .site-nav .sn-brand { font-weight: 700; color: var(--ink); margin-right: 10px; }
       .site-nav .sn-spacer { flex: 1; }
       @media (max-width: 1200px) { .site-nav a { padding: 10px 6px; font-size: 0.8rem; } }
-      @media (max-width: 700px) { .site-nav a { padding: 9px 7px; font-size: 0.78rem; } .site-nav .sn-hide-m { display: none; } }
+      @media (max-width: 950px) { .site-nav .sn-hide-m { display: none; } }
+      @media (max-width: 700px) { .site-nav a { padding: 9px 7px; font-size: 0.78rem; } }
       * { box-sizing: border-box; }
       html { scroll-behavior: smooth; }
       @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
