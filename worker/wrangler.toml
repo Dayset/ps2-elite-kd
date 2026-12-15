@@ -56,3 +56,12 @@ service = "ps2-oracle"
 [[r2_buckets]]
 binding = "DATA"
 bucket_name = "ps2-elite-kd-data"
+
+# 🛡️ Bot guard for the public data reads (data-store.js dataGuard): per visitor IP, per Cloudflare location.
+[[ratelimits]]
+name = "DATA_LIMIT"
+namespace_id = "1001"
+
+  [ratelimits.simple]
+  limit = 300
+  period = 60

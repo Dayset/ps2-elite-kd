@@ -23,6 +23,20 @@ export async function siteFetch(url, init, fallback = (u, o) => fetch(u, o)) {
   return fallback(url, init);
 }
 
+// Bot guard for public reads (R2 reads and Worker requests are billed): the site's own fetches are
+// cross-origin, so browsers always send its Origin. Jobs send the key; the oracle's service binding
+// carries no CF-Connecting-IP. Everyone else: no crawlers, and at most DATA_LIMIT reads a minute per IP.
+const BAD_UA = /^$|bot\b|crawl|spider|slurp|scrapy|python-|curl\/|wget|go-http|java\/|httpclient|okhttp|headless|ahrefs|semrush|bytespider|petalbot|gptbot|ccbot|claudebot|amazonbot/i;
+export async function dataGuard(request, env, allowed, safeEqual) {
+  const key = typeof env.CENSUS_PROXY_KEY === "string" ? env.CENSUS_PROXY_KEY : "";
+  const ip = request.headers.get("CF-Connecting-IP");
+  if (!ip || (key && safeEqual(request.headers.get("X-Proxy-Key") || "", key))) return null;
+  const no = (status, extra) => new Response(null, { status, headers: { "Access-Control-Allow-Origin": "*", "Cache-Control": "no-store", ...extra } });
+  if (!allowed(request.headers.get("Origin")) || BAD_UA.test(request.headers.get("User-Agent") || "")) return no(403);
+  if (env.DATA_LIMIT && !(await env.DATA_LIMIT.limit({ key: ip })).success) return no(429, { "Retry-After": "60" });
+  return null;
+}
+
 export async function dataRoute(request, env, safeEqual) {
   const key = new URL(request.url).pathname.slice(1);
   const pub = { "Access-Control-Allow-Origin": "*", "Access-Control-Expose-Headers": "ETag" };
