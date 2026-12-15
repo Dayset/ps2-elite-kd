@@ -9,6 +9,7 @@
  * (exampleFacts / exampleCard), so Node tests cover them.
  */
 import { t as tr } from "./i18n.mjs";
+import { dataFetch } from "./data-cdn.mjs?v=20261215-r2";
 import { normalizePlayer, playerMetrics, consistencyParts, MIN_FIGHTS_RULE } from "./player-metrics.mjs?v=20261213-statue1";
 import { RF_SOFT, SPEED_BAND_LOW, SPEED_BAND_HIGH, speedSlowFactor, speedAdjustment, SLOPE_FLOOR, SLOPE_EPS } from "./math.mjs?v=20261114-ysc1";
 import { rfBaseFor } from "./ps-baseline.mjs?v=20261027-z79";
@@ -198,7 +199,7 @@ if (typeof document !== "undefined") {
       (ranksP ||= fetch("data/ranks.json", { cache: "no-cache" }).then((r) => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`)))));
     const fileCache = new Map();
     const loadFile = (slug) => {
-      if (!fileCache.has(slug)) fileCache.set(slug, fetch(`data/players/${slug}.json`, { cache: "no-cache" }).then((r) => (r.ok ? r.json() : null)).catch(() => null));
+      if (!fileCache.has(slug)) fileCache.set(slug, dataFetch(`data/players/${slug}.json`, { cache: "no-cache" }).then((r) => (r.ok ? r.json() : null)).catch(() => null));
       return fileCache.get(slug);
     };
     let pools = null;

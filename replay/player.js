@@ -5,6 +5,7 @@
 import { Soldier, loadRigs, FX } from './soldier.js?v=20261103-celeb1';
 import { STATES, FILLERS, PHASES, phaseOf } from './states.js';
 import { shardOf, slugOf } from './shard.mjs';
+import { dataFetch } from '../data-cdn.mjs?v=20261215-r2';
 import { toDoc } from './doc.mjs?v=20261103-pair1';
 import { pairOf, pairStatus, pairRow, defaultRival, rankedRivals, MED_KEYS, MED_FALLBACK } from './pair.mjs?v=20261103-pair1';
 import { profileOf, shotsPerSec, toProfile, FALLBACK } from './weapons.mjs?v=20261103-weap1';
@@ -108,7 +109,7 @@ const slug = slugOf(rawName);
 const room = q.get('room') === 'ps' ? 'ps' : 'pc';
 const dataDir = room === 'ps' ? '../data-ps' : '../data';
 const idk = room === 'ps' ? rawName.toLowerCase() : slug;
-const getJson = async (u) => { try { const r = await fetch(u); return r.ok ? await r.json() : null; } catch { return null; } };
+const getJson = async (u) => { try { const r = await dataFetch(u); return r.ok ? await r.json() : null; } catch { return null; } }; // data/ files: Cloudflare R2 first, repo fallback
 const [meta, shard, catalog, profiles] = await Promise.all([getJson(`${dataDir}/replay/meta.json`),
   idk ? getJson(`${dataDir}/replay/${shardOf(idk)}.json`) : null, getJson('../assets/weapons/catalog.json'),
   getJson('../assets/weapons/profiles.json')]);

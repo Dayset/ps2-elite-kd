@@ -732,6 +732,7 @@
   <script type="module">
     import { stalkerRuleText, reviewRuleText, anomalyRuleText, paddingRuleText } from "./red-flags.mjs?v=20261023-agap1";
     import { groupOutliers } from "./outlier-guard.mjs?v=20261101-dismiss1";
+    import { dataFetch } from "./data-cdn.mjs?v=20261215-r2";
     import { classifyBins, CHART_LABELS } from "./bins.mjs?v=20261010-sav1";
     import { forensicsRuleText } from "./session-forensics.mjs?v=20261010-sav1";
     import { reviewDecision, CLEARING_DECISIONS, PADDING_BORDERLINE_SHARE, ADJUSTED_BORDERLINE_SHARE } from "./padding.mjs?v=20261023-short1";
@@ -996,7 +997,7 @@
       $("lrCount").classList.toggle("hot", players.length > 0);
       if (!players.length) { $("liveReview").innerHTML = '<div class="st-dim">Nobody right now: the live-cache tests pass.</div>'; return; }
       const facts = await Promise.all(players.map(async (p) => {
-        try { const r = await fetch("data/players/" + encodeURIComponent(p.slug) + ".json", { cache: "no-store" }); return r.ok ? ((await r.json()).player || null) : null; } catch { return null; }
+        try { const r = await dataFetch("data/players/" + encodeURIComponent(p.slug) + ".json", { cache: "no-store" }); return r.ok ? ((await r.json()).player || null) : null; } catch { return null; }
       }));
       const body = players.map((p, i) => {
         const f = facts[i] || {}, a = f.assists || {};

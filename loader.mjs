@@ -7,6 +7,7 @@ import { entryFetchedAt, pickNewest } from "./cache-pick.mjs?v=20261010-sav1";
 import { censusQueryName, NameLoadError, classifyLoadError, isTransientKind } from "./analyze-run.mjs?v=20261101-bg1";
 import { parsePsKey, censusNsBase, PS_SERVERS, nsOfBase } from "./rooms.mjs?v=20261022-ps1";
 import { CENSUS_SERVICE_ID } from "./config.mjs?v=20261010-sav1";
+import { DATA_CDN } from "./data-cdn.mjs?v=20261215-r2";
 import { t as tr } from "./i18n.mjs";
 import { censusRequest, OPPONENT_TOP_N, fetchPlayerCensus } from "./census-fetch.mjs?v=20261010-sav1";
 import { kpmCurve } from "./math.mjs?v=20261114-ysc1";
@@ -88,7 +89,7 @@ export function createLoader($) {
     if (!$.IS_PS) candidates.push(`data/players/${key}.json`);
     const seen = new Set();
     const unique = [];
-    for (const p of candidates) {
+    for (const p of candidates.flatMap((c) => [DATA_CDN + c, c])) { // Cloudflare R2 copy first, repo fallback
       if (!p || seen.has(p)) continue;
       seen.add(p);
       unique.push(p);
