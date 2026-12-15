@@ -8,13 +8,15 @@ inputs:
     description: Paths to pull (space-separated)
     default: data data-ps
   cache:
-    description: Warm start from the last pulled copy (actions/cache); off for sparse checkouts
+    description: Save the pulled copy for later runs (actions/cache); off for sparse checkouts. Every run starts from the last saved copy.
     default: "true"
+  key:
+    description: CENSUS_PROXY_KEY, so the cache Worker's bot guard lets the reads through (jobs without it in env)
+    default: ""
 runs:
   using: composite
   steps:
-    - if: inputs.cache == 'true'
-      uses: actions/cache/restore@v6
+    - uses: actions/cache/restore@v6
       with:
         path: |
           data
@@ -23,6 +25,8 @@ runs:
         restore-keys: r2-data-
     - id: pull
       shell: bash
+      env:
+        CENSUS_PROXY_KEY: ${{ inputs.key || env.CENSUS_PROXY_KEY }}
       run: |
         git rev-parse HEAD > .git/r2-start
         node scripts/r2-sync.mjs --pull ${{ inputs.paths }}
@@ -31,7 +35,7 @@ runs:
         git add -A -- ${{ inputs.paths }}
         git -c user.name=bot -c user.email=bot@localhost commit -q --no-verify --allow-empty -m "R2 snapshot (local only)"
     # Save a fresh copy only when it saved a lot of downloads, so caches don't churn on every run.
-    - if: inputs.cache == 'true' && fromJSON(steps.pull.outputs.downloaded || '0') > 300
+    - if: inputs.cache == 'true' && fromJSON(steps.pull.outputs.downloaded || '0') > 100
       uses: actions/cache/save@v6
       with:
         path: |

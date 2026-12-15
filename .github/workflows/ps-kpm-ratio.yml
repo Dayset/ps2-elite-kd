@@ -36,6 +36,8 @@ jobs:
 
       - name: Pull player data from Cloudflare R2
         uses: ./.github/actions/r2-pull
+        with:
+          key: ${{ secrets.CENSUS_PROXY_KEY }}
 
       - name: Git identity
         run: |

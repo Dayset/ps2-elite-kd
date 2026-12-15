@@ -22,6 +22,8 @@ jobs:
         with: { node-version: 22 }
       - name: Pull player data from Cloudflare R2
         uses: ./.github/actions/r2-pull
+        with:
+          key: ${{ secrets.CENSUS_PROXY_KEY }}
       - name: npm test
         run: |
           # the runner image ships google-chrome, which the browser tests would find and run here in parallel:
@@ -44,6 +46,8 @@ jobs:
         with: { node-version: 22 }
       - name: Pull player data from Cloudflare R2
         uses: ./.github/actions/r2-pull
+        with:
+          key: ${{ secrets.CENSUS_PROXY_KEY }}
       - run: npm i --no-save playwright
       - run: npx playwright install --with-deps chromium
       - name: Put Chromium on PATH
