@@ -6,8 +6,37 @@
     <meta name="color-scheme" content="light dark" />
     <link rel="icon" href="data:," />
     <title>Dense Advanced Infantry Guide — PlanetSide 2</title>
+    <script>
+      // Same theme key as the main page (set before paint): the ⚙️ picker
+      // wins over the OS colour scheme; dark is the site default.
+      try {
+        if (localStorage.getItem("ps2-elite-kd-theme") === "light") {
+          document.documentElement.setAttribute("data-theme", "light");
+        }
+      } catch (e) {}
+    </script>
     <style>
+      /* Theme follows the site ⚙️ picker (ps2-elite-kd-theme), not the OS:
+         dark by default like every other page, light only when picked. */
       :root {
+        color-scheme: dark;
+        --bg: #101215;
+        --surface: #181b1f;
+        --surface-2: #20242a;
+        --ink: #e8eaec;
+        --ink-2: #b6bcc4;
+        --ink-3: #8b929d;
+        --line: #2e333b;
+        --accent: #e07b3f;
+        --accent-soft: #3a2718;
+        --good: #5cb87e;
+        --warn: #d9a84e;
+        --bad: #e06a5c;
+        --code-bg: #20242a;
+        --shadow: 0 1px 2px rgba(0, 0, 0, .35);
+      }
+      html[data-theme="light"] {
+        color-scheme: light;
         --bg: #f4f4f2;
         --surface: #ffffff;
         --surface-2: #ececea;
@@ -23,24 +52,8 @@
         --code-bg: #ececea;
         --shadow: 0 1px 2px rgba(20, 24, 30, .08);
       }
-      @media (prefers-color-scheme: dark) {
-        :root {
-          --bg: #101215;
-          --surface: #181b1f;
-          --surface-2: #20242a;
-          --ink: #e8eaec;
-          --ink-2: #b6bcc4;
-          --ink-3: #8b929d;
-          --line: #2e333b;
-          --accent: #e07b3f;
-          --accent-soft: #3a2718;
-          --good: #5cb87e;
-          --warn: #d9a84e;
-          --bad: #e06a5c;
-          --code-bg: #20242a;
-          --shadow: 0 1px 2px rgba(0, 0, 0, .35);
-        }
-      }
+      /* Site token aliases for page-settings.mjs (⚙️ panel). */
+      :root { --panel: var(--surface); --text: var(--ink); --dim: var(--ink-2); --border: var(--line); --ctrl-btn-bg: var(--surface-2); }
       /* ---- shared site nav (same rules as styles.css, token names of this page) ---- */
       .site-nav { display: flex; align-items: center; flex-wrap: wrap; background: var(--surface); border-bottom: 1px solid var(--line); padding: 0 10px; position: sticky; top: 0; z-index: 60; }
       .site-nav a { padding: 10px 10px; font-size: 0.85rem; color: var(--ink-2); text-decoration: none; border-bottom: 2px solid transparent; white-space: nowrap; }
@@ -48,7 +61,9 @@
       .site-nav a.sn-active { color: var(--ink); font-weight: 700; border-bottom-color: var(--accent); }
       .site-nav .sn-brand { font-weight: 700; color: var(--ink); margin-right: 10px; }
       .site-nav .sn-spacer { flex: 1; }
-      @media (max-width: 700px) { .site-nav a { padding: 9px 7px; font-size: 0.78rem; } .site-nav .sn-hide-m { display: none; } }
+      @media (max-width: 1200px) { .site-nav a { padding: 10px 6px; font-size: 0.8rem; } }
+      @media (max-width: 950px) { .site-nav .sn-hide-m { display: none; } }
+      @media (max-width: 700px) { .site-nav a { padding: 9px 7px; font-size: 0.78rem; } }
       * { box-sizing: border-box; }
       html { scroll-behavior: smooth; }
       @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
@@ -308,6 +323,7 @@
     <nav style="display:contents" aria-label="Main">
         <a class="sn-brand" href="index.html">⚔️ PS2 Elite</a>
         <a href="index.html">📊 Players</a>
+        <a href="online.html">🟢 Online now</a>
         <a href="weapon-compare.html">⚖️ Weapons</a>
         <a href="oracle/">🔮 Oracle</a>
         <a href="outfits.html">🛡️ Outfits</a>
@@ -346,6 +362,7 @@
             <li><a href="#classes">Per-class essentials</a></li>
             <li><a href="#currency">What still holds</a></li>
             <li><a href="#fpsdps">FPS and DPS</a></li>
+            <li><a href="#archetypes">Player archetypes</a></li>
           </ol>
         </nav>
 
@@ -1164,6 +1181,20 @@
             </ul>
 
             <p><strong>The short version:</strong> raise FPS first — it is the only change that improves every weapon you own, because it raises the accuracy that turns paper DPS into real DPS. Then pick the DPS you can actually land.</p>
+          </section>
+
+          <!-- ============ 14 PLAYER ARCHETYPES ============ -->
+          <section id="archetypes">
+            <h2><span class="no">14</span> Player archetypes</h2>
+            <p class="sub">The mechanics above decide fights. Archetypes describe the player holding the mouse: groups by how people actually play, from the stats this site already collects.</p>
+            <p>The <a href="archetypes.html">🧬 Player archetypes</a> page sorts every tracked player into exactly one of eleven groups. The rules run in order and the first match wins, so the groups are reproducible from the site's own numbers — no black box. In tree order: 🚜 Vehicle-heavy, 🪳 Zerg-rider, ⛰️ Peaky, 🎯 Selective, ⚔️ Elite solo, 🏃 Fast grinder, 🫧 Soft-fight, 🧱 Steady, 🛡️ Solid, 🧑‍🚀 Mid and 📉 Below scale.</p>
+            <ul>
+              <li><strong>Find your own:</strong> type a name on the archetypes page to see which group a player lands in, and why.</li>
+              <li><strong>Read a group:</strong> click a row for its live medians and its top 10 players by ⚔️ iVi. Medians move when the data refreshes.</li>
+              <li><strong>Two rooms:</strong> PC and PlayStation are computed separately, from their own ranks.</li>
+              <li><strong>Not a verdict:</strong> archetypes are automated groupings from public stats. A label says how the numbers look, not what a player is worth — the columns behind it are explained on the <a href="columns.html">📖 Columns</a> page.</li>
+            </ul>
+            <p><a href="archetypes.html"><strong>Open 🧬 Player archetypes →</strong></a></p>
           </section>
 
           <footer>
