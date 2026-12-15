@@ -27,7 +27,18 @@
   <meta name="twitter:title" content="PS2 Elite — who is online now" />
   <meta name="twitter:description" content="Every PlanetSide 2 player online right now (Honu), with server and the PS2 Elite stats we collect." />
   <meta name="twitter:image" content="https://dayset.github.io/ps2-elite-kd/assets/placeholder-graph.png" />
-  <link rel="stylesheet" href="styles.css?v=20261214-pg1" />
+  <script>
+    // Same theme key as the main page (set before paint).
+    try {
+      if (localStorage.getItem("ps2-elite-kd-theme") === "light") {
+        document.documentElement.setAttribute("data-theme", "light");
+      }
+      if (localStorage.getItem("ps2-elite-kd-bg-image") === "0") {
+        document.documentElement.classList.add("no-bg-image");
+      }
+    } catch (e) {}
+  </script>
+  <link rel="stylesheet" href="styles.css?v=20261215-nav1" />
   <style>
     /* Online page only: filter controls and sortable headers on top of styles.css. */
     .online-filters { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: end; }
@@ -71,6 +82,7 @@
     <nav style="display:contents" aria-label="Main">
         <a class="sn-brand" href="index.html">⚔️ PS2 Elite</a>
         <a href="index.html">📊 Players</a>
+        <a href="online.html" class="sn-active">🟢 Online now</a>
         <a href="weapon-compare.html">⚖️ Weapons</a>
         <a href="oracle/">🔮 Oracle</a>
         <a href="outfits.html">🛡️ Outfits</a>
@@ -81,15 +93,6 @@
         <a href="privacy.html" class="sn-hide-m">🔒 Privacy</a>
     </nav>
   </header>
-
-  <nav class="sub-nav" aria-label="Players">
-    <a href="index.html">📊 Players</a>
-    <a href="live.html" hidden>🎥 Live feed</a>
-    <a href="columns.html">📖 Columns</a>
-    <a href="online.html" class="sn-active">🟢 Online now</a>
-    <a href="archetypes.html">🧬 Archetypes</a>
-    <a href="fresh.html" hidden>😈 Fresh</a>
-  </nav>
 
 
   <main class="pg-wrap">
