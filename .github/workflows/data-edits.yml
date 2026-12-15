@@ -1,0 +1,43 @@
+name: Data edits to R2
+
+# The player database lives on Cloudflare R2 (scripts/r2-sync.mjs). A data/ or data-ps/ file added or changed by a
+# commit pushed to main (a hand fix such as hidden.json or reviewed.json) is uploaded to R2 here, so it reaches
+# the site and the jobs. Files deleted in git are never deleted on R2.
+
+on:
+  push:
+    branches: [main]
+    paths: ["data/**", "data-ps/**"]
+  workflow_dispatch:
+    inputs:
+      before:
+        description: "Upload data files changed since this commit (catch-up)"
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: data-edits
+  cancel-in-progress: false
+
+jobs:
+  put:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+      - name: Upload the edited files
+        env:
+          BEFORE: ${{ github.event.inputs.before || github.event.before }}
+          CENSUS_PROXY_KEY: ${{ secrets.CENSUS_PROXY_KEY }}
+        run: |
+          case "$BEFORE" in ""|0000000000000000000000000000000000000000) echo "No earlier commit to compare with."; exit 0;; esac
+          git fetch -q --depth=1 origin "$BEFORE"
+          files=$(git diff --name-only --diff-filter=AMR "$BEFORE" HEAD -- data data-ps)
+          [ -n "$files" ] || { echo "No data files added or changed."; exit 0; }
+          echo "$files"
+          node scripts/r2-sync.mjs --put $files

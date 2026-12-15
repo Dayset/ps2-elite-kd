@@ -1,6 +1,6 @@
 # How the shared cache works
 
-The static Pages site can't write to `data/`. Instead, a GitHub Actions workflow commits player snapshots automatically, with no manual steps. The goal is every PC player who actually plays (up to about 12,000), kept fresh based on how active they are.
+The player database (`data/`, `data-ps/`) lives on Cloudflare R2 (bucket `ps2-elite-kd-data`), served by the cache Worker. GitHub Actions workflows refresh it automatically, with no manual steps. The goal is every PC player who actually plays (up to about 12,000), kept fresh based on how active they are.
 
 ## Components
 
@@ -11,7 +11,11 @@ The static Pages site can't write to `data/`. Instead, a GitHub Actions workflow
 | `scripts/discovery.mjs` | Finds new players and applies the refresh tiers and cap. |
 | `scripts/build-ranks.mjs` | Builds `data/ranks.json` after each refresh. |
 | Cloudflare Worker `ps2-elite-kd-cache` | Restarts the chain when it stops, and proxies `/census` for Actions. Serves the R2 copy of `data/` and `data-ps/` at `/data/…` and `/data-ps/…`. |
-| `.github/workflows/r2-sync.yml` | Mirrors `data/` and `data-ps/` to the R2 bucket `ps2-elite-kd-data` after each refresh and every 30 minutes (`scripts/r2-sync.mjs`). |
+| `scripts/r2-sync.mjs`, `.github/actions/r2-pull` | Every data job pulls `data/` and `data-ps/` from R2 first (a cached copy plus only the changed files), and `scripts/ci-commit-push.sh` saves its changes back to R2. Nothing is committed to git. Jobs that run at the same time keep each other's files. |
+| `.github/workflows/data-edits.yml` | A `data/` or `data-ps/` file added or changed in a commit pushed to `main` (a hand fix) is uploaded to R2. Deleting a file in git doesn't delete it on R2. |
+| `data-cdn.js` | Loaded first on every page that reads data: the page's fetches of `data/…` and `data-ps/…` go to R2 first, with the site's copy as the fallback. |
+
+To work with current data locally, run `node scripts/r2-sync.mjs --pull` (reads are public).
 
 ## Runs
 
@@ -21,7 +25,7 @@ The static Pages site can't write to `data/`. Instead, a GitHub Actions workflow
 - GitHub's own `17 * * * *` schedule is a last-resort fallback. It hasn't been firing.
 - **Priority:** a one-time format sync (and the 200-opponent upgrade) runs first. While it lasts, new names only get leftover time. After that, when both are waiting, due refreshes get the first half of a run and new names get the rest.
 - **On-demand runs:** a dispatch with `names` (from the Worker, or **Actions → Run workflow**) refreshes only those names, at 2 requests per second. Names that succeed are added to `watchlist.txt`. These runs queue behind a running background run and never cancel it.
-- **One commit per run**, because GitHub Pages allows about 10 builds per hour. No commit happens if no player file changed.
+- **One save to R2 per run.** Nothing is saved if no player file changed.
 - Each run re-enables the workflow, so GitHub's 60-day inactivity rule can't turn it off.
 
 ## Discovery
@@ -86,7 +90,7 @@ Each run writes `status.json` → `size`:
 
 `sizeWarning` turns true once the repo or `data/` reaches 700 MB. The build log shows a 💾 size line.
 
-If the warning fires, back up manually first. Then move player files to Cloudflare R2. Don't rewrite history before the backup.
+The player files moved to Cloudflare R2 on 2026-12-15, so `data/` in git no longer grows.
 
 ## Player data
 

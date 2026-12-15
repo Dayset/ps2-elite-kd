@@ -58,6 +58,10 @@ jobs:
         with:
           node-version: "20"
 
+      - name: Pull player data from Cloudflare R2
+        if: github.event.inputs.mode != 'probe'
+        uses: ./.github/actions/r2-pull
+
       - name: Git identity
         run: |
           git config user.name "github-actions[bot]"

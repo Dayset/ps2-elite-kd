@@ -1,0 +1,40 @@
+name: Pull player data from R2
+description: >
+  Makes data/ and data-ps/ (or the given paths) match Cloudflare R2, where the player database lives,
+  and commits that state locally (never pushed), so the job's git status / checkout -- data/ work as before.
+  scripts/ci-commit-push.sh then saves the job's changes back to R2.
+inputs:
+  paths:
+    description: Paths to pull (space-separated)
+    default: data data-ps
+  cache:
+    description: Warm start from the last pulled copy (actions/cache); off for sparse checkouts
+    default: "true"
+runs:
+  using: composite
+  steps:
+    - if: inputs.cache == 'true'
+      uses: actions/cache/restore@v6
+      with:
+        path: |
+          data
+          data-ps
+        key: r2-data-${{ github.run_id }}-${{ github.run_attempt }}
+        restore-keys: r2-data-
+    - id: pull
+      shell: bash
+      run: |
+        git rev-parse HEAD > .git/r2-start
+        node scripts/r2-sync.mjs --pull ${{ inputs.paths }}
+    - shell: bash
+      run: |
+        git add -A -- ${{ inputs.paths }}
+        git -c user.name=bot -c user.email=bot@localhost commit -q --no-verify --allow-empty -m "R2 snapshot (local only)"
+    # Save a fresh copy only when it saved a lot of downloads, so caches don't churn on every run.
+    - if: inputs.cache == 'true' && fromJSON(steps.pull.outputs.downloaded || '0') > 300
+      uses: actions/cache/save@v6
+      with:
+        path: |
+          data
+          data-ps
+        key: r2-data-${{ github.run_id }}-${{ github.run_attempt }}
