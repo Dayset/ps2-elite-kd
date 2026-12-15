@@ -50,7 +50,7 @@ jobs:
         run: |
           # The refresh job may have counted Honu calls meanwhile: add this run's
           # requests on top of the newest counter instead of overwriting it.
-          curl -fsS "https://ps2-elite-kd-cache.dayset.workers.dev/data/honu-usage.json" > /tmp/up-usage.json || echo '{}' > /tmp/up-usage.json
+          curl -fsS -H "X-Proxy-Key: $CENSUS_PROXY_KEY" "https://ps2-elite-kd-cache.dayset.workers.dev/data/honu-usage.json" > /tmp/up-usage.json || echo '{}' > /tmp/up-usage.json
           node -e '
             const fs = require("fs");
             const up = JSON.parse(fs.readFileSync("/tmp/up-usage.json", "utf8") || "{}");

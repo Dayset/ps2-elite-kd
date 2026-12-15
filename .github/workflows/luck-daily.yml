@@ -48,6 +48,7 @@ jobs:
       - name: Pull player data from Cloudflare R2
         uses: ./.github/actions/r2-pull
         with:
+          key: ${{ secrets.CENSUS_PROXY_KEY }}
           paths: data/players data-ps/players data/ranks-lite.json data-ps/ranks-lite.json data/duel-ivi-player.json data-ps/duel-ivi-player.json data/duel-ivi-fit.json data-ps/duel-ivi-fit.json
           cache: "false"
 
