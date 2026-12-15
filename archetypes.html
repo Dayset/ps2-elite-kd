@@ -27,6 +27,17 @@
   <meta name="twitter:title" content="PS2 Elite — player archetypes" />
   <meta name="twitter:description" content="Groups of PlanetSide 2 players by how they actually play, with the medians behind every group." />
   <meta name="twitter:image" content="https://dayset.github.io/ps2-elite-kd/assets/placeholder-graph.png" />
+  <script>
+    // Same theme key as the main page (set before paint).
+    try {
+      if (localStorage.getItem("ps2-elite-kd-theme") === "light") {
+        document.documentElement.setAttribute("data-theme", "light");
+      }
+      if (localStorage.getItem("ps2-elite-kd-bg-image") === "0") {
+        document.documentElement.classList.add("no-bg-image");
+      }
+    } catch (e) {}
+  </script>
   <link rel="stylesheet" href="styles.css?v=20261215-nav1" />
   <style>
     /* Archetypes page only: room buttons, search, clickable rows and the detail panel on top of styles.css. */

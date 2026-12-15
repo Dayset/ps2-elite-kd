@@ -72,3 +72,19 @@ test("Guide section holds Archetypes; archetypes page points back", () => {
   const arch = read("archetypes.html");
   assert.match(arch, /href="dense-advanced-infantry-guide\.html#archetypes"/, "archetypes page links its Guide section");
 });
+
+test("Guide respects the ⚙️ theme picker, not the OS colour scheme", () => {
+  const guide = read("dense-advanced-infantry-guide.html");
+  // Picker key read before paint, dark default like the rest of the site.
+  assert.match(guide, /localStorage\.getItem\("ps2-elite-kd-theme"\) === "light"[\s\S]*?setAttribute\("data-theme", "light"\)/);
+  assert.ok(guide.indexOf("ps2-elite-kd-theme") < guide.indexOf("<style>"), "theme set before styles");
+  assert.doesNotMatch(guide, /prefers-color-scheme/, "OS scheme no longer overrides the picker");
+  assert.match(guide, /:root \{\s*color-scheme: dark;\s*--bg: #101215;/, "dark is the default palette");
+  assert.match(guide, /html\[data-theme="light"\] \{\s*color-scheme: light;\s*--bg: #f4f4f2;/, "light only when picked");
+  // Same early theme snippet on the other picker pages that lacked it.
+  for (const f of ["archetypes.html", "online.html", "fresh.html"]) {
+    const html = read(f);
+    assert.ok(html.indexOf("ps2-elite-kd-theme") > 0, `${f}: theme key read`);
+    assert.ok(html.indexOf("ps2-elite-kd-theme") < html.indexOf("styles.css?v="), `${f}: before styles`);
+  }
+});

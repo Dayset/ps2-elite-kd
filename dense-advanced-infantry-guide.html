@@ -6,8 +6,37 @@
     <meta name="color-scheme" content="light dark" />
     <link rel="icon" href="data:," />
     <title>Dense Advanced Infantry Guide — PlanetSide 2</title>
+    <script>
+      // Same theme key as the main page (set before paint): the ⚙️ picker
+      // wins over the OS colour scheme; dark is the site default.
+      try {
+        if (localStorage.getItem("ps2-elite-kd-theme") === "light") {
+          document.documentElement.setAttribute("data-theme", "light");
+        }
+      } catch (e) {}
+    </script>
     <style>
+      /* Theme follows the site ⚙️ picker (ps2-elite-kd-theme), not the OS:
+         dark by default like every other page, light only when picked. */
       :root {
+        color-scheme: dark;
+        --bg: #101215;
+        --surface: #181b1f;
+        --surface-2: #20242a;
+        --ink: #e8eaec;
+        --ink-2: #b6bcc4;
+        --ink-3: #8b929d;
+        --line: #2e333b;
+        --accent: #e07b3f;
+        --accent-soft: #3a2718;
+        --good: #5cb87e;
+        --warn: #d9a84e;
+        --bad: #e06a5c;
+        --code-bg: #20242a;
+        --shadow: 0 1px 2px rgba(0, 0, 0, .35);
+      }
+      html[data-theme="light"] {
+        color-scheme: light;
         --bg: #f4f4f2;
         --surface: #ffffff;
         --surface-2: #ececea;
@@ -22,24 +51,6 @@
         --bad: #a02318;
         --code-bg: #ececea;
         --shadow: 0 1px 2px rgba(20, 24, 30, .08);
-      }
-      @media (prefers-color-scheme: dark) {
-        :root {
-          --bg: #101215;
-          --surface: #181b1f;
-          --surface-2: #20242a;
-          --ink: #e8eaec;
-          --ink-2: #b6bcc4;
-          --ink-3: #8b929d;
-          --line: #2e333b;
-          --accent: #e07b3f;
-          --accent-soft: #3a2718;
-          --good: #5cb87e;
-          --warn: #d9a84e;
-          --bad: #e06a5c;
-          --code-bg: #20242a;
-          --shadow: 0 1px 2px rgba(0, 0, 0, .35);
-        }
       }
       /* ---- shared site nav (same rules as styles.css, token names of this page) ---- */
       .site-nav { display: flex; align-items: center; flex-wrap: wrap; background: var(--surface); border-bottom: 1px solid var(--line); padding: 0 10px; position: sticky; top: 0; z-index: 60; }
