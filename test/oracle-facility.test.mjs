@@ -90,3 +90,10 @@ test("brier scores a facility draw four ways", async () => {
   assert.ok(brier({ VS: 0.3, NC: 0.3, TR: 0.3, draw: 0.1 }, "draw") > brier({ VS: 0.1, NC: 0.1, TR: 0.1, draw: 0.7 }, "draw"));
   assert.equal(brier({ VS: 1, NC: 0, TR: 0 }, "VS"), 0, "territory slices stay three-way");
 });
+
+test("aerial usual win rates: per server, sum to 100, TR leads (#135)", async () => {
+  const { usualWin, AERIAL_USUAL } = await import("../oracle-worker/src/facility.js");
+  for (const k of Object.keys(AERIAL_USUAL)) { const r = AERIAL_USUAL[k]; assert.ok(Math.abs(r.VS + r.NC + r.TR - 100) < 0.11, `${k} sums to 100`); }
+  assert.equal(usualWin(10).TR.pct, 50.6);
+  assert.equal(usualWin(40).TR.pct, 43.2, "SolTech: overall rate until it has history");
+});

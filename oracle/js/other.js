@@ -31,6 +31,7 @@ export function kindNoteHtml(a) {
     const dr = s.facility.draw ? `<div class="note">${tr("or.fa.draw", "Draw chance {pct}%: tied on bases at the end is a draw.", { pct: s.facility.draw.pct })}</div>` : "";
     return `<div class="note">${tr("or.fa.rule", "Hold all 3 to win at once; otherwise the most held at the end wins.")} 🎯 ${t}</div>${dr}`;
   }
+  if (a.kind === "aerial" && s.usual) return `<div class="note">${tr("or.ae.usual", "Usual win rates on this server from {n} past alerts. The game shares no live score, so this stays flat; the first faction to 10,000 points wins.", { n: s.usual.n })}</div>`;
   if (a.kind === "aerial" || a.kind === "pressure") return `<div class="note">${tr("or.ae.nolive", "The game shares no live score for this alert type, so there is no live prediction. The first faction to 10,000 points wins, otherwise the highest score when time runs out; the result shows here when it ends.")}</div>`;
   if (a.kind === "facility") return `<div class="note">${tr("or.fa.even", "The game shares no live score for this alert type, so win chances stay even.")}</div>`;
   return "";

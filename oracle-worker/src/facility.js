@@ -185,3 +185,21 @@ export function facilityState({ zone, sub, owners, t, dur, adj = null, lam = FAC
 
 /** Score races we can't see live (Aerial Anomalies, Maximum Pressure): even odds until a model earns its place. */
 export const evenWin = () => Object.fromEntries(FACS3.map((f) => [f, { pct: 33.3 }]));
+
+/**
+ * Aerial Anomaly "usual win rate" (#135, 2026-12-14). The game shares no live score, and nothing the
+ * Oracle sees live (population, territory, captures) beat even odds out of sample, but the faction
+ * rates are stable: TR 43 %, NC 32 %, VS 25 % over 391 archived alerts, and Wainwright is TR 51 %.
+ * Per-server rate smoothed toward the overall one (9 pseudo-alerts); SolTech has no history yet and
+ * uses the overall rate. Flat through the alert; refresh from oracle/backend/kind_dataset.json
+ * (job oracle-kind-dataset.yml) when it has grown. Held-out Brier 0.2121 vs 0.2222 for even odds.
+ */
+export const AERIAL_USUAL = {
+  1: { VS: 30.6, NC: 37.1, TR: 32.3, n: 155 },
+  10: { VS: 20.9, NC: 28.5, TR: 50.6, n: 236 },
+  all: { VS: 24.8, NC: 32.0, TR: 43.2, n: 391 },
+};
+export const usualWin = (world) => {
+  const r = AERIAL_USUAL[world] || AERIAL_USUAL.all;
+  return Object.fromEntries(FACS3.map((f) => [f, { pct: r[f] }]));
+};

@@ -27,7 +27,7 @@ import { handleVotelog, votelogTick } from "./votelog.js";
 import { handlePrivacy } from "./privacy.js";
 import { namePlayers } from "./players.js";
 import { cutAwareSnap } from "./cut.js";
-import { facilityState, evenWin } from "./facility.js";
+import { facilityState, evenWin, usualWin, AERIAL_USUAL } from "./facility.js";
 import { focusPlan } from "./focus.js";
 import { mixPlan, underwayCheck } from "./modes.js";
 import { heatPlan } from "./heatmode.js";
@@ -450,6 +450,7 @@ export async function runCycle(env, nowMs = Date.now()) {
         if (other.type === "facility") {
           const fs = facilityState({ zone: a.zone, sub: other.sub, owners: state.owners, t: (now - startTs) / 60, dur, adj: (latticeFor(a.zone) || {}).adj || null });
           if (fs) { state.win = fs.win; state.facility = fs; } else { state.win = evenWin(); state.model = "even"; }
+        } else if (other.type === "aerial") { state.win = usualWin(a.world); state.model = "usual"; state.usual = { n: (AERIAL_USUAL[a.world] || AERIAL_USUAL.all).n }; // #135: no live score; the server's usual rates
         } else { state.win = evenWin(); state.model = "even"; }
         state.leader = FACS.reduce((m, f) => (state.win[f].pct > state.win[m].pct ? f : m), "VS");
       }
