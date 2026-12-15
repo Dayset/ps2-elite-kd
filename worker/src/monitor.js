@@ -27,6 +27,7 @@ import { Rosters } from "./rosters.js";
 import { KillClasses } from "./kill-classes.js";
 import { Collect } from "./collect.js";
 import { removedKeys } from "./duel-store.js";
+import { bindData } from "./data-store.js";
 
 /*
  * Workers Paid plan (2026-10-29): the same object now also holds the PC live stream
@@ -47,6 +48,7 @@ export class KillMonitor {
   constructor(ctx, env) {
     this.ctx = ctx;
     this.env = env;
+    bindData(env);
     this.ws = null;
     this.lastMsg = 0;
     const sql = ctx.storage.sql;

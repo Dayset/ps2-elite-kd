@@ -53,7 +53,15 @@ async function loadData(fetchFn, now) {
 /**
  * bases[].top = [[cid, fac, k, d]] → [{ n: name|null, f, k, d, i: iVi|null }] in place (cids dropped).
  */
-export async function namePlayers(env, bases, { fetchFn = (u, o) => fetch(u, o), now = Date.now() } = {}) {
+// The data files live on R2 behind the cache Worker (service binding CACHE); Pages is the fallback.
+export const viaCache = (env) => async (u, o) => {
+  if (env && env.CACHE && u.startsWith(SITE)) {
+    try { const r = await env.CACHE.fetch("https://ps2-elite-kd-cache.dayset.workers.dev/data/" + u.slice(SITE.length), { signal: o && o.signal }); if (r.ok) return r; } catch {}
+  }
+  return fetch(u, o);
+};
+
+export async function namePlayers(env, bases, { fetchFn = viaCache(env), now = Date.now() } = {}) {
   const tops = (bases || []).filter((b) => Array.isArray(b.top) && b.top.length);
   if (!tops.length) return;
   const d = await loadData(fetchFn, now);

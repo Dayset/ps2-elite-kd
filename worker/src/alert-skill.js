@@ -1,3 +1,4 @@
+import { siteFetch } from "./data-store.js";
 /**
  * ⚔️ Current-alert skill medians (#89, 2026-11-01): per-faction median ⚔️ iVi of one zone's
  * placed players (the live map's 5-min crowd), as aggregates only — no player ids leave here.
@@ -35,7 +36,7 @@ export function buildSkillMaps(cidNames, ranksLite) {
 
 async function getJson(url, fetchFn) {
   try {
-    const r = await fetchFn(url, { cf: { cacheTtl: 3600 }, signal: AbortSignal.timeout(5000) });
+    const r = await siteFetch(url, { cf: { cacheTtl: 3600 }, signal: AbortSignal.timeout(5000) }, fetchFn);
     return r.ok ? await r.json() : null;
   } catch { return null; }
 }

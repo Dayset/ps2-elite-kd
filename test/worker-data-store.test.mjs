@@ -2,9 +2,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import worker from "../worker/src/worker.js";
+import { bindData, siteFetch } from "../worker/src/data-store.js";
 
 function fakeR2() {
   const m = new Map();
+  let n = 0;
   const wrap = (k, v, body) => ({
     httpEtag: `"${v.etag}"`, etag: v.etag,
     writeHttpMetadata(h) { if (v.type) h.set("Content-Type", v.type); },
@@ -20,7 +22,10 @@ function fakeR2() {
     },
     async put(k, body, o = {}) {
       const text = typeof body === "string" ? body : await new Response(body).text();
-      const v = { text, etag: `e${text.length}`, type: o.httpMetadata && o.httpMetadata.contentType };
+      const h = o.onlyIf && o.onlyIf.get ? o.onlyIf : null, cur = m.get(k);
+      if (h && h.get("If-Match") && (!cur || h.get("If-Match") !== `"${cur.etag}"`)) return null;
+      if (h && h.get("If-None-Match") === "*" && cur) return null;
+      const v = { text, etag: `e${++n}`, type: o.httpMetadata && o.httpMetadata.contentType };
       m.set(k, v);
       return wrap(k, v, false);
     },
@@ -60,4 +65,29 @@ test("paths outside data/ and data-ps/ never reach R2", async () => {
     assert.notEqual(r.status, 200, p);
   }
   assert.equal(e.DATA.m.size, 0);
+});
+
+test("conditional PUT (sync manifest) and module type", async () => {
+  const e = env(), k = { "X-Proxy-Key": "k" };
+  const a = await call(e, "/data/_r2/manifest.json", { method: "PUT", body: "{}", headers: { ...k, "If-None-Match": "*" } });
+  assert.equal(a.status, 200);
+  assert.equal((await call(e, "/data/_r2/manifest.json", { method: "PUT", body: "{}", headers: { ...k, "If-None-Match": "*" } })).status, 412);
+  const tag = a.headers.get("ETag");
+  assert.equal((await call(e, "/data/_r2/manifest.json", { method: "PUT", body: '{"a":1}', headers: { ...k, "If-Match": tag } })).status, 200);
+  assert.equal((await call(e, "/data/_r2/manifest.json", { method: "PUT", body: '{"a":2}', headers: { ...k, "If-Match": tag } })).status, 412);
+  await call(e, "/data/ghost-model.mjs", { method: "PUT", body: "export const a = 1;", headers: k });
+  assert.match((await call(e, "/data/ghost-model.mjs")).headers.get("Content-Type"), /text\/javascript/);
+});
+
+test("the Worker's own site reads come from R2, Pages as fallback", async () => {
+  const e = env();
+  await e.DATA.put("data-ps/schedule.json", '{"nextDueAt":null}', {});
+  bindData(e);
+  const seen = [];
+  const fb = async (u) => { seen.push(u); return new Response("{}", { status: 200 }); };
+  const r = await siteFetch("https://dayset.github.io/ps2-elite-kd/data-ps/schedule.json?t=1", {}, fb);
+  assert.deepEqual(await r.json(), { nextDueAt: null });
+  await siteFetch("https://dayset.github.io/ps2-elite-kd/data/missing.json", {}, fb);
+  await siteFetch("https://example.com/data/x.json", {}, fb);
+  assert.deepEqual(seen, ["https://dayset.github.io/ps2-elite-kd/data/missing.json", "https://example.com/data/x.json"]);
 });
