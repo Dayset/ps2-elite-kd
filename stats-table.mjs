@@ -5,6 +5,7 @@
 import { playMinutes, HUT_TIP, HUT_MARK, hutMarkOf } from "./hut.mjs?v=20261213-statue1";
 import { STATUE_MARK, STATUE_TIP } from "./statue.mjs?v=20261213-statue1";
 import { SORE_MARK, SORE_TIP } from "./sore.mjs?v=20261215-sore1";
+import { mergeDebugCols } from "./debug-cols.mjs?v=20261215-dbgorder1";
 import { slugKey, escapeHtml, fmtNum } from "./app-util.mjs?v=20261027-z79";
 import { newbieFactor, newPlayerHours } from "./newbie-diff.mjs?v=20261023-nbh1";
 import { isFiniteNum } from "./math.mjs?v=20261114-ysc1";
@@ -561,7 +562,8 @@ export function createStatsTable($) {
       { id: "g", label: tr("col.g", "🌈 G"), hint: tr("tip.g", "Share of all cached players you beat on K/D and Brave at once: (1 − K/D rank) × (1 − Brave rank). Most players sit at 10–23% (median 17.21%); the cheesiest near 99.7%."), fn: (r) => (gBySlug && r.p ? gBySlug.get(slugKey(r.p.display)) : undefined), digits: 2, gCell: true },
       { id: "inf", label: tr("col.infantry", "🪖 Infantry"), hint: tr("tip.inf", INF_HINT), fn: (r) => { const e = infBySlug && r.p ? infBySlug.get(slugKey(r.p.display)) : undefined; return e ? e.inf : undefined; }, digits: 1, infCell: true },
     ];
-    // Older debug columns: appended only when "show older debug stats" (footer) is ticked.
+    // Older debug columns: only when "show older debug stats" (footer) is ticked,
+    // grouped next to their visible kin (debug-cols.mjs, owner 2026-12-15).
     const adjDebugCols = [
       // 🧘‍♂️ Pure iVi (owner 2026-10-29; visible until 2026-11-10, then debug): the uncentered
       // 🪳 charge on the plain ⚔️ iVi — your true solo ability, separate from Claude's #84
@@ -606,7 +608,7 @@ export function createStatsTable($) {
       c.thinTip = true;
       c.fn = (r) => shownValue(r, c.id);
     }
-    let adjCols = $.showDebugCols ? adjVisibleCols.concat(adjDebugCols) : adjVisibleCols;
+    let adjCols = $.showDebugCols ? mergeDebugCols(adjVisibleCols, adjDebugCols) : adjVisibleCols; // debug grouped next to kin (debug-cols.mjs, owner 2026-12-15)
     // Sorting by a hidden debug column falls back to the default (⚔️ iVi high→low).
     if (statsSortState.adjusted.key !== "name" && !adjCols.some((c) => c.id === statsSortState.adjusted.key)) {
       statsSortState.adjusted.key = "adjs";

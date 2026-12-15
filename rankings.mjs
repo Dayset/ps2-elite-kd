@@ -14,6 +14,7 @@ import { PADDING_MARK, PADDING_MARK_TIP, ADJUSTED_MARK, ADJUSTED_MARK_TIP, isPen
 import { HUT_DIFF_NOTE, hutMarkOf } from "./hut.mjs?v=20261213-statue1";
 import { STATUE_MARK, STATUE_TIP } from "./statue.mjs?v=20261213-statue1";
 import { SORE_MARK, SORE_TIP } from "./sore.mjs?v=20261215-sore1";
+import { mergeDebugCols } from "./debug-cols.mjs?v=20261215-dbgorder1";
 import { paletteColor } from "./palette.mjs?v=20261010-sav1";
 import { keepSortedColumnVisible } from "./sort-scroll.mjs?v=20261020-wide1";
 import { isTouchUi, showHeadTip } from "./head-tip.mjs?v=20261025-loc1";
@@ -339,7 +340,7 @@ export function initRankings(host) {
   }
 
   function colList() {
-    const base = showDebug ? visibleCols().concat(debugCols()) : visibleCols().slice();
+    const base = showDebug ? mergeDebugCols(visibleCols(), debugCols()) : visibleCols().slice(); // debug grouped next to kin (debug-cols.mjs, owner 2026-12-15)
     // Sorted by a metric the table doesn't show (a 📊 chart jump on a public /
     // debug metric, t308u): append it so the order and values are visible.
     // Never append a PS-hidden Pure column (no data there to show).
