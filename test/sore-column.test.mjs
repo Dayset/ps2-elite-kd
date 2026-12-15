@@ -49,7 +49,7 @@ test("rankings: revk is the last debug column, after 🔀 Diff", () => {
 
 test("stats table: revk is the last debug column, fed by the lite map", () => {
   const src = read("stats-table.mjs");
-  const dbg = src.slice(src.indexOf("const adjDebugCols = ["), src.indexOf("const adjCols ="));
+  const dbg = src.slice(src.indexOf("const adjDebugCols = ["), src.indexOf("let adjCols ="));
   assert.ok(dbg.indexOf('id: "revk"') > dbg.indexOf('id: "adjs0"'), "revk after adjs0 in adjDebugCols");
   assert.ok(!src.slice(src.indexOf("const adjVisibleCols = ["), src.indexOf("const adjDebugCols")).includes('id: "revk"'), "not a visible column");
   const block = dbg.slice(dbg.indexOf('id: "revk"'));

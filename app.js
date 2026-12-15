@@ -37,12 +37,12 @@ import {
 import { formatClock, fmtNum, slugKey, bareName, parseNames, namesEqualIgnoreCase, namesSetKey, niceLinTicks, niceNum, niceLogTicks, formatTick, escapeHtml, makeAbortError, isAbortError, checkAborted, readJsonLS, writeJsonLS } from "./app-util.mjs?v=20261027-z79";
 import { createAnalyze } from "./analyze.mjs?v=20261101-bg1";
 import { createShareAdd } from "./share-add.mjs?v=20261027-z79";
-import { createSharedIndex } from "./shared-index.mjs?v=20261215-zergivi1";
+import { createSharedIndex } from "./shared-index.mjs?v=20261215-ivicombo1";
 import { createNamesField } from "./names-field.mjs?v=20261102-pending1";
 import { initFactionPanel } from "./faction-panel.mjs?v=20261031-fr4";
 import { initServerPanel } from "./server-panel.mjs?v=20261031-sr2";
 import { createOutfitRoster, canTakeName as canTakeNameRule, OUTFIT_MAX_NAMES } from "./outfit-tags.mjs?v=20261101-osrv1";
-import { createStatsTable } from "./stats-table.mjs?v=20261215-zergivi1";
+import { createStatsTable } from "./stats-table.mjs?v=20261215-ivicombo1";
 import { createChartWave } from "./chart-wave.mjs?v=20261029-puregraph1";
 import { createChart } from "./chart.mjs?v=20261215-r2";
 import { createLoader } from "./loader.mjs?v=20261215-r2";
@@ -332,6 +332,8 @@ import {
   function chartTheme(...a) { return themePart().chartTheme(...a); }
   /** "1" = show older debug columns in the Adjusted table (footer checkbox). */
   const LS_DEBUG_COLS = "ps2-elite-kd-debug-cols";
+  /** "1" = ⚔️+ debug option: column sorts include highest ⚔️ iVi (footer checkbox, only bites with debug on). */
+  const LS_SORT_IVI = "ps2-elite-kd-sort-ivi";
   /** "1" = hide adjusted-iVi ≤ 0 players from the Rankings table browse (footer checkbox). */
   const LS_HIDE_ZERO_IVI = "ps2-elite-kd-hide-zero-ivi";
   const LS_HIDE_INACTIVE = "ps2-elite-kd-hide-inactive";
@@ -492,6 +494,7 @@ import {
     stats: document.getElementById("statsPanel"),
     statsPublic: document.getElementById("statsPublic"),
     debugColsToggle: document.getElementById("debugColsToggle"),
+    sortIviToggle: document.getElementById("sortIviToggle"),
     hideZeroIviToggle: document.getElementById("hideZeroIviToggle"),
     hideInactiveToggle: document.getElementById("hideInactiveToggle"),
     removeRanksToggle: document.getElementById("removeRanksToggle"),
@@ -1094,12 +1097,35 @@ import {
       syncLimitLock();
       if (showDebugCols) { hideLimitNote(); clearLimitHint(); hideLimitToast(); }
       if (lastStatsList) renderStatsTable(lastStatsList);
+      syncSortIviToggle();
       syncSmoothBtn();
       syncLiveBtn();
       // Debug off while on 🧘 / 🕸️: both are debug-only, so fall back to 💀.
       if (!showDebugCols && (yScaleMode === "pure" || yScaleMode === "web")) setYScaleMode("kd");
     });
   }
+  /* ⚔️+ global debug option (owner 2026-12-15): with debug on, sorting by
+   * any column ranks by that column (clicked direction) and highest ⚔️ iVi
+   * together, G-style (ivi-combo.mjs) — 🪖 Infantry ▲ = lowest Infantry +
+   * highest iVi, and every other column the same way. Rankings hears the
+   * same checkbox itself; here we persist it and redraw ✨ Stats. The box
+   * rests disabled while debug is off, since it only bites there. */
+  function syncSortIviToggle() {
+    if (els.sortIviToggle) els.sortIviToggle.disabled = !showDebugCols;
+  }
+  if (els.sortIviToggle) {
+    try { els.sortIviToggle.checked = localStorage.getItem(LS_SORT_IVI) === "1"; } catch (_) { /* private mode */ }
+    els.sortIviToggle.addEventListener("change", () => {
+      try {
+        if (els.sortIviToggle.checked) localStorage.setItem(LS_SORT_IVI, "1");
+        else localStorage.removeItem(LS_SORT_IVI);
+      } catch (_) {
+        /* private mode: the tables keep the in-memory choice */
+      }
+      if (lastStatsList) renderStatsTable(lastStatsList);
+    });
+  }
+  syncSortIviToggle();
   syncLiveBtn();
 
   /* Hide adjusted-iVi ≤ 0 players from the Rankings table browse (footer box). */
