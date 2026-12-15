@@ -11,6 +11,7 @@ import { traitPools, aimGap, zergScore } from "./trait-scores.mjs?v=20261027-z79
 import { zergEstimate } from "./zerg-revive.mjs?v=20261024-crowd1";
 import { zergChargedAdjs, zergFresh } from "./zerg-charge.mjs?v=20261029-zadj2";
 import { pureIvI } from "./pure-ivi.mjs?v=20261029-purevis1";
+import { zergIvIScores } from "./zerg-ivi.mjs?v=20261215-zergivi1";
 import { infMedian } from "./tractor.mjs?v=20261024-trac1";
 import { mountWeapons } from "./weapons.mjs?v=20261106-wplink1";
 import { mountKillFeed } from "./kill-feed.mjs?v=20261108-neg2";
@@ -106,6 +107,7 @@ export function createStatsTable($) {
   // 🌈 G (owner 2026-11-08): two-factor product score from the full ranks
   // payload (ranks-lite has no rkd/pvs). Lazy, once, then the table redraws.
   let gBySlug = null, gLoad = null;
+  let zergIviBySlug = null; // filled by the same full-payload load as G
   function loadG() {
     if (gBySlug !== null || gLoad) return gLoad;
     if (!$.loadRanksPayload) return null;
@@ -116,6 +118,18 @@ export function createStatsTable($) {
       const objs = payload.rows.map((row) => ({ slug: row[i.slug], rkd: row[i.rkd], pvs: row[i.pvs], inf: row[i.inf] }));
       const scores = gScores(objs);
       gBySlug = new Map(objs.filter((o) => scores.has(o)).map((o) => [o.slug, scores.get(o)]));
+      // Zerg iVi (zerg-ivi.mjs): same payload, Zerg recomputed per row the
+      // Rankings way, then the G-style rank-share product over scored rows.
+      if (i.adjs != null && i.inflation != null && i.apk != null) {
+        const colOf = (id) => (i[id] != null ? payload.rows.map((row) => row[i[id]]) : []);
+        const tp = traitPools({ adjs: colOf("adjs"), ivi: colOf("ivi"), inflation: colOf("inflation"), apk: colOf("apk") });
+        const zObjs = payload.rows.map((row) => {
+          const z = zergScore(tp, row[i.inflation], row[i.apk], i.rvp != null ? row[i.rvp] : null, i.crp != null ? row[i.crp] : null);
+          return { slug: row[i.slug], adjs: row[i.adjs], zerg: z ? z.score : null };
+        });
+        const zScores = zergIvIScores(zObjs);
+        zergIviBySlug = new Map(zObjs.filter((o) => zScores.has(o)).map((o) => [o.slug, zScores.get(o)]));
+      }
       if ($.lastStatsList && $.lastStatsList.length) renderStatsTable($.lastStatsList);
     }).catch(() => { gLoad = null; });
     return gLoad;
@@ -492,6 +506,12 @@ export function createStatsTable($) {
       // evening-out. The combined column took its visible slot. PC only; missing 🪳 → "—".
       { id: "pureivi", label: tr("col.pureivi", "🧘‍♂️ Pure iVi"), hint: tr("tip.pureivi", "Your true ability as a solo player: plain ⚔️ iVi with the uncentered 🪳 charge, adjs × (1 − 0.00436 × 🪳). High 🪳 drops hard — monitor column next to the evened-out ⚔️ iVi. After the slash, the same score before the 🚜 vehicle/MAX cuts and before any 🪳 charge."), digits: 0, thinTip: true, preVehCell: true,
         fn: (r) => { if ($.IS_PS) return NaN; const a = shownValue(r, "adjs"); if (!isFiniteNum(a)) return NaN; const z = traitP && r.p ? zergScore(traitP, shownValue(r, "inflation"), apkBySlug && apkBySlug.get(slugKey(r.p.display)), rvpOf(r.p.display), crpOf(r.p.display)) : null; const v = z ? pureIvI(a, z.score) : null; return v == null ? NaN : v; } },
+      // Zerg iVi (owner 2026-12-15): debug-only, Zerg and iVi sorted together
+      // the G way (zerg-ivi.mjs): share of scored players beaten on both at
+      // once, from the same full-payload load as G. Both rooms; missing
+      // Zerg gives "-".
+      { id: "zergivi", label: tr("col.zergivi", "🪳⚔️ Zerg iVi"), hint: tr("tip.zergivi", "Debug: Zerg and iVi sorted together, like G: the share of scored players you beat on Zerg and on iVi at once. Sorting by it finds who is highest on both. EUTigerLark reads 98.57%."), digits: 2, gCell: true,
+        fn: (r) => (zergIviBySlug && r.p ? zergIviBySlug.get(slugKey(r.p.display)) : undefined) },
       { id: "mech", label: "⚙️ Mech%", hint: "Estimated share of your fights that are vehicle or mech play, projected from 🛡️ Resist rather than measured from shooting.", fn: (r) => r.mech, digits: 1 },
       { id: "adj", label: "🎯🎈 ivi", hint: "Opposition-weighted IvI before the kill-speed adjustment: public IvI adjusted by 🛡️ Resist so soft-farm padding is tempered. The 🎈 is a reminder that this score is still inflated (slow, safe play is not penalised here — see ⚔️ iVi).", fn: (r) => r.adj, digits: 0 },
       { id: "ekpm", label: "eKPM", hint: "Average enemy weapon KPM faced (how hard the opposition shoots).", fn: (r) => r.ekpm, digits: 2 },
