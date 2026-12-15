@@ -15,7 +15,7 @@ The player database (`data/`, `data-ps/`) lives on Cloudflare R2 (bucket `ps2-el
 | `.github/workflows/data-edits.yml` | A `data/` or `data-ps/` file added or changed in a commit pushed to `main` (a hand fix) is uploaded to R2. Deleting a file in git doesn't delete it on R2. |
 | `data-cdn.js` | Loaded first on every page that reads data: the page's fetches of `data/…` and `data-ps/…` go to R2 first, with the site's copy as the fallback. |
 
-To work with current data locally, run `node scripts/r2-sync.mjs --pull` (reads are public).
+Since 2026-12-15 git keeps only `data/hidden.json`, `data-ps/hidden.json` (owner-edited) and `data/ghost-model.mjs` (the fallback for `chart.mjs`, which loads the current model from R2). To work with current data locally, run `CENSUS_PROXY_KEY=… node scripts/r2-sync.mjs --pull` (the Worker only serves keyless reads to the site). Don't `git add` the pulled files: they belong on R2.
 
 ## Runs
 
@@ -90,7 +90,7 @@ Each run writes `status.json` → `size`:
 
 `sizeWarning` turns true once the repo or `data/` reaches 700 MB. The build log shows a 💾 size line.
 
-The player files moved to Cloudflare R2 on 2026-12-15, so `data/` in git no longer grows.
+The player files moved to Cloudflare R2 on 2026-12-15 and left git's current files the same day. Git history still holds them (about 420 MB).
 
 ## Player data
 
