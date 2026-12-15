@@ -68,6 +68,7 @@ Practice minus theory: percentile(⚔️ iVi) − percentile(public IvI), −99�
 
 These are hidden by default. Tick **show older debug stats** in the footer to see them.
 
+- **🪳⚔️ Zerg iVi** (2026-12-15): Zerg and iVi sorted together the G way: `(1 - zergRank/N) x (1 - iviRank/N) x 100`, the share of scored players beaten on Zerg and on iVi at once, off the displayed iVi. Sorting by it finds who is highest on both. Example: EUTigerLark (Zerg 95, iVi 2005) reads 98.57% and tops PC; Volt1geur has more iVi (2097) but less Zerg (85) and reads 95.56%. Median near 17.6%, like G. No Zerg score = a dash, never counted as known. Both rooms, each ranked inside its own room.
 - **⚙️ Mech%**: the estimated share of your fights that are vehicle or mech play. It's projected from Resist, not measured from shooting.
 - **🎈 Inflation**: overall K/D ÷ K/D against enemies at **0.5 weapon KPM or higher**. Values above 1.0 mean the overall K/D is higher than the K/D against those enemies. The average player's enemy KPM is about 0.35 for reference. It's hidden by default because it rarely shows anything meaningful.
 - **⚔️ iVi before 🪳** (#84): the adjusted iVi before the 🪳 Zerg evening-out (ranks.json `adjs0`), to compare with ⚔️ iVi.

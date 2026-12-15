@@ -43,6 +43,7 @@ import { vehicleCutTip } from "./vehicle-cut.mjs?v=20261213-statue1";
 import { traitPools, aimGap, zergScore } from "./trait-scores.mjs?v=20261027-z79";
 import { zergChargedAdjs, zergFresh } from "./zerg-charge.mjs?v=20261029-zadj2";
 import { pureIvI } from "./pure-ivi.mjs?v=20261029-purevis1";
+import { zergIvIScores } from "./zerg-ivi.mjs?v=20261215-zergivi1";
 import { AIMGAP_HINT, ZERG_HINT, AIMGAP_MISSING, ZERG_MISSING, fmtSigned, DIFF_THIRD, aimGapCellTip, zergCellTip, zergEstHtml } from "./trait-tips.mjs?v=20261024-crowd1";
 import { ZREV_NOTE, zergEstimate } from "./zerg-revive.mjs?v=20261024-crowd1";
 import { VDIFF_NOTE } from "./diff-vehicle.mjs?v=20261023-short1";
@@ -100,6 +101,11 @@ export function initRankings(host) {
     // 🪳 charge on the plain ⚔️ iVi — separate from Claude's #84 evening-out. The combined
     // column took its visible slot. PC only; missing 🪳 → "—".
     { id: "pureivi", label: tr("col.pureivi", "🧘‍♂️ Pure iVi"), digits: 0, preVeh: true, tip: tr("tip.pureivi", "Your true ability as a solo player: plain ⚔️ iVi with the uncentered 🪳 charge, adjs × (1 − 0.00436 × 🪳). High 🪳 drops hard — monitor column next to the evened-out ⚔️ iVi. After the slash, the same score before the 🚜 vehicle/MAX cuts and before any 🪳 charge.") },
+    // Zerg iVi (owner 2026-12-15): debug-only, Zerg and iVi sorted together
+    // the G way (zerg-ivi.mjs): share of scored players beaten on Zerg and
+    // on iVi at once. Sort it to find who is highest on both. Both rooms;
+    // missing Zerg gives "-".
+    { id: "zergivi", label: tr("col.zergivi", "🪳⚔️ Zerg iVi"), digits: 2, pct: true, tip: tr("tip.zergivi", "Debug: Zerg and iVi sorted together, like G: the share of scored players you beat on Zerg and on iVi at once. Sorting by it finds who is highest on both. EUTigerLark reads 98.57%.") },
     { id: "mech", label: "⚙️ Mech%", digits: 1, tip: "Estimated share of your fights that are vehicle or mech play, projected from 🛡️ Resist rather than measured from shooting." },
     { id: "adj", label: "🎯🎈 ivi", digits: 0, tip: "Opposition-weighted IvI (before speed adjustment)" },
     { id: "ekpm", label: "eKPM", digits: 2, tip: "Average enemy weapon KPM faced" },
@@ -413,9 +419,16 @@ export function initRankings(host) {
         o.diff = g ? g.score : null; o._gap = g;
         o.zerg = z ? z.score : null; o._zerg = z;
         o.pureivi = ROOM === "ps" ? null : pureIvI(fin(o.adjs0) ? o.adjs0 : o.adjs, z ? z.score : null);
+        o.zergivi = null; // filled below, once every row has its Zerg
         o.zest = z ? null : zergEstimate(o.rvp, o.crp); // "~N" estimate: display only, never in o.zerg / pools / sorting / marks
       }
-      for (const id of ["diff", "zerg", "pureivi"]) {
+      // Zerg iVi (zerg-ivi.mjs): G-style rank-share product over the scored
+      // rows, off the displayed iVi (o.adjs, evened out on PC), both rooms.
+      {
+        const scores = zergIvIScores(rows);
+        for (const o of rows) o.zergivi = scores.get(o) ?? null;
+      }
+      for (const id of ["diff", "zerg", "pureivi", "zergivi"]) {
         pools[id] = rows.map((o) => o[id]).filter(fin).sort((a, b) => a - b);
         for (const o of rows) o.pcts[id] = pctOf(pools[id], o[id]);
       }
@@ -535,7 +548,7 @@ export function initRankings(host) {
   // Sized to fit the header label + sort indicator, the widest thing in the column.
   const COL_W = {
     adjs: 9, act: 13, pvs: 10, rf: 11, cons: 10, luck: 9, apk: 12, zerg: 10, diff: 8, rkd: 8, inf: 13,
-    mech: 11, adj: 10, ekpm: 8, own: 10, coi: 9, slope: 10, inflation: 13, combinedivi: 16,
+    mech: 11, adj: 10, zergivi: 14, ekpm: 8, own: 10, coi: 9, slope: 10, inflation: 13, combinedivi: 16,
     kd: 8, kpm: 8, ownKpm: 12, acc: 8, hsr: 8, ivi: 8,
   };
 
@@ -627,8 +640,8 @@ export function initRankings(host) {
     if (c.aimgap) return fin(v) ? `<td title="${esc(aimGapCellTip(v, row._gap, data.pools.diff, row.infVeh))}">${fmtSigned(v)}${row.pcts.diff == null ? "" : `<span class="pct" title="${esc(tr("stats.pctile", "Population percentile: higher than {n}% of cached players", { n: row.pcts.diff }))}">p${row.pcts.diff}</span>`}</td>` : `<td title="${esc(tr("diff.missing", AIMGAP_MISSING))}">—</td>`;
     if (c.luck) return luckCellHtml(row._luck, luckData, esc);
     if (c.inf) return fin(v) ? `<td title="${esc(infTip(v, row.infMax, row.infVeh, row.pcts[c.id]))}">${fmt(v, 1)}%</td>` : `<td title="${esc(INF_PENDING_TIP)}">—</td>`;
-    // 🌈 G: one value, already a percentage — no pXX tag trailing it.
-    if (c.g) return fin(v) ? `<td title="${esc(c.tip)}">${fmt(v, 2)}%</td>` : `<td>—</td>`;
+    // 🌈 G and 🪳⚔️ Zerg iVi: one value, already a percentage, no pXX tag.
+    if (c.g || c.pct) return fin(v) ? `<td title="${esc(c.tip)}">${fmt(v, 2)}%</td>` : `<td>—</td>`;
     // 👿 Sore: population percentile as a percentage (owner 2026-11-11) — the top
     // value reads 100%, 0 reads 0%; the raw revenge % rides on hover. The number
     // IS the percentile now, so no pXX tag trails it (unlike the other columns).

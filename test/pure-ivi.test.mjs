@@ -44,14 +44,14 @@ test("rankings: debug column, first in DEBUG since 2026-11-10 (combined took its
   assert.ok(vis.indexOf('id: "combinedivi"') > vis.indexOf('id: "zerg"') && vis.indexOf('id: "combinedivi"') < vis.indexOf('id: "g"'), "combinedivi took the visible slot after zerg, before G");
   const dbg = src.slice(src.indexOf("const DEBUG = ["), src.indexOf("const PUBLIC = ["));
   assert.ok(dbg.indexOf('id: "pureivi"') > -1 && dbg.indexOf('id: "pureivi"') < dbg.indexOf('id: "mech"'), "pureivi is the first debug column");
-  const block = dbg.slice(dbg.indexOf('id: "pureivi"'), dbg.indexOf('{ id: "mech"'));
+  const block = dbg.slice(dbg.indexOf('id: "pureivi"'), dbg.indexOf('{ id: "zergivi"'));
   assert.ok(block.includes('tr("col.pureivi"') && block.includes('tr("tip.pureivi"'), "same i18n keys as before");
   assert.ok(!block.includes("Muse's"), "no solo credit in the hint");
   const field = src.slice(src.indexOf("o.pureivi ="), src.indexOf("o.pureivi =") + 140);
   assert.ok(field.includes("pureIvI(") && field.includes("o.adjs0"), "charged from the plain adjs, not the evened-out one");
   assert.ok(!field.includes("zergChargedAdjs"), "no Claude #84 value in the Pure iVi field");
   assert.ok(field.includes('ROOM === "ps"'), "PC only");
-  assert.ok(src.includes('["diff", "zerg", "pureivi"]'), "distribution pool covers pureivi (positions rank + pct)");
+  assert.ok(src.includes('["diff", "zerg", "pureivi", "zergivi"]'), "distribution pool covers pureivi (positions rank + pct)");
   // one module = one ?v= tag: pure-ivi.mjs must carry the same tag in both importers.
   const tag = (f) => [...fs.readFileSync(path.join(root, f), "utf8").matchAll(/pure-ivi\.mjs\?v=([A-Za-z0-9_.-]+)/g)].map((m) => m[1]);
   assert.deepEqual(tag("rankings.mjs"), tag("stats-table.mjs"));
@@ -63,7 +63,7 @@ test("debug column, first in the stats table's debug list, built on the plain va
   assert.ok(vis.indexOf('id: "combinedivi"') > vis.indexOf('id: "zerg"') && vis.indexOf('id: "combinedivi"') < vis.indexOf('id: "g"'), "combinedivi took the visible slot after zerg, before G");
   const dbg = src.slice(src.indexOf("const adjDebugCols"), src.indexOf("const adjCols ="));
   assert.ok(dbg.indexOf('id: "pureivi"') > -1 && dbg.indexOf('id: "pureivi"') < dbg.indexOf('id: "mech"'), "pureivi is the first debug column");
-  const block = dbg.slice(dbg.indexOf('id: "pureivi"'), dbg.indexOf('{ id: "mech"'));
+  const block = dbg.slice(dbg.indexOf('id: "pureivi"'), dbg.indexOf('{ id: "zergivi"'));
   assert.ok(!block.includes("zAdjs") && !block.includes("zergChargedAdjs"), "no Claude #84 value in the Pure iVi formula");
   assert.ok(block.includes('shownValue(r, "adjs")'), "charged from the plain adjs, not the evened-out one");
   assert.ok(block.includes("$.IS_PS"), "PC only");
