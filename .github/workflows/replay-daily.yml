@@ -36,27 +36,23 @@ jobs:
             data/xp
             data/replay
             assets/weapons
+            .github/actions
 
       - uses: actions/setup-node@v7
         with:
           node-version: "20"
 
+      - name: Pull player data from Cloudflare R2
+        uses: ./.github/actions/r2-pull
+        with:
+          paths: data/players data/xp data/replay data/ranks.json data/exp-types.json
+          cache: "false"
+
       - name: Rebuild 🎬 replay shards
         run: node scripts/build-replay.mjs .
 
-      - name: Commit if changed
+      - name: Save if changed
         env:
-          BRANCH: ${{ github.event.repository.default_branch }}
-        run: |
-          git add -A -- data/replay
-          if git diff --cached --quiet -- data/replay; then echo "🎬 Replay data unchanged; no commit."; exit 0; fi
-          git diff --cached --stat -- data/replay | tail -n 3
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -q -m "chore(replay): daily 🎬 replay data rebuild [bot]"
-          for attempt in 1 2 3 4 5; do
-            if git push -q origin "HEAD:${BRANCH}"; then echo "Pushed."; exit 0; fi
-            echo "Push rejected (attempt $attempt); rebasing…"; sleep $((attempt * 5))
-            git pull -q --rebase origin "$BRANCH" || { git rebase --abort 2>/dev/null; exit 1; }
-          done
-          echo "::error::Could not push after 5 attempts"; exit 1
+          COMMIT_DIR: data/replay
+          CENSUS_PROXY_KEY: ${{ secrets.CENSUS_PROXY_KEY }}
+        run: 'scripts/ci-commit-push.sh "chore(replay): daily 🎬 replay data rebuild [bot]"'
