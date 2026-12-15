@@ -77,8 +77,8 @@ test("weekly workflow: cached data only, commits data-ps/ on change", () => {
   assert.match(y, /group: refresh-ps-room/);
   assert.match(y, /changed == '1'/);
   assert.match(y, /COMMIT_DIR: data-ps\//);
-  // The only secret is the key that saves data-ps/ to R2 (the player database lives there).
-  assert.doesNotMatch(y.replace(/CENSUS_PROXY_KEY: \$\{\{ secrets\.CENSUS_PROXY_KEY \}\}/g, ""), /CENSUS_|secrets\.|honu\.pw/);
+  // The only secret is the key that reads and saves the player database on R2.
+  assert.doesNotMatch(y.replace(/(?:CENSUS_PROXY_KEY|key): \$\{\{ secrets\.CENSUS_PROXY_KEY \}\}/g, ""), /CENSUS_|secrets\.|honu\.pw/);
 });
 
 test("🦁 Brave (owner t700): PS slope on enemy KPM × gap and Activity × gap; PC unchanged", async () => {
