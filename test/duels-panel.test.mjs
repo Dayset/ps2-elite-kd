@@ -432,17 +432,17 @@ describe("🤺 duels panel: 1-vs-many Glicko table (#113)", () => {
       assert.equal(r.multi, true, "table carries duel-multi");
       assert.equal(r.count, "(2)", "count is the opponent count");
       assert.match(r.sum, /Fantom220TR vs 2 opponents/, "summary names the subject and the opponent count");
-      assert.deepEqual(r.head, ["#", "Opponent", "Kills", "🌐 Ladder", "📈 Pairwise", "Last fight"], "five columns, ladder before pairwise");
+      assert.deepEqual(r.head, ["#", "Opponent", "⚔️ iVi", "Kills", "🌐 Ladder", "📈 Pairwise", "Last fight"], "six columns: iVi after the name (2026-12-15), ladder before pairwise");
       assert.equal(r.rows.length, 2, "one row per opponent, input order");
       assert.match(r.rows[0][1], /Sarleyy/, "first row is the first opponent");
-      assert.match(r.rows[0][2], /120–90/, "kills cell is the killboard split, subject first");
-      assert.match(r.rows[0][3], new RegExp(ladCell("Fantom220TR", "Sarleyy").replace(/[.*+?^${}()|[\]\\]/g, "\\$&")), "ladder cell: Fantom's ladder rating vs Sarleyy");
-      assert.match(r.rows[0][4], /1,\d{3} ±\d+ · \d+%/, "pairwise cell carries a Glicko rating ± RD · win%");
-      assert.match(r.titles[0][4], /Next kill \d+% · 25 counted infantry kills since/, "pairwise hover names the win%, the counted kills and the last fight");
-      assert.match(r.rows[0][5], /2026/, "last-fight cell carries the last kill's date");
-      assert.match(r.rows[1][2], /80–70/, "second row's kill split");
-      assert.match(r.rows[1][3], new RegExp(ladCell("Fantom220TR", "BlackRodger").replace(/[.*+?^${}()|[\]\\]/g, "\\$&")), "ladder cell: Fantom vs BlackRodger");
-      assert.match(r.rows[1][4], /1,\d{3} ±\d+ · \d+%/, "second row's pairwise verdict");
+      assert.match(r.rows[0][3], /120–90/, "kills cell is the killboard split, subject first");
+      assert.match(r.rows[0][4], new RegExp(ladCell("Fantom220TR", "Sarleyy").replace(/[.*+?^${}()|[\]\\]/g, "\\$&")), "ladder cell: Fantom's ladder rating vs Sarleyy");
+      assert.match(r.rows[0][5], /1,\d{3} ±\d+ · \d+%/, "pairwise cell carries a Glicko rating ± RD · win%");
+      assert.match(r.titles[0][5], /Next kill \d+% · 25 counted infantry kills since/, "pairwise hover names the win%, the counted kills and the last fight");
+      assert.match(r.rows[0][6], /2026/, "last-fight cell carries the last kill's date");
+      assert.match(r.rows[1][3], /80–70/, "second row's kill split");
+      assert.match(r.rows[1][4], new RegExp(ladCell("Fantom220TR", "BlackRodger").replace(/[.*+?^${}()|[\]\\]/g, "\\$&")), "ladder cell: Fantom vs BlackRodger");
+      assert.match(r.rows[1][5], /1,\d{3} ±\d+ · \d+%/, "second row's pairwise verdict");
     });
   });
 
@@ -475,9 +475,9 @@ describe("🤺 duels panel: 1-vs-many Glicko table (#113)", () => {
       })()`);
       assert.ok(r.rows, "multi table settles");
       assert.equal(r.apiCalls, 0, "pair cache never asked for a cross-server opponent");
-      assert.match(r.rows[0][3], new RegExp(ladCell("Fantom220TR", "Sarleyy").replace(/[.*+?^${}()|[\]\\]/g, "\\$&")), "ladder column still works cross-server");
-      assert.equal(r.rows[0][4], "—", "pairwise column is — cross-server");
-      assert.match(r.titles[0][4], /different servers/, "pairwise — explains the server gate");
+      assert.match(r.rows[0][4], new RegExp(ladCell("Fantom220TR", "Sarleyy").replace(/[.*+?^${}()|[\]\\]/g, "\\$&")), "ladder column still works cross-server");
+      assert.equal(r.rows[0][5], "—", "pairwise column is — cross-server");
+      assert.match(r.titles[0][5], /different servers/, "pairwise — explains the server gate");
     });
   });
 
@@ -509,9 +509,9 @@ describe("🤺 duels panel: 1-vs-many Glicko table (#113)", () => {
         return done;
       })()`);
       assert.ok(r.rows, "multi table settles");
-      assert.match(r.rows[0][4], /too few infantry kills/, "5 kills is below the 20-kill floor");
-      assert.match(r.rows[0][3], new RegExp(ladCell("Fantom220TR", "Sarleyy").replace(/[.*+?^${}()|[\]\\]/g, "\\$&")), "ladder column unaffected by the floor");
-      assert.equal(r.rows[0][5], "—", "no last fight below the floor");
+      assert.match(r.rows[0][5], /too few infantry kills/, "5 kills is below the 20-kill floor");
+      assert.match(r.rows[0][4], new RegExp(ladCell("Fantom220TR", "Sarleyy").replace(/[.*+?^${}()|[\]\\]/g, "\\$&")), "ladder column unaffected by the floor");
+      assert.equal(r.rows[0][6], "—", "no last fight below the floor");
     });
   });
 
@@ -546,9 +546,9 @@ describe("🤺 duels panel: 1-vs-many Glicko table (#113)", () => {
         return done;
       })()`);
       assert.ok(r.rows, "multi table settles");
-      assert.match(r.rows[0][2], /537–794/, "kills cell is the real killboard split");
-      assert.equal(r.rows[0][3], "—", "no ladder rating for TolyaNo in the tip's ladder.json");
-      assert.match(r.rows[0][4], /1,\d{3} ±\d+ · \d+%/, "pairwise verdict still renders from the head-to-head history");
+      assert.match(r.rows[0][3], /537–794/, "kills cell is the real killboard split");
+      assert.equal(r.rows[0][4], "—", "no ladder rating for TolyaNo in the tip's ladder.json");
+      assert.match(r.rows[0][5], /1,\d{3} ±\d+ · \d+%/, "pairwise verdict still renders from the head-to-head history");
     });
   });
 
