@@ -848,6 +848,7 @@ async function boot() {
     if (!classPicked && selected().length) { classCat = selected()[0].cat; classPicked = true; }
     $("wcClassCat").value = classCat;
     const table = $("wcClass");
+    table.classList.toggle("wc-types", !classCat); // All types: the name is the first column, no # before it
     if (!classCat) { typesTable(table); return; }
     const r = raceOf(classCat);
     const k = nearestIndex(r.xs, Math.min(st.range, r.max));

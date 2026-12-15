@@ -172,6 +172,13 @@ html, body { overflow: visible; overflow-x: clip; } /* hidden would make body th
   .wc-class th:nth-child(2), .wc-class td:nth-child(2) { position: sticky; left: 2.6rem; z-index: 2; box-shadow: 4px 0 8px -4px var(--shadow); }
   .wc-class thead th:nth-child(2) { z-index: 4; }
 }
+/* the same table in its All-types shape has no # column: the type name is first, so it gets a
+ * name column's width (the 2.6rem cap above cut "Assault Rifle" to "Assau"), and the Weapons
+ * count after it is an ordinary column, not the pinned weapon name */
+.wc-class.wc-types { min-width: 38rem; }
+.wc-class.wc-types th:first-child, .wc-class.wc-types td:first-child { width: 9.5rem; min-width: 8.5rem; max-width: none; text-align: left; box-shadow: 4px 0 8px -4px var(--shadow); }
+.wc-class.wc-types thead th:nth-child(2) { left: auto; box-shadow: none; }
+.wc-class.wc-types tbody td:nth-child(2) { position: static; box-shadow: none; }
 .wc-class .wc-cn { text-align: left; white-space: nowrap; }
 .wc-class .wc-cn a { color: var(--text); text-decoration: none; }
 .wc-class .wc-cn a:hover { color: var(--accent); }
