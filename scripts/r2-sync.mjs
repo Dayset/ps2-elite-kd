@@ -42,7 +42,8 @@ async function manifest(maybeMissing = false) {
   const r = await req("GET", MANIFEST);
   if (maybeMissing && r.status === 404 && r.headers.get("Access-Control-Allow-Origin") === "*") return { etag: null, files: {} };
   if (!r.ok || r.headers.get("Access-Control-Allow-Origin") !== "*") throw new Error(`R2 manifest unreadable (${r.status})`);
-  return { etag: r.headers.get("ETag"), files: (await r.json()).files || {} };
+  // Cloudflare marks the ETag weak (W/) when it compresses the reply; If-Match needs the strong one.
+  return { etag: (r.headers.get("ETag") || "").replace(/^W\//, "") || null, files: (await r.json()).files || {} };
 }
 
 /** Files under prefixes in the working tree → blob id. */
