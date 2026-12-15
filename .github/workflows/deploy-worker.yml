@@ -42,6 +42,7 @@ jobs:
             test/worker-kill-classes.test.mjs
             test/worker-collect.test.mjs
             test/worker-pc-relay.test.mjs
+            test/worker-data-store.test.mjs
             scripts/class-kills-report.mjs
             oracle-worker/src/plan.js
             plan.json
@@ -54,7 +55,18 @@ jobs:
           node-version: "22" # node:sqlite for the duel store test
 
       - name: Worker tests
-        run: node --test test/worker-kv-budget.test.mjs test/worker-oracle-tick.test.mjs test/worker-room-tick.test.mjs test/worker-duel-store.test.mjs test/worker-live-map.test.mjs test/plan-switch.test.mjs test/worker-kill-classes.test.mjs test/worker-collect.test.mjs test/worker-pc-relay.test.mjs
+        run: node --test test/worker-kv-budget.test.mjs test/worker-oracle-tick.test.mjs test/worker-room-tick.test.mjs test/worker-duel-store.test.mjs test/worker-live-map.test.mjs test/plan-switch.test.mjs test/worker-kill-classes.test.mjs test/worker-collect.test.mjs test/worker-pc-relay.test.mjs test/worker-data-store.test.mjs
+
+      - name: R2 bucket for player data (created once, if missing)
+        if: inputs.deploy
+        working-directory: worker
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          out=$(npx --yes wrangler@4 r2 bucket create ps2-elite-kd-data 2>&1) || true
+          echo "$out"
+          echo "$out" | grep -qiE 'created bucket|already exists' || { echo "::error title=R2::Could not create the R2 bucket (is R2 enabled on the account, and does CLOUDFLARE_API_TOKEN have Workers R2 Storage: Edit?)"; exit 1; }
 
       - name: Dry run (bundle only)
         uses: cloudflare/wrangler-action@v4

@@ -13,11 +13,12 @@
 //   GET  /requested (X-Proxy-Key) seen + fresh lists + fetch counts for the refresh Action
 //   GET  /census/…  (X-Proxy-Key) read-only Census proxy for the refresh Actions
 //                   (namespaces ps2, ps2ps4us, ps2ps4eu only)
+//   GET  /data/…, /data-ps/…  player data from R2 (public); PUT/DELETE with X-Proxy-Key (src/data-store.js)
 // Cron (*/5): dispatch refresh-cache.yml when data/schedule.json says a run is
 // due, or when /add names have been stuck pending; refresh-ps.yml when
 // data-ps/schedule.json says the PlayStation room is due (src/room-tick.js).
 //
-// Bindings: KV QUEUE; secrets GH_TOKEN, CENSUS_PROXY_KEY; optional vars below.
+// Bindings: KV QUEUE, R2 DATA; secrets GH_TOKEN, CENSUS_PROXY_KEY; optional vars below.
 
 const DEFAULTS = {
   GH_REPO: "Dayset/ps2-elite-kd",
@@ -843,6 +844,7 @@ async function handleCensusProxy(request, env, c) {
   return out;
 }
 
+import { isDataPath, dataRoute } from "./data-store.js";
 import { KillMonitor, monitorRoute, monitorTick, liveRoute } from "./monitor.js";
 import { oracleTick } from "./oracle-tick.js";
 import { roomTick } from "./room-tick.js";
@@ -884,6 +886,7 @@ export default {
         return new Response(JSON.stringify({ error: "internal" }), { status: 500, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } });
       }
     }
+    if (isDataPath(url.pathname)) return await dataRoute(request, env, safeEqual);
     if (ctx && typeof ctx.waitUntil === "function" && request.method !== "OPTIONS") {
       ctx.waitUntil(maybeVisitorTick(env));
     }

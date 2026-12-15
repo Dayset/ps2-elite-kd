@@ -1,0 +1,47 @@
+name: Mirror data to Cloudflare R2
+
+# 📦 Cloudflare migration (2026-12-15), step 1: copy data/ and data-ps/ to the R2 bucket
+# ps2-elite-kd-data through the cache Worker, and keep the copy in step with the repo.
+# Read-only on the repo: GitHub's data and its jobs are unchanged (the fallback).
+# Diff by git blob ids against the manifest on R2 (scripts/r2-sync.mjs): the first run copies
+# everything (resumable), later runs only what changed. Removed players are deleted on R2 too.
+
+on:
+  workflow_run:
+    workflows: ["Refresh shared cache", "Refresh PlayStation room"]
+    types: [completed]
+  schedule:
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: r2-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          sparse-checkout: |
+            data
+            data-ps
+            scripts/r2-sync.mjs
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+      - name: Sync to R2
+        id: sync
+        env:
+          CENSUS_PROXY_KEY: ${{ secrets.CENSUS_PROXY_KEY }}
+          SYNC_BUDGET_MIN: "50"
+        run: node scripts/r2-sync.mjs
+      - name: Spot check (300 random files)
+        if: steps.sync.outputs.complete == 'true'
+        run: node scripts/r2-sync.mjs --verify 300

@@ -10,7 +10,8 @@ The static Pages site can't write to `data/`. Instead, a GitHub Actions workflow
 | `scripts/refresh-cache.mjs` | The refresh itself. |
 | `scripts/discovery.mjs` | Finds new players and applies the refresh tiers and cap. |
 | `scripts/build-ranks.mjs` | Builds `data/ranks.json` after each refresh. |
-| Cloudflare Worker `ps2-elite-kd-cache` | Restarts the chain when it stops, and proxies `/census` for Actions. |
+| Cloudflare Worker `ps2-elite-kd-cache` | Restarts the chain when it stops, and proxies `/census` for Actions. Serves the R2 copy of `data/` and `data-ps/` at `/data/…` and `/data-ps/…`. |
+| `.github/workflows/r2-sync.yml` | Mirrors `data/` and `data-ps/` to the R2 bucket `ps2-elite-kd-data` after each refresh and every 30 minutes (`scripts/r2-sync.mjs`). |
 
 ## Runs
 
