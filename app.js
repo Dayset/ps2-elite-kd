@@ -45,7 +45,7 @@ import { createOutfitRoster, canTakeName as canTakeNameRule, OUTFIT_MAX_NAMES } 
 import { createStatsTable } from "./stats-table.mjs?v=20261213-statue1";
 import { createChartWave } from "./chart-wave.mjs?v=20261029-puregraph1";
 import { createChart } from "./chart.mjs?v=20261213-statue1";
-import { createLoader } from "./loader.mjs?v=20261213-statue1";
+import { createLoader } from "./loader.mjs?v=20261215-r2";
 import { createCacheChips } from "./cache-chips.mjs?v=20261027-z79";
 import { createLocalCache } from "./local-cache.mjs?v=20261027-z79";
 import { createProgress } from "./progress.mjs?v=20261101-bg1";
