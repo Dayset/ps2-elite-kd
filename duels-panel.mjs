@@ -287,11 +287,9 @@ export function mountDuels(section, o = {}) {
   }
   const vehOf = (p) => { const v = p && vehMap.get(bareName(p.display).toLowerCase()); return Number.isFinite(v) ? v : null; };
   const iviOf = (p) => { const v = iviMap && p && iviMap.get(bareName(p.display).toLowerCase()); return Number.isFinite(v) ? v : null; };
-  const iviHtml = (r) => {
-    if (!iviMap) return "";
-    const v = iviMap.get(bareName(r.name).toLowerCase());
-    return Number.isFinite(v) ? ` <span class="duel-ivi">⚔️${int(v)}</span>` : "";
-  };
+  // ⚔️ iVi has its own column (owner 2026-12-15), right after the opponent name.
+  const iviTd = (name) => { const v = iviOf({ display: name }); return `<td class="duel-ivi">${v == null ? "–" : int(v)}</td>`; };
+  const iviHint = tr("duel.c.iviTip", "The opponent's ⚔️ iVi skill rating (same as the stats table).");
 
   function renderCrowd() {
     const rows = crowdRows(a);
@@ -311,10 +309,10 @@ export function mountDuels(section, o = {}) {
     ].filter(Boolean).join(" · ");
     sum.hidden = false;
     setStatus(tr("duel.crowdNote", "The {n} players {name} fights most (Census killboard). Add one of them to the names to see every kill between the two.", { n: rows.length.toLocaleString(lang()), name: who }));
-    const cols = crowdColumns();
+    const cols = [{ id: "ivi", label: "⚔️ iVi", hint: iviHint, fn: (r) => iviOf({ display: r.name }) ?? -Infinity }, ...crowdColumns()];
     const ind = (id) => `<span class="sort-ind${sortKey === id ? " active" : ""}">${sortKey === id ? (sortDir === "asc" ? "▲" : "▼") : "▼"}</span>`;
     const th = (id, label, hint, cls = "") => `<th class="${cls}sortable${sortKey === id ? " sorted" : ""}" data-sort="${id}" scope="col"${hint ? ` title="${esc(hint)}"` : ""}>${esc(label)}${ind(id)}</th>`;
-    colgroup(["num", "name", "n", "n", "n", "n", "n"]);
+    colgroup(["num", "name", "n", "n", "n", "n", "n", "n"]);
     table.querySelector("thead").innerHTML = `<tr><th class="rk-num" scope="col">#</th>` +
       th("opp", tr("duel.c.opp", "Opponent"), tr("duel.c.oppTip", "Click a name to add it and see the head-to-head."), "duel-name ") +
       cols.map((c) => th(c.id, c.label, c.hint, c.id === "kills" ? "duel-kills " : "")).join("") + `</tr>`;
@@ -324,7 +322,7 @@ export function mountDuels(section, o = {}) {
     const preyRow = preyEntry ? rows.find((r) => bareName(r.name).toLowerCase() === bareName(preyEntry[0]).toLowerCase()) : null;
     const badge = (r) => (r === s.nemesis ? ` <span class="scr-group duel-nem" title="${esc(tr("duel.nemesisTip", "Killed this player the most."))}">😈</span>` : r === s.target ? ` <span class="scr-group duel-tgt" title="${esc(tr("duel.targetTip", "This player killed them the most."))}">🎯</span>` : r === preyRow ? ` <span class="scr-group duel-prey" title="${esc(tr("duel.preyTip", "This player is their favourite target."))}">🪦</span>` : "");
     table.querySelector("tbody").innerHTML = list.map((r, i) =>
-      `<tr><td class="rk-num">${i + 1}</td><td class="duel-name">${personHtml(r.name)}${iviHtml(r)}${badge(r)}</td>` +
+      `<tr><td class="rk-num">${i + 1}</td><td class="duel-name">${personHtml(r.name)}${badge(r)}</td>${iviTd(r.name)}` +
       `<td class="duel-kills">${int(r.kills)}</td><td>${int(r.deaths)}</td><td>${kdTxt(r.kd)}</td><td>${r.kpm == null ? "–" : r.kpm.toFixed(2)}</td><td>${pct(r.share)}</td></tr>`).join("");
     wrap.hidden = false;
     if (!iviMap) ensureIvi().then(() => {
@@ -678,12 +676,13 @@ export function mountDuels(section, o = {}) {
     const aName = bareName(a.display);
     table.classList.remove("duel-crowd", "duel-pair");
     table.classList.add("duel-multi");
-    colgroup(["num", "name", "n", "wide", "wide", "date"]);
+    colgroup(["num", "name", "n", "n", "wide", "wide", "date"]);
     const ladTip = ladder
       ? tr("duel.multi.ladTip", "Chance {a} gets the next kill, from the ladder rating: every infantry kill of the last {days} days against everyone, not only each other.", { a: aName, days: int(ladder.days) })
       : tr("duel.multi.ladTip", "Chance {a} gets the next kill, from the ladder rating: every infantry kill of the last {days} days against everyone, not only each other.", { a: aName, days: 30 });
     table.querySelector("thead").innerHTML = `<tr><th class="rk-num" scope="col">#</th>` +
       `<th scope="col">${esc(tr("duel.multi.opp", "Opponent"))}</th>` +
+      `<th scope="col" title="${esc(iviHint)}">⚔️ iVi</th>` +
       `<th scope="col" title="${esc(tr("duel.multi.killsTip", "Kills on each other — {a} first, then the opponent.", { a: aName }))}">${esc(tr("duel.multi.kills", "Kills"))}</th>` +
       `<th scope="col" title="${esc(ladTip)}">${esc(tr("duel.multi.lad", "🌐 Ladder"))}</th>` +
       `<th scope="col" title="${esc(tr("duel.multi.glkTip", "Chance {a} gets the next kill, from just the kills between these two, replayed oldest first. Infantry kills only.", { a: aName }))}">${esc(tr("duel.multi.glk", "📈 Pairwise"))}</th>` +
@@ -693,7 +692,7 @@ export function mountDuels(section, o = {}) {
       const kills = r.kb ? `${int(r.kb.kills)}–${int(r.kb.deaths)}` : "—";
       const killsTitle = r.kb ? tr("duel.multi.killsTip", "Kills on each other — {a} first, then the opponent.", { a: aName }) : tr("duel.multi.noKb", "No kills between them in this killboard.");
       return `<tr><td class="rk-num">${i + 1}</td>` +
-        `<td class="duel-name">${personHtml(r.opp.display)}${iviHtml({ name: r.opp.display })}</td>` +
+        `<td class="duel-name">${personHtml(r.opp.display)}</td>${iviTd(r.opp.display)}` +
         `<td title="${esc(killsTitle)}">${kills}</td>` +
         `<td title="${esc(r.ladTitle)}">${r.lad == null ? "…" : esc(r.lad)}</td>` +
         `<td title="${esc(r.glkTitle)}">${r.glk == null ? "…" : esc(r.glk)}</td>` +
