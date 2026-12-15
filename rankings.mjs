@@ -43,7 +43,7 @@ import { vehicleCutTip } from "./vehicle-cut.mjs?v=20261213-statue1";
 import { traitPools, aimGap, zergScore } from "./trait-scores.mjs?v=20261027-z79";
 import { zergChargedAdjs, zergFresh } from "./zerg-charge.mjs?v=20261029-zadj2";
 import { pureIvI } from "./pure-ivi.mjs?v=20261029-purevis1";
-import { zergIvIScores } from "./zerg-ivi.mjs?v=20261215-zergivi1";
+import { iviComboScores, zergIvIScores, lowInfIvIScores } from "./ivi-combo.mjs?v=20261215-ivicombo1";
 import { AIMGAP_HINT, ZERG_HINT, AIMGAP_MISSING, ZERG_MISSING, fmtSigned, DIFF_THIRD, aimGapCellTip, zergCellTip, zergEstHtml } from "./trait-tips.mjs?v=20261024-crowd1";
 import { ZREV_NOTE, zergEstimate } from "./zerg-revive.mjs?v=20261024-crowd1";
 import { VDIFF_NOTE } from "./diff-vehicle.mjs?v=20261023-short1";
@@ -62,6 +62,7 @@ const DATA = dataPrefix(ROOM);
 export function initRankings(host) {
 
   const LS_DEBUG_COLS = "ps2-elite-kd-debug-cols";
+  const LS_SORT_IVI = "ps2-elite-kd-sort-ivi"; // ⚔️+ global debug option (footer)
   let luckData = null; // 🎲 Luck file (luck-col.mjs), set by loadLuck()
   const LS_HIDE_ZERO_IVI = "ps2-elite-kd-hide-zero-ivi";
   const LS_HIDE_INACTIVE = "ps2-elite-kd-hide-inactive";
@@ -102,10 +103,15 @@ export function initRankings(host) {
     // column took its visible slot. PC only; missing 🪳 → "—".
     { id: "pureivi", label: tr("col.pureivi", "🧘‍♂️ Pure iVi"), digits: 0, preVeh: true, tip: tr("tip.pureivi", "Your true ability as a solo player: plain ⚔️ iVi with the uncentered 🪳 charge, adjs × (1 − 0.00436 × 🪳). High 🪳 drops hard — monitor column next to the evened-out ⚔️ iVi. After the slash, the same score before the 🚜 vehicle/MAX cuts and before any 🪳 charge.") },
     // Zerg iVi (owner 2026-12-15): debug-only, Zerg and iVi sorted together
-    // the G way (zerg-ivi.mjs): share of scored players beaten on Zerg and
+    // the G way (ivi-combo.mjs): share of scored players beaten on Zerg and
     // on iVi at once. Sort it to find who is highest on both. Both rooms;
     // missing Zerg gives "-".
     { id: "zergivi", label: tr("col.zergivi", "🪳⚔️ Zerg iVi"), digits: 2, pct: true, tip: tr("tip.zergivi", "Debug: Zerg and iVi sorted together, like G: the share of scored players you beat on Zerg and on iVi at once. Sorting by it finds who is highest on both. EUTigerLark reads 98.57%.") },
+    // Low-Inf iVi (owner 2026-12-15): the mirror preset — lowest 🪖 Infantry
+    // and highest iVi sorted together the same G way (ivi-combo.mjs): vehicle
+    // / MAX mains who still rate elite on foot. Both rooms; missing Infantry
+    // gives "—".
+    { id: "lowinfivi", label: tr("col.lowinfivi", "🪖⚔️ Low-Inf iVi"), digits: 2, pct: true, tip: tr("tip.lowinfivi", "Debug: lowest 🪖 Infantry and highest ⚔️ iVi sorted together, like G: the share of scored players you beat on low Infantry and on iVi at once. Sorting by it finds vehicle / MAX mains who still rate elite on foot. No Infantry score gives a dash.") },
     { id: "mech", label: "⚙️ Mech%", digits: 1, tip: "Estimated share of your fights that are vehicle or mech play, projected from 🛡️ Resist rather than measured from shooting." },
     { id: "adj", label: "🎯🎈 ivi", digits: 0, tip: "Opposition-weighted IvI (before speed adjustment)" },
     { id: "ekpm", label: "eKPM", digits: 2, tip: "Average enemy weapon KPM faced" },
@@ -157,6 +163,10 @@ export function initRankings(host) {
 
   function readDebug() {
     try { return localStorage.getItem(LS_DEBUG_COLS) === "1"; } catch { return false; }
+  }
+
+  function readSortWithIvi() {
+    try { return localStorage.getItem(LS_SORT_IVI) === "1"; } catch { return false; }
   }
 
   function readHideZeroIvi() {
@@ -228,6 +238,35 @@ export function initRankings(host) {
   let serverFilter = readServerFilter(); // "all" | srvKey ("osprey" / "wainwright", PS: "genudine" / "ceres")
   let sortKey = "adjs";
   let sortDir = "desc"; // Inflation starts asc on first click
+  // ⚔️+ global debug option (owner 2026-12-15, footer "include iVi in column
+  // sorts"): with debug on, sorting by any column ranks by that column (in
+  // the clicked direction) and highest ⚔️ iVi together, G-style
+  // (ivi-combo.mjs) — 🪖 Infantry ▲ = lowest Infantry + highest iVi, 🪳 Zerg
+  // ▼ = the Zerg iVi preset, and every other column the same way. The combo
+  // % column appended while it is active explains the order. Name, ⚔️ iVi
+  // itself and the two preset combo columns are never partners (they already
+  // include iVi, or there is nothing to combine).
+  let sortWithIvi = readSortWithIvi();
+  const COMBO_NO_PARTNER = new Set(["name", "adjs", "zergivi", "lowinfivi", "ivicombo"]);
+  const comboActive = () => showDebug && sortWithIvi && !COMBO_NO_PARTNER.has(sortKey) && !!colById(sortKey);
+  let comboCache = { sig: "", scores: null };
+  function comboScores() {
+    if (!data || !comboActive()) return null;
+    // 🎲 Luck joins the rows after load, so its arrival must bust the cache.
+    const sig = sortKey + ":" + sortDir + ":" + (luckData ? "luck" : "");
+    if (comboCache.sig !== sig) comboCache = { sig, scores: iviComboScores(data.rows, sortKey, sortDir) };
+    return comboCache.scores;
+  }
+  const comboOf = (r) => { const m = comboScores(); return m ? m.get(r) ?? null : null; };
+  function comboCol() {
+    const c = colById(sortKey);
+    const label = c ? c.label : sortKey;
+    const dirWord = sortDir === "asc" ? tr("combo.lowest", "lowest") : tr("combo.highest", "highest");
+    return {
+      id: "ivicombo", label: `⚔️+${label}${sortDir === "asc" ? "▲" : "▼"}`, digits: 2, pct: true, noSort: true,
+      tip: tr("tip.ivicombo", "Debug combo: {dir} {col} and highest ⚔️ iVi sorted together, like G: the share of scored players beaten on both at once. The table is in this order while “include iVi in column sorts” (footer) is on.", { dir: dirWord, col: label }),
+    };
+  }
   let filter = "";
   // t356u: the ONE selection is the names box (host.getNames()); these are
   // the ranked rows it matches, in its order (names not ranked are skipped).
@@ -304,7 +343,9 @@ export function initRankings(host) {
     // debug metric, t308u): append it so the order and values are visible.
     // Never append a PS-hidden Pure column (no data there to show).
     const extra = sortKey !== "name" && !base.some((c) => c.id === sortKey) && !psHidden(sortKey) && colById(sortKey);
-    return extra ? base.concat(extra) : base;
+    const cols = extra ? base.concat(extra) : base;
+    // ⚔️+ combo active: the combo % rides at the end so the order reads.
+    return comboActive() ? cols.concat(comboCol()) : cols;
   }
 
   /** Browser cache written by Analyze (app.js LS_CACHE; per room, #55). */
@@ -420,15 +461,23 @@ export function initRankings(host) {
         o.zerg = z ? z.score : null; o._zerg = z;
         o.pureivi = ROOM === "ps" ? null : pureIvI(fin(o.adjs0) ? o.adjs0 : o.adjs, z ? z.score : null);
         o.zergivi = null; // filled below, once every row has its Zerg
+        o.lowinfivi = null; // filled below, off 🪖 Infantry + iVi
         o.zest = z ? null : zergEstimate(o.rvp, o.crp); // "~N" estimate: display only, never in o.zerg / pools / sorting / marks
       }
-      // Zerg iVi (zerg-ivi.mjs): G-style rank-share product over the scored
-      // rows, off the displayed iVi (o.adjs, evened out on PC), both rooms.
+      // Combo presets (ivi-combo.mjs): G-style rank-share products over the
+      // scored rows, off the displayed iVi (o.adjs, evened out on PC), both
+      // rooms. Zerg iVi = highest 🪳 + highest iVi; Low-Inf iVi = lowest
+      // 🪖 Infantry + highest iVi.
       {
-        const scores = zergIvIScores(rows);
-        for (const o of rows) o.zergivi = scores.get(o) ?? null;
+        const zScores = zergIvIScores(rows);
+        const iScores = lowInfIvIScores(rows);
+        for (const o of rows) {
+          o.zergivi = zScores.get(o) ?? null;
+          o.lowinfivi = iScores.get(o) ?? null;
+        }
       }
-      for (const id of ["diff", "zerg", "pureivi", "zergivi"]) {
+      comboCache = { sig: "", scores: null }; // new rows: any cached combo is stale
+      for (const id of ["diff", "zerg", "pureivi", "zergivi", "lowinfivi"]) {
         pools[id] = rows.map((o) => o[id]).filter(fin).sort((a, b) => a - b);
         for (const o of rows) o.pcts[id] = pctOf(pools[id], o[id]);
       }
@@ -522,14 +571,27 @@ export function initRankings(host) {
   let rankedFor = "";
   function assignRanks() {
     if (!data) return;
-    const sig = sortKey + ":" + sortDir + ":" + serverFilter;
+    const sig = sortKey + ":" + sortDir + ":" + serverFilter + (comboActive() ? ":combo" : "");
     if (rankedFor === sig) return; // same sort + server → ranks unchanged (search / picks)
     rankedFor = sig;
     const key = sortKey;
     const dir = sortDir === "asc" ? 1 : -1;
     const byName = (a, b) => compareByCharName(a.name, b.name); // shared helper (analyze-run.mjs)
     const pool = serverFilter === "all" ? data.rows : data.rows.filter((r) => r.srvKey === serverFilter);
+    // ⚔️+ combo: the % is ranked over the whole room (like the presets);
+    // a server view keeps that % and re-ranks inside the server. Top of the
+    // table is always the highest combo — sortDir picks the partner side.
+    const combo = comboActive() ? comboScores() : null;
     const all = pool.slice().sort((a, b) => {
+      if (combo) {
+        const av = combo.get(a), bv = combo.get(b);
+        const aOk = fin(av), bOk = fin(bv);
+        if (!aOk && !bOk) return byName(a, b);
+        if (!aOk) return 1; // no combo (missing column or iVi) always last
+        if (!bOk) return -1;
+        if (av !== bv) return bv - av;
+        return byName(a, b);
+      }
       if (key === "name") return byName(a, b) * dir; // Player: A→Z first (tag ignored)
       const av = a[key], bv = b[key];
       const aOk = fin(av), bOk = fin(bv);
@@ -548,7 +610,7 @@ export function initRankings(host) {
   // Sized to fit the header label + sort indicator, the widest thing in the column.
   const COL_W = {
     adjs: 9, act: 13, pvs: 10, rf: 11, cons: 10, luck: 9, apk: 12, zerg: 10, diff: 8, rkd: 8, inf: 13,
-    mech: 11, adj: 10, zergivi: 14, ekpm: 8, own: 10, coi: 9, slope: 10, inflation: 13, combinedivi: 16,
+    mech: 11, adj: 10, zergivi: 14, lowinfivi: 17, ivicombo: 19, ekpm: 8, own: 10, coi: 9, slope: 10, inflation: 13, combinedivi: 16,
     kd: 8, kpm: 8, ownKpm: 12, acc: 8, hsr: 8, ivi: 8,
   };
 
@@ -582,8 +644,14 @@ export function initRankings(host) {
     ];
     for (const c of cols) {
       const on = sortKey === c.id;
+      if (c.noSort) { // ⚔️+ combo %: explains the order, not a sort of its own
+        cells.push(`<th scope="col" title="${esc(tipOf(c) || c.label)}">${esc(c.label)}</th>`);
+        continue;
+      }
+      // ⚔️+ combo active: the partner header carries the mark, arrow = its side.
+      const mark = on && comboActive() ? " +⚔️" : "";
       cells.push(
-        `<th class="sortable${on ? " sorted" : ""}" data-key="${c.id}" scope="col" title="${esc(tipOf(c) || c.label)}">${esc(c.label)}<span class="sort-ind${on ? " active" : ""}">${on ? (sortDir === "asc" ? "▲" : "▼") : "▾"}</span></th>`,
+        `<th class="sortable${on ? " sorted" : ""}" data-key="${c.id}" scope="col" title="${esc(tipOf(c) || c.label)}">${esc(c.label)}${mark}<span class="sort-ind${on ? " active" : ""}">${on ? (sortDir === "asc" ? "▲" : "▼") : "▾"}</span></th>`,
       );
     }
     $("ranksHead").innerHTML = `<tr>${cells.join("")}</tr>`;
@@ -631,7 +699,7 @@ export function initRankings(host) {
   }
 
   function cellHtml(c, row) {
-    const v = row[c.id];
+    const v = c.id === "ivicombo" ? comboOf(row) : row[c.id];
     const vc = c.id === "adjs" ? vcutTip(row) : "";
     if (c.apk) return apkCell(v, row.pcts[c.id]);
     // 🪳 Zerg: score + pXX like 🤝 (t495u); 🔀 Diff: signed score + plain pXX (t497u); parts on hover.
@@ -640,7 +708,7 @@ export function initRankings(host) {
     if (c.aimgap) return fin(v) ? `<td title="${esc(aimGapCellTip(v, row._gap, data.pools.diff, row.infVeh))}">${fmtSigned(v)}${row.pcts.diff == null ? "" : `<span class="pct" title="${esc(tr("stats.pctile", "Population percentile: higher than {n}% of cached players", { n: row.pcts.diff }))}">p${row.pcts.diff}</span>`}</td>` : `<td title="${esc(tr("diff.missing", AIMGAP_MISSING))}">—</td>`;
     if (c.luck) return luckCellHtml(row._luck, luckData, esc);
     if (c.inf) return fin(v) ? `<td title="${esc(infTip(v, row.infMax, row.infVeh, row.pcts[c.id]))}">${fmt(v, 1)}%</td>` : `<td title="${esc(INF_PENDING_TIP)}">—</td>`;
-    // 🌈 G and 🪳⚔️ Zerg iVi: one value, already a percentage, no pXX tag.
+    // 🌈 G and the ⚔️ combo columns: one value, already a percentage, no pXX tag.
     if (c.g || c.pct) return fin(v) ? `<td title="${esc(c.tip)}">${fmt(v, 2)}%</td>` : `<td>—</td>`;
     // 👿 Sore: population percentile as a percentage (owner 2026-11-11) — the top
     // value reads 100%, 0 reads 0%; the raw revenge % rides on hover. The number
@@ -668,6 +736,9 @@ export function initRankings(host) {
    * sitting "last" would wrongly read as "worst".
    */
   function rankCellHtml(r) {
+    if (comboActive() && !fin(comboOf(r))) {
+      return `<td class="rk-num thin-sample" title="${esc(tr("rank.notCombo", "Not ranked: no combo value (missing this column or ⚔️ iVi)"))}">—</td>`;
+    }
     if (sortKey !== "name" && !fin(r[sortKey])) {
       const why = r.thin && colById(sortKey)?.thinTip ? tr("rank.notFights", "Not ranked: too few fights to measure (needs {rule})", { rule: MIN_FIGHTS_RULE }) : tr("rank.notValue", "Not ranked: no value for this column");
       return `<td class="rk-num thin-sample" title="${esc(why)}">—</td>`;
@@ -945,7 +1016,9 @@ export function initRankings(host) {
     body.innerHTML = "";
     // Separators only for a metric sort (not by name). Remove ranks flattens
     // the ⚔️ iVi view completely: no tier rows and no chart-bin dividers.
-    const st = { list, cols, at: 0, prevBin: -1, hist: sortKey !== "name" && colById(sortKey) && !(removeRanks && sortKey === "adjs") ? getHist(sortKey) : null };
+    // ⚔️+ combo order is not monotonic in the partner column, so the chart-bin
+    // band separators would repeat and lie: none while the combo is active.
+    const st = { list, cols, at: 0, prevBin: -1, hist: sortKey !== "name" && colById(sortKey) && !comboActive() && !(removeRanks && sortKey === "adjs") ? getHist(sortKey) : null };
     if (tieredView()) {
       st.filtering = !!bare(filter);
       st.groups = groupByTier(list, data.pools.adjs || []);
@@ -1730,6 +1803,14 @@ export function initRankings(host) {
   const dbg = $("debugColsToggle");
   dbg.addEventListener("change", () => {
     showDebug = !!dbg.checked;
+    render();
+  });
+
+  // ⚔️+ global debug option (footer; app.js persists it): column sorts
+  // include highest ⚔️ iVi. Only bites while debug columns are on.
+  const sivi = $("sortIviToggle");
+  if (sivi) sivi.addEventListener("change", () => {
+    sortWithIvi = !!sivi.checked;
     render();
   });
 

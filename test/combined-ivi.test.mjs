@@ -103,7 +103,7 @@ test("stats table: combined is the visible column after zerg, off the 🧘 Pure 
   const vis = src.slice(src.indexOf("const adjVisibleCols = ["), src.indexOf("const adjDebugCols"));
   assert.ok(vis.indexOf('id: "combinedivi"') > vis.indexOf('id: "zerg"') && vis.indexOf('id: "combinedivi"') < vis.indexOf('id: "g"'), "combined visible after zerg, before G");
   assert.ok(!vis.includes('id: "pureivi"'), "Pure no longer visible");
-  const dbg = src.slice(src.indexOf("const adjDebugCols"), src.indexOf("const adjCols ="));
+  const dbg = src.slice(src.indexOf("const adjDebugCols"), src.indexOf("let adjCols ="));
   assert.ok(dbg.indexOf('id: "pureivi"') > -1 && dbg.indexOf('id: "pureivi"') < dbg.indexOf('id: "mech"'), "Pure first debug column");
   assert.ok(src.includes('from "./combined-ivi.mjs?v=20261110-cmb1"'), "stats table imports the module at the unchanged pin");
   const block = vis.slice(vis.indexOf('id: "combinedivi"'), vis.indexOf('{ id: "g"'));
@@ -114,14 +114,14 @@ test("stats table: combined is the visible column after zerg, off the 🧘 Pure 
   assert.ok(src.includes("gBySlug.get(slugKey(r.p.display))"), "G from the lazy full-payload load");
 });
 
-test("pin chain: module still 20261110-cmb1, rankings/app links now 20261215-zergivi1", () => {
+test("pin chain: module still 20261110-cmb1, rankings/app links now 20261215-ivicombo1", () => {
   assert.match(read("rankings.mjs"), /combined-ivi\.mjs\?v=20261110-cmb1/);
   assert.match(read("stats-table.mjs"), /combined-ivi\.mjs\?v=20261110-cmb1/);
-  assert.match(read("shared-index.mjs"), /rankings\.mjs\?v=20261215-zergivi1/);
-  assert.match(read("app.js"), /shared-index\.mjs\?v=20261215-zergivi1/);
-  assert.match(read("app.js"), /stats-table\.mjs\?v=20261215-zergivi1/);
-  assert.match(read("index.html"), /app\.js\?v=20261215-zergivi1/);
-  assert.match(read("live.html"), /app\.js\?v=20261215-zergivi1/);
+  assert.match(read("shared-index.mjs"), /rankings\.mjs\?v=20261215-ivicombo1/);
+  assert.match(read("app.js"), /shared-index\.mjs\?v=20261215-ivicombo1/);
+  assert.match(read("app.js"), /stats-table\.mjs\?v=20261215-ivicombo1/);
+  assert.match(read("index.html"), /app\.js\?v=20261215-ivicombo1/);
+  assert.match(read("live.html"), /app\.js\?v=20261215-ivicombo1/);
   assert.match(read("columns.html"), /columns-example\.mjs\?v=20261215-r2/); // pin chain bumped 2026-12-12 (hutassist2)
 });
 

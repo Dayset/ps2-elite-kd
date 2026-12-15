@@ -60,7 +60,7 @@ test("⚔️ iVi is the evened-out value on PC: page, Rankings and build agree",
   const vis = src.slice(src.indexOf("const adjVisibleCols"), src.indexOf("const adjDebugCols"));
   assert.match(vis, /id: "adjs"[^\n]*fn: \(r\) => zAdjs\(r\)/, "⚔️ iVi column uses the evened-out value");
   assert.match(src, /const zAdjs = [\s\S]*?\$\.IS_PS[\s\S]*?zergChargedAdjs/, "PC only");
-  const dbg = src.slice(src.indexOf("const adjDebugCols"), src.indexOf("const adjCols ="));
+  const dbg = src.slice(src.indexOf("const adjDebugCols"), src.indexOf("let adjCols ="));
   assert.ok(dbg.includes('id: "adjs0"'), "the before value is a debug column");
   const rk = fs.readFileSync(path.join(root, "rankings.mjs"), "utf8");
   assert.match(rk, /ROOM !== "ps" && o\.adjs0 == null[\s\S]*?zergChargedAdjs/);

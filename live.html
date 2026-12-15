@@ -695,6 +695,9 @@
           <label class="debug-cols-toggle foot-switch" data-i18n-title="foot.debugColsTitle" title="Add the older debug columns (ivi, eKPM, own KPM, COI, Slope) to the tables">
             <input type="checkbox" id="debugColsToggle" /> <span data-i18n="foot.debugCols">show older debug stats</span>
           </label>
+          <label class="sort-ivi-toggle foot-switch" data-i18n-title="foot.sortIviTitle" title="Debug: sorting by any column ranks by that column (in the direction you clicked) and highest ⚔️ iVi together, like G — 🪖 Infantry ▲ finds lowest Infantry + highest iVi. A ⚔️+ combo % column shows the order. Needs debug stats on.">
+            <input type="checkbox" id="sortIviToggle" /> <span data-i18n="foot.sortIvi">⚔️ include iVi in column sorts</span>
+          </label>
           <label class="hide-zero-ivi-toggle foot-switch" data-i18n-title="foot.hideZeroTitle" title="Hide players with adjusted iVi ≤ 0 in Rankings; a name search still finds them">
             <input type="checkbox" id="hideZeroIviToggle" /> <span data-i18n="foot.hideZero">hide players with adjusted iVi ≤ 0</span>
           </label>
@@ -725,7 +728,7 @@
   </footer>
 
   <script type="module" src="i18n.mjs"></script>
-  <script type="module" src="app.js?v=20261215-zergivi1"></script>
+  <script type="module" src="app.js?v=20261215-ivicombo1"></script>
   <script>
     if ("serviceWorker" in navigator) {
       navigator.serviceWorker.register("sw.js").catch(function () {});

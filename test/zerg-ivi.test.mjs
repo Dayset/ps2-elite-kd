@@ -7,7 +7,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import { zergIvIScores } from "../zerg-ivi.mjs";
+import { zergIvIScores } from "../ivi-combo.mjs";
 import { traitPools, zergScore } from "../trait-scores.mjs";
 
 const read = (p) => fs.readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
@@ -76,9 +76,9 @@ test("rankings: zergivi is a debug column after Pure, computed at load with a po
   const block = dbg.slice(dbg.indexOf('id: "zergivi"'), dbg.indexOf('{ id: "mech"'));
   assert.ok(block.includes('tr("col.zergivi"') && block.includes('tr("tip.zergivi"'), "i18n keys");
   assert.ok(block.includes("pct: true"), "reads as a percent, like G");
-  assert.ok(src.includes('from "./zerg-ivi.mjs?v=20261215-zergivi1"'), "imports the module");
-  assert.ok(src.includes("const scores = zergIvIScores(rows);"), "population score at load");
-  assert.ok(src.includes('["diff", "zerg", "pureivi", "zergivi"]'), "pool for positions and pct");
+  assert.ok(src.includes('from "./ivi-combo.mjs?v=20261215-ivicombo1"'), "imports the module");
+  assert.ok(src.includes("const zScores = zergIvIScores(rows);"), "population score at load");
+  assert.ok(src.includes('["diff", "zerg", "pureivi", "zergivi", "lowinfivi"]'), "pool for positions and pct");
   assert.ok(src.includes("zergivi: 14"), "fixed column width set");
 });
 
@@ -86,22 +86,22 @@ test("stats table: zergivi is a debug column from the same load as G", () => {
   const src = read("stats-table.mjs");
   const vis = src.slice(src.indexOf("const adjVisibleCols = ["), src.indexOf("const adjDebugCols"));
   assert.ok(!vis.includes('id: "zergivi"'), "not a visible column");
-  const dbg = src.slice(src.indexOf("const adjDebugCols"), src.indexOf("const adjCols ="));
+  const dbg = src.slice(src.indexOf("const adjDebugCols"), src.indexOf("let adjCols ="));
   assert.ok(dbg.indexOf('id: "pureivi"') < dbg.indexOf('id: "zergivi"'), "after Pure");
   assert.ok(dbg.indexOf('id: "zergivi"') < dbg.indexOf('id: "mech"'), "before Mech");
   const block = dbg.slice(dbg.indexOf('id: "zergivi"'), dbg.indexOf('{ id: "mech"'));
   assert.ok(block.includes("zergIviBySlug"), "lookup by slug, like G");
   assert.ok(block.includes('tr("col.zergivi"') && block.includes('tr("tip.zergivi"'), "same i18n keys as rankings");
-  assert.ok(src.includes('from "./zerg-ivi.mjs?v=20261215-zergivi1"'), "imports the module");
-  assert.ok(src.includes("const zScores = zergIvIScores(zObjs);"), "computed in the G load");
+  assert.ok(src.includes('from "./ivi-combo.mjs?v=20261215-ivicombo1"'), "imports the module");
+  assert.ok(src.includes("const zScores = zergIvIScores(comboPop);"), "computed in the G load");
 });
 
-test("pin chain: zerg-ivi at 20261215-zergivi1, rankings and app links bumped", () => {
-  assert.match(read("shared-index.mjs"), /rankings\.mjs\?v=20261215-zergivi1/);
-  assert.match(read("app.js"), /shared-index\.mjs\?v=20261215-zergivi1/);
-  assert.match(read("app.js"), /stats-table\.mjs\?v=20261215-zergivi1/);
-  assert.match(read("index.html"), /app\.js\?v=20261215-zergivi1/);
-  assert.match(read("live.html"), /app\.js\?v=20261215-zergivi1/);
+test("pin chain: ivi-combo at 20261215-ivicombo1, rankings and app links bumped", () => {
+  assert.match(read("shared-index.mjs"), /rankings\.mjs\?v=20261215-ivicombo1/);
+  assert.match(read("app.js"), /shared-index\.mjs\?v=20261215-ivicombo1/);
+  assert.match(read("app.js"), /stats-table\.mjs\?v=20261215-ivicombo1/);
+  assert.match(read("index.html"), /app\.js\?v=20261215-ivicombo1/);
+  assert.match(read("live.html"), /app\.js\?v=20261215-ivicombo1/);
 });
 
 test("columns page and i18n document the debug column", () => {
