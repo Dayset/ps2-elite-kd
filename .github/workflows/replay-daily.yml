@@ -45,6 +45,7 @@ jobs:
       - name: Pull player data from Cloudflare R2
         uses: ./.github/actions/r2-pull
         with:
+          key: ${{ secrets.CENSUS_PROXY_KEY }}
           paths: data/players data/xp data/replay data/ranks.json data/exp-types.json
           cache: "false"
 
