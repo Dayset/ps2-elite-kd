@@ -91,3 +91,24 @@ test("the Worker's own site reads come from R2, Pages as fallback", async () => 
   await siteFetch("https://example.com/data/x.json", {}, fb);
   assert.deepEqual(seen, ["https://dayset.github.io/ps2-elite-kd/data/missing.json", "https://example.com/data/x.json"]);
 });
+
+test("bot guard: outside reads need the site's Origin, no crawler UA, and stay under the per-IP limit", async () => {
+  let n = 0;
+  const e = { ...env(), DATA_LIMIT: { limit: async () => ({ success: ++n <= 2 }) } };
+  await call(e, "/data/names.json", { method: "PUT", body: "{}", headers: { "X-Proxy-Key": "k" } });
+  const ua = "Mozilla/5.0 (Windows NT 10.0) Chrome/140";
+  const ext = (h) => call(e, "/data/names.json", { headers: { "CF-Connecting-IP": "203.0.113.9", "User-Agent": ua, ...h } });
+  assert.equal((await ext({})).status, 403);
+  assert.equal((await ext({ Origin: "https://elsewhere.example" })).status, 403);
+  assert.equal((await ext({ Origin: "https://dayset.github.io", "User-Agent": "Mozilla/5.0 (compatible; GPTBot/1.2)" })).status, 403);
+  assert.equal(n, 0); // refused before the limiter and R2
+  assert.equal((await ext({ Origin: "https://dayset.github.io" })).status, 200);
+  assert.equal((await ext({ Origin: "https://dayset.github.io" })).status, 200);
+  const r = await ext({ Origin: "https://dayset.github.io" });
+  assert.equal(r.status, 429);
+  assert.equal(r.headers.get("Retry-After"), "60");
+  assert.equal((await ext({ "X-Proxy-Key": "k", "User-Agent": "node" })).status, 200); // jobs
+  assert.equal((await call(e, "/data/names.json")).status, 200); // oracle service binding (no CF-Connecting-IP)
+  const robots = await call(e, "/robots.txt");
+  assert.match(await robots.text(), /Disallow: \//);
+});

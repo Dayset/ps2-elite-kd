@@ -844,7 +844,7 @@ async function handleCensusProxy(request, env, c) {
   return out;
 }
 
-import { isDataPath, dataRoute, bindData, siteFetch } from "./data-store.js";
+import { isDataPath, dataGuard, dataRoute, bindData, siteFetch } from "./data-store.js";
 import { KillMonitor, monitorRoute, monitorTick, liveRoute } from "./monitor.js";
 import { oracleTick } from "./oracle-tick.js";
 import { roomTick } from "./room-tick.js";
@@ -888,7 +888,8 @@ export default {
         return new Response(JSON.stringify({ error: "internal" }), { status: 500, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } });
       }
     }
-    if (isDataPath(url.pathname)) return await dataRoute(request, env, safeEqual);
+    if (url.pathname === "/robots.txt") return new Response("User-agent: *\nDisallow: /\n", { headers: { "Content-Type": "text/plain" } });
+    if (isDataPath(url.pathname)) return (await dataGuard(request, env, (o) => isAllowedOrigin(o, c), safeEqual)) || await dataRoute(request, env, safeEqual);
     if (ctx && typeof ctx.waitUntil === "function" && request.method !== "OPTIONS") {
       ctx.waitUntil(maybeVisitorTick(env));
     }
