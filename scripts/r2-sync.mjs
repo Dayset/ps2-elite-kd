@@ -46,6 +46,11 @@ async function sync() {
   if (!KEY) throw new Error("CENSUS_PROXY_KEY is not set");
   const t = tree();
   const r = await req("GET", MANIFEST);
+  // Only the R2 route answers with CORS *: before the Worker is deployed with it, write nothing.
+  if (r.headers.get("Access-Control-Allow-Origin") !== "*" || r.status >= 500) {
+    summary(`⏸️ R2 sync skipped: the cache Worker has no R2 data route yet (GET ${MANIFEST} → ${r.status}). Run "Deploy cache Worker" with deploy ticked first.`);
+    return;
+  }
   const done = r.ok ? new Map(Object.entries((await r.json()).files || {})) : new Map();
   const put = [...t].filter(([p, sha]) => done.get(p) !== sha).map(([p]) => p);
   const del = [...done.keys()].filter((p) => !t.has(p));
