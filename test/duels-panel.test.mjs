@@ -196,7 +196,7 @@ describe("🤺 duels panel: pair switching and the cross-server gate", () => {
   });
 });
 
-describe("🤺 duels panel: crowd kills pin + opponent iVi (owner 2026-11-01)", () => {
+describe("🤺 duels panel: crowd kills pin + opponent iVi column (owner 2026-11-01, column 2026-12-15)", () => {
   it("kills cells carry duel-kills and a cached opponent shows ⚔️ iVi, an unknown one shows none", { skip: !chrome && "no Chrome", timeout: 120000 }, async () => {
     await withPage(async ({ ev, nav }) => {
       await nav("index.html");
@@ -216,9 +216,9 @@ describe("🤺 duels panel: crowd kills pin + opponent iVi (owner 2026-11-01)", 
       })()`);
       assert.match(r.head, /duel-kills/, "kills header carries duel-kills");
       assert.ok(r.rows.every((h) => h.includes("duel-kills")), "every kills cell carries duel-kills");
-      assert.match(r.botRow, /duel-ivi/, "cached opponent shows iVi");
-      assert.match(r.botRow, /⚔️1,357/, "iVi is the ranks-lite adjs (botWaz 1357.3)");
-      assert.doesNotMatch(r.noRow, /duel-ivi/, "unknown opponent shows no iVi");
+      assert.match(r.head, /data-sort="ivi"[^>]*>⚔️ iVi/, "⚔️ iVi has its own sortable column (owner 2026-12-15)");
+      assert.match(r.botRow, /<\/td><td class="duel-ivi">1,357<\/td>/, "iVi is the ranks-lite adjs (botWaz 1357.3), in its own cell after the name");
+      assert.match(r.noRow, /<td class="duel-ivi">–<\/td>/, "unknown opponent shows a dash");
     });
   });
 });
