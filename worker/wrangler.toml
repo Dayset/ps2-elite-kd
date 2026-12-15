@@ -49,3 +49,10 @@ new_sqlite_classes = ["DuelStore"]
 [[services]]
 binding = "ORACLE"
 service = "ps2-oracle"
+
+# 📦 Player data on R2 (cloudflare migration, 2026-12-15): /data/… and /data-ps/…
+# mirror the repo's data/ and data-ps/ (scripts/r2-sync.mjs, .github/workflows/r2-sync.yml).
+# deploy-worker.yml creates the bucket if it is missing.
+[[r2_buckets]]
+binding = "DATA"
+bucket_name = "ps2-elite-kd-data"
