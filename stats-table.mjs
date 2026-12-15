@@ -4,6 +4,7 @@
  */
 import { playMinutes, HUT_TIP, HUT_MARK, hutMarkOf } from "./hut.mjs?v=20261213-statue1";
 import { STATUE_MARK, STATUE_TIP } from "./statue.mjs?v=20261213-statue1";
+import { SORE_MARK, SORE_TIP } from "./sore.mjs?v=20261215-sore1";
 import { slugKey, escapeHtml, fmtNum } from "./app-util.mjs?v=20261027-z79";
 import { newbieFactor, newPlayerHours } from "./newbie-diff.mjs?v=20261023-nbh1";
 import { isFiniteNum } from "./math.mjs?v=20261114-ysc1";
@@ -313,7 +314,8 @@ export function createStatsTable($) {
           $.hutBySlug = new Map();
           const mi = payload.cols.indexOf("hutMk");
           const sti = payload.cols.indexOf("stm"); // 🗿 Statue (statue.mjs, owner 2026-12-13)
-          for (const row of payload.rows) { const mk = mi >= 0 && (row[mi] === 1 || row[mi] === 2) ? row[mi] : 0; const stm = sti >= 0 && row[sti] === 1 ? 1 : 0; if (isFiniteNum(row[hi]) || mk || stm) $.hutBySlug.set(row[si], { f: isFiniteNum(row[hi]) ? row[hi] : null, mk, stm }); } // 1 = 🛖, 2 = ⛑️ (owner t781u); assist-recipe 🛖 has no factor (2026-12-12)
+          const soi = payload.cols.indexOf("soreMk"); // 👿 Sore badge (sore.mjs, owner 2026-12-15)
+          for (const row of payload.rows) { const mk = mi >= 0 && (row[mi] === 1 || row[mi] === 2) ? row[mi] : 0; const stm = sti >= 0 && row[sti] === 1 ? 1 : 0; const soreMk = soi >= 0 && row[soi] === 1 ? 1 : 0; if (isFiniteNum(row[hi]) || mk || stm || soreMk) $.hutBySlug.set(row[si], { f: isFiniteNum(row[hi]) ? row[hi] : null, mk, stm, soreMk }); } // 1 = 🛖, 2 = ⛑️ (owner t781u); assist-recipe 🛖 has no factor (2026-12-12)
         }
         if (si >= 0) $.liteSlugs = new Set(payload.rows.map((row) => row[si]));
         const nc = payload.nbdCuts;
@@ -950,7 +952,7 @@ export function createStatsTable($) {
   /** Mark after the name (tooltip explains); "" when the stats weren't altered. */
   function padMarkHtml(p) {
     const mk = playerMark(p);
-    const poop = (p && isPenalizedPadder(p.display) ? poopHtml() : "") + (p && $.hutMarked(p.display) ? hutHtml($.hutMarked(p.display)) : "") + (p && $.statueMarked && $.statueMarked(p.display) ? statueHtml() : "");
+    const poop = (p && isPenalizedPadder(p.display) ? poopHtml() : "") + (p && $.hutMarked(p.display) ? hutHtml($.hutMarked(p.display)) : "") + (p && $.statueMarked && $.statueMarked(p.display) ? statueHtml() : "") + (p && $.soreMarked && $.soreMarked(p.display) ? soreHtml() : "");
     if (!mk.mark) return poop;
     return `<span class="pad-mark mark-${mk.kind}" title="${escapeHtml(mk.tip)}">${mk.mark}</span>${poop}`;
   }
@@ -977,6 +979,11 @@ export function createStatsTable($) {
   /** 🗿 Statue (statue.mjs): objective avoidance, stacks after 🛖 (owner 2026-12-13). */
   function statueHtml() {
     return `<span class="poop-mark statue-mark" title="${escapeHtml(STATUE_TIP)}" aria-label="${escapeHtml(STATUE_TIP)}">${STATUE_MARK}</span>`;
+  }
+
+  /** 👿 Sore badge (sore.mjs): monthly top-100 snapshot, stacks after 🗿 (owner 2026-12-15). */
+  function soreHtml() {
+    return `<span class="poop-mark sore-mark" title="${escapeHtml(SORE_TIP)}" aria-label="${escapeHtml(SORE_TIP)}">${SORE_MARK}</span>`;
   }
 
   /** 💩 confirmed padder (padding.mjs POOP_TIP): −10% adjusted iVi; owner override in data/reviewed.json. */

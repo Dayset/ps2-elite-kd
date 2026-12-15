@@ -18,8 +18,8 @@ test("build: revk trailing column after apk, carried in lite at 1 decimal", () =
   assert.ok(src.includes('"apk", "revk", "inf"'), "LITE_COLS carries revk after apk");
   assert.match(src, /revk: 1/, "LITE_DIGITS rounds revk to 1 decimal");
   const lite = buildRanksLite({
-    cols: ["name", "slug", "adjs", "adjs0", "zat", "cons", "apk", "revk", "inf", "infMax", "infVeh", "ivi", "inflation", "hut", "hutMk", "vdf", "rvp", "crp", "nbd", "nbh", "trc"],
-    rows: [["a", "a", 100, 100, 1, 1, 0.55, 7.14, 90, 1, 2, 300, 1, 1, 0, 1, 1, 1, 1, 1, 0], ["b", "b", 100, 100, 1, 1, null, null, 90, 1, 2, 300, 1, 1, 0, 1, 1, 1, 1, 1, 0]],
+    cols: ["name", "slug", "adjs", "adjs0", "zat", "cons", "apk", "revk", "inf", "infMax", "infVeh", "ivi", "inflation", "hut", "hutMk", "stm", "soreMk", "vdf", "rvp", "crp", "nbd", "nbh", "trc"],
+    rows: [["a", "a", 100, 100, 1, 1, 0.55, 7.14, 90, 1, 2, 300, 1, 1, 0, null, 1, 1, 1, 1, 1, 1, 0], ["b", "b", 100, 100, 1, 1, null, null, 90, 1, 2, 300, 1, 1, 0, null, null, 1, 1, 1, 1, 1, 0]],
   });
   assert.deepEqual(lite.cols.slice(6, 8), ["apk", "revk"]);
   assert.equal(lite.rows[0][lite.cols.indexOf("revk")], 7.1, "7.14% rounds to 7.1 in lite");

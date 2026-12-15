@@ -37,12 +37,12 @@ import {
 import { formatClock, fmtNum, slugKey, bareName, parseNames, namesEqualIgnoreCase, namesSetKey, niceLinTicks, niceNum, niceLogTicks, formatTick, escapeHtml, makeAbortError, isAbortError, checkAborted, readJsonLS, writeJsonLS } from "./app-util.mjs?v=20261027-z79";
 import { createAnalyze } from "./analyze.mjs?v=20261101-bg1";
 import { createShareAdd } from "./share-add.mjs?v=20261027-z79";
-import { createSharedIndex } from "./shared-index.mjs?v=20261215-ivicombo1";
+import { createSharedIndex } from "./shared-index.mjs?v=20261215-sore1";
 import { createNamesField } from "./names-field.mjs?v=20261102-pending1";
 import { initFactionPanel } from "./faction-panel.mjs?v=20261031-fr4";
 import { initServerPanel } from "./server-panel.mjs?v=20261031-sr2";
 import { createOutfitRoster, canTakeName as canTakeNameRule, OUTFIT_MAX_NAMES } from "./outfit-tags.mjs?v=20261101-osrv1";
-import { createStatsTable } from "./stats-table.mjs?v=20261215-ivicombo1";
+import { createStatsTable } from "./stats-table.mjs?v=20261215-sore1";
 import { createChartWave } from "./chart-wave.mjs?v=20261029-puregraph1";
 import { createChart } from "./chart.mjs?v=20261215-r2";
 import { createLoader } from "./loader.mjs?v=20261215-r2";
@@ -261,6 +261,7 @@ import {
       get ghostsOn() { return ghostsOn; }, set ghostsOn(v) { ghostsOn = v; },
       get hutMarked() { return hutMarked; },
       get statueMarked() { return statueMarked; },
+      get soreMarked() { return soreMarked; },
       get IS_PS() { return IS_PS; },
       get isLightTheme() { return isLightTheme; },
       get lastAnalyzedNames() { return lastAnalyzedNames; }, set lastAnalyzedNames(v) { lastAnalyzedNames = v; },
@@ -1025,6 +1026,7 @@ import {
       get hutBySlug() { return hutBySlug; }, set hutBySlug(v) { hutBySlug = v; },
       get hutMarked() { return hutMarked; },
       get statueMarked() { return statueMarked; },
+      get soreMarked() { return soreMarked; },
       get hutOf() { return hutOf; },
       get IS_PS() { return IS_PS; },
       get isSavedName() { return isSavedName; },
@@ -1295,6 +1297,7 @@ import {
   };
   const hutMarked = (display) => !!(hutBySlug && display && hutBySlug.get(slugKey(display))?.mk); // assist / weapon recipe 🛖 has no factor (2026-12-12)
   const statueMarked = (display) => !!(hutBySlug && display && hutBySlug.get(slugKey(display))?.stm); // 🗿 Statue (statue.mjs, owner 2026-12-13)
+  const soreMarked = (display) => !!(hutBySlug && display && hutBySlug.get(slugKey(display))?.soreMk); // 👿 Sore badge (sore.mjs, owner 2026-12-15)
   // 🔀 vehicle damp factor (diff-vehicle.mjs, ranks-lite "vdf") and 🪳 revive / crowd percentiles (zerg-revive.mjs, "rvp" / "crp") by slug; reviewed.json clearances applied at build time.
   // 🐣 newbie factor on a negative 🔀 Diff (newbie-diff.mjs, ranks-lite "nbd").
   // 🐣 "nbh" = new-player hours; liteSlugs = players in this build. A player fetched after

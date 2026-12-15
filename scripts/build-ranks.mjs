@@ -38,6 +38,7 @@ import { crowdSample, crowdPercentiles, zergEstimate, zergCleared, CROWD_MIN_DEA
 import { tracXpIds, tracSample, tractorCuts, tractorRule, tractorCleared, TRAC_INF_Q, TRAC_XP_Q, TRAC_FALLBACK_Q, TRAC_XP_MIN } from "../tractor.mjs";
 import { vehDiffStart, vehDiffFactor, vehDiffCleared } from "../diff-vehicle.mjs";
 import { statueMarked, statueCleared, STATUE_RATE_MAX, STATUE_HOURS_MIN } from "../statue.mjs";
+import { soreSnapshot, soreSnapshotStale, soreCleared, SORE_TOP_N, SORE_SNAPSHOT_DAYS } from "../sore.mjs";
 import { percentileOf } from "../dist.mjs";
 import { forensicsSummary, honuSessionUrl } from "../session-forensics.mjs";
 import { hiddenList, isConfirmedCheater } from "../hidden.mjs";
@@ -527,6 +528,7 @@ export function buildRanksWithGuard(dataDir, { known = KNOWN_EXTREMES, zergCharg
   ranks.cols.push("apkLo"); // 🤝~ looser assists per kill for the 🪳 Zerg meter (see onPlayer)
   const reviewedJson = readReviewed(dataDir);
   const hut = applyHutColumn(ranks, reviewedJson, { playMin, hsSlugs: readHeavySupportSlugs(dataDir), safeBy, statueBy: readCaptureRate(dataDir) }); // 🛖 trailing "hut" column (damping factor on positive 🔀 Diff)
+  const sore = applySoreColumn(ranks, reviewedJson, readSoreTop(dataDir)); // 👿 trailing "soreMk" column (monthly top-100 snapshot, sore.mjs)
   const vehDiff = applyVehDiffColumn(ranks, reviewedJson); // 🔀🚜 trailing "vdf" column (vehicle damp on positive 🔀 Diff)
   const newbieDiff = applyNewbieDiffColumn(ranks, reviewedJson, playMin); // 🐣 trailing "nbd" column (play-time factor on negative 🔀 Diff)
   const zergRevive = applyReviveColumn(ranks, reviewedJson, revShare); // 🪳 trailing "rvp" / "crp" columns (revive / crowd percentiles)
@@ -542,6 +544,7 @@ export function buildRanksWithGuard(dataDir, { known = KNOWN_EXTREMES, zergCharg
     padderPenalty: padderPenaltyStatus(players, ranks),
     vehicleCut: vehicleCutStatus(players, ranks),
     hut,
+    sore,
     vehDiff,
     zergRevive,
     tractor,
@@ -680,6 +683,53 @@ export function readCaptureRate(dataDir) {
     out.measured = Number.isFinite(j && j.measured) ? j.measured : out.size;
     return out;
   } catch { const out = new Map(); out.measured = 0; return out; }
+}
+
+/**
+ * 👿 Sore badge snapshot (owner 2026-12-15, sore.mjs): data/sore-top.json
+ * { computedAt, top, cut, measured, players: { slug: revk } }, the top 100
+ * by 👿 Sore % with ties at the cut included, recalculated monthly by the
+ * build main below once the snapshot is 30 days old. Absent slug = not in
+ * the snapshot; absent never marks. Missing file → empty.
+ */
+export function readSoreTop(dataDir) {
+  try {
+    const j = JSON.parse(fs.readFileSync(path.join(dataDir, "sore-top.json"), "utf8"));
+    const players = new Map();
+    for (const [slug, v] of Object.entries((j && j.players) || {})) {
+      if (Number.isFinite(v)) players.set(slug, v);
+    }
+    return { computedAt: (j && j.computedAt) || null, cut: Number.isFinite(j && j.cut) ? j.cut : null, measured: Number.isFinite(j && j.measured) ? j.measured : 0, players };
+  } catch { return { computedAt: null, cut: null, measured: 0, players: new Map() }; }
+}
+
+/**
+ * 👿 trailing column "soreMk" = 1 where the monthly top-100 snapshot marks
+ * the player (sore.mjs; badge only, stacks next to 🛖 / 🗿 / 🚜). Returns
+ * the status.json "sore" block for build-log.
+ */
+export function applySoreColumn(ranks, reviewed, snapshot) {
+  const ix = Object.fromEntries(ranks.cols.map((c, i) => [c, i]));
+  const get = (r, k) => (ix[k] != null ? r[ix[k]] : null);
+  const snap = snapshot || { computedAt: null, cut: null, measured: 0, players: new Map() };
+  const players = [];
+  ranks.cols.push("soreMk"); // 👿 Sore badge (sore.mjs, owner 2026-12-15)
+  for (const r of ranks.rows) {
+    const slug = get(r, "slug");
+    const mk = snap.players.has(slug) && !soreCleared(reviewed, slug) ? 1 : null;
+    if (mk) players.push({ name: get(r, "name"), slug, revk: snap.players.get(slug) });
+    r.push(mk);
+  }
+  players.sort((a, b) => b.revk - a.revk || a.name.localeCompare(b.name));
+  return {
+    marked: players.length,
+    snapshotAt: snap.computedAt,
+    cut: snap.cut,
+    measured: snap.measured,
+    top: SORE_TOP_N,
+    rule: `👿 Sore badge: the top ${SORE_TOP_N} players by 👿 Sore % (revenge kills per kill, Revenge Kill XP tick) wear 👿 next to their name in Rankings, stacking with the other badges. Monthly snapshot in data/sore-top.json (everyone tied at the cut included, so the count can pass ${SORE_TOP_N}), recalculated by the ranks build once the snapshot is ${SORE_SNAPSHOT_DAYS} days old; scripts/build-sore-top.mjs forces one. PC only in practice: PlayStation has no measured revenge %, so nobody marks there. Badge only, no score change. Owner override: "sore": "cleared" on the data/reviewed.json entry.`,
+    players,
+  };
 }
 
 export function applyHutColumn(ranks, reviewed, { playMin = null, hsSlugs = null, safeBy = null, statueBy = null } = {}) {
@@ -1414,8 +1464,8 @@ export function buildNames(index, { withFile = false } = {}) {
  * "inflation" rides along for 🪳 Zerg (owner 2026-10-21, trait-scores.mjs): the
  * lower of the 🎈 Inflation and 🤝 Assists percentiles needs the Inflation pool.
  */
-export const LITE_COLS = ["name", "slug", "adjs", "adjs0", "zat", "cons", "apk", "revk", "inf", "infMax", "infVeh", "ivi", "inflation", "hut", "hutMk", "stm", "vdf", "rvp", "crp", "nbd", "nbh", "trc"];
-const LITE_DIGITS = { adjs: 1, adjs0: 1, zat: 0, cons: 4, apk: 3, revk: 1, inf: 1, infMax: 1, infVeh: 1, ivi: 1, inflation: 2, hut: 3, hutMk: 0, stm: 0, vdf: 3, rvp: 0, crp: 0, nbd: 3, nbh: 1, trc: 0 };
+export const LITE_COLS = ["name", "slug", "adjs", "adjs0", "zat", "cons", "apk", "revk", "inf", "infMax", "infVeh", "ivi", "inflation", "hut", "hutMk", "stm", "soreMk", "vdf", "rvp", "crp", "nbd", "nbh", "trc"];
+const LITE_DIGITS = { adjs: 1, adjs0: 1, zat: 0, cons: 4, apk: 3, revk: 1, inf: 1, infMax: 1, infVeh: 1, ivi: 1, inflation: 2, hut: 3, hutMk: 0, stm: 0, soreMk: 0, vdf: 3, rvp: 0, crp: 0, nbd: 3, nbh: 1, trc: 0 };
 export function buildRanksLite(ranks) {
   const ix = LITE_COLS.map((k) => (ranks && Array.isArray(ranks.cols) ? ranks.cols.indexOf(k) : -1));
   if (ix.some((i) => i < 0) || !Array.isArray(ranks.rows)) return null;
@@ -1538,10 +1588,26 @@ if (isMain) {
     const marathonHidden = autoHideMarathonRampage(dataDir);
     if (marathonHidden.length) console.log(`auto-hide: ${marathonHidden.length} marathon rampage account(s) added to hidden.json: ${marathonHidden.map((a) => a.name).join(", ")}`);
   }
-  const { ranks: out, guard, hidden: hiddenInfo, bins, session, forensics: forensicsInfo, review, assistGroups: assistInfo, padderPenalty: padderInfo, vehicleCut: vehCutInfo, hut: hutInfo, vehDiff: vehDiffInfo, zergRevive: zrevInfo, tractor: tracInfo, newbieDiff: nbdInfo, assistGap: gapInfo, factions: facInfo, serverInputs } = buildRanksWithGuard(dataDir, room === "ps" ? { known: {}, zergCharge: false } : undefined);
+  const { ranks: out, guard, hidden: hiddenInfo, bins, session, forensics: forensicsInfo, review, assistGroups: assistInfo, padderPenalty: padderInfo, vehicleCut: vehCutInfo, hut: hutInfo, sore: soreInfo, vehDiff: vehDiffInfo, zergRevive: zrevInfo, tractor: tracInfo, newbieDiff: nbdInfo, assistGap: gapInfo, factions: facInfo, serverInputs } = buildRanksWithGuard(dataDir, room === "ps" ? { known: {}, zergCharge: false } : undefined);
   if (room === "ps") addServerColumn(out, JSON.parse(fs.readFileSync(path.join(dataDir, "index.json"), "utf8")));
   else addPcServerColumn(out, serverInputs && serverInputs.worldBy, serverInputs && serverInputs.worldByOutfit, serverInputs && serverInputs.worldByOpp);
   fs.writeFileSync(path.join(dataDir, "ranks.json"), JSON.stringify(out) + "\n");
+  // 👿 Sore badge monthly snapshot (owner 2026-12-15, sore.mjs): once the
+  // stored top-100 list is 30 days old, recalculate it from this build's
+  // revk values; the next rebuild applies the new list. A room with fewer
+  // than 100 measured players (PlayStation) never writes one.
+  try {
+    const snapPath = path.join(dataDir, "sore-top.json");
+    let snap = null;
+    try { snap = JSON.parse(fs.readFileSync(snapPath, "utf8")); } catch {}
+    if (soreSnapshotStale(snap)) {
+      const fresh = soreSnapshot(out);
+      if (fresh) {
+        fs.writeFileSync(snapPath, JSON.stringify(fresh, null, 2) + "\n");
+        console.log(`👿 sore-top.json: monthly snapshot recalculated, ${Object.keys(fresh.players).length} players at ${fresh.cut}%+ of ${fresh.measured} measured`);
+      }
+    }
+  } catch (e) { console.log(`sore-top.json not written: ${e.message}`); }
   // 🪦 Reverse favourite targets (owner 2026-11-03): who has each player as
   // favourite target, for the duels crowd line. Same run as ranks.json, so
   // the bot's refresh keeps it fresh in both rooms.
@@ -1592,6 +1658,8 @@ if (isMain) {
   st.padderPenalty = padderInfo; // 💩 build-log list (ranks.json already has the penalized numbers)
   st.vehicleCut = vehCutInfo; // 🚜 build-log list (ranks.json already has the cut numbers)
   st.hut = hutInfo; // 🛖 build-log list (ranks.json "hut" column has the factors)
+  st.sore = soreInfo; // 👿 build-log list (ranks.json "soreMk" column has the marks)
+  console.log(`👿 Sore badge: ${soreInfo.marked} marked from the ${soreInfo.snapshotAt || "missing"} snapshot (cut ${soreInfo.cut}%, ${soreInfo.measured} measured)`);
   st.newbieDiff = nbdInfo; // 🐣 build-log list (ranks.json "nbd")
   console.log(`🐣 newbie softening: ${nbdInfo.loH} h → ${nbdInfo.hiH} h; ${nbdInfo.softened} negative Diffs softened, Impostors ${nbdInfo.impBefore} → ${nbdInfo.impAfter}, ${nbdInfo.cleared.length} cleared; new players < ${nbdInfo.newH} h: ${nbdInfo.newCount}; 🐣 shown: ${nbdInfo.marked}; 🐣 hidden by 🪦: ${nbdInfo.graveHiddenCount}`);
   st.vehDiff = vehDiffInfo; // 🔀🚜 build-log list (ranks.json "vdf")
