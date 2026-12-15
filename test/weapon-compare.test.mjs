@@ -205,3 +205,13 @@ test("class ranking order: fastest share, then within 10 %, then the kill time h
   assert.equal(nearestIndex([0, 2, 4, 6], 3.2), 2);
   assert.equal(nearestIndex([0, 2, 4, 6], 99), 3);
 });
+
+test("All types: the type name is the first column, not squeezed into the ranking's # column", () => {
+  const mjs = read("weapon-compare.mjs"), css = read("weapon-compare.css");
+  assert.match(mjs, /classList\.toggle\("wc-types", !classCat\)/, "the table is marked when it shows every type");
+  // the ranked shape keeps its narrow pinned # ...
+  assert.match(css, /\.wc-class th:first-child, \.wc-class td:first-child \{[^}]*max-width: 2\.6rem/);
+  // ... and the All-types shape lifts that cap for the name and unpins the Weapons count
+  assert.match(css, /\.wc-class\.wc-types th:first-child, \.wc-class\.wc-types td:first-child \{[^}]*width: 9\.5rem; min-width: 8\.5rem; max-width: none/);
+  assert.match(css, /\.wc-class\.wc-types tbody td:nth-child\(2\) \{ position: static/);
+});
