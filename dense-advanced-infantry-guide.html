@@ -48,6 +48,7 @@
       .site-nav a.sn-active { color: var(--ink); font-weight: 700; border-bottom-color: var(--accent); }
       .site-nav .sn-brand { font-weight: 700; color: var(--ink); margin-right: 10px; }
       .site-nav .sn-spacer { flex: 1; }
+      @media (max-width: 1200px) { .site-nav a { padding: 10px 6px; font-size: 0.8rem; } }
       @media (max-width: 700px) { .site-nav a { padding: 9px 7px; font-size: 0.78rem; } .site-nav .sn-hide-m { display: none; } }
       * { box-sizing: border-box; }
       html { scroll-behavior: smooth; }
@@ -308,6 +309,7 @@
     <nav style="display:contents" aria-label="Main">
         <a class="sn-brand" href="index.html">⚔️ PS2 Elite</a>
         <a href="index.html">📊 Players</a>
+        <a href="online.html">🟢 Online now</a>
         <a href="weapon-compare.html">⚖️ Weapons</a>
         <a href="oracle/">🔮 Oracle</a>
         <a href="outfits.html">🛡️ Outfits</a>
@@ -346,6 +348,7 @@
             <li><a href="#classes">Per-class essentials</a></li>
             <li><a href="#currency">What still holds</a></li>
             <li><a href="#fpsdps">FPS and DPS</a></li>
+            <li><a href="#archetypes">Player archetypes</a></li>
           </ol>
         </nav>
 
@@ -1164,6 +1167,20 @@
             </ul>
 
             <p><strong>The short version:</strong> raise FPS first — it is the only change that improves every weapon you own, because it raises the accuracy that turns paper DPS into real DPS. Then pick the DPS you can actually land.</p>
+          </section>
+
+          <!-- ============ 14 PLAYER ARCHETYPES ============ -->
+          <section id="archetypes">
+            <h2><span class="no">14</span> Player archetypes</h2>
+            <p class="sub">The mechanics above decide fights. Archetypes describe the player holding the mouse: groups by how people actually play, from the stats this site already collects.</p>
+            <p>The <a href="archetypes.html">🧬 Player archetypes</a> page sorts every tracked player into exactly one of eleven groups. The rules run in order and the first match wins, so the groups are reproducible from the site's own numbers — no black box. In tree order: 🚜 Vehicle-heavy, 🪳 Zerg-rider, ⛰️ Peaky, 🎯 Selective, ⚔️ Elite solo, 🏃 Fast grinder, 🫧 Soft-fight, 🧱 Steady, 🛡️ Solid, 🧑‍🚀 Mid and 📉 Below scale.</p>
+            <ul>
+              <li><strong>Find your own:</strong> type a name on the archetypes page to see which group a player lands in, and why.</li>
+              <li><strong>Read a group:</strong> click a row for its live medians and its top 10 players by ⚔️ iVi. Medians move when the data refreshes.</li>
+              <li><strong>Two rooms:</strong> PC and PlayStation are computed separately, from their own ranks.</li>
+              <li><strong>Not a verdict:</strong> archetypes are automated groupings from public stats. A label says how the numbers look, not what a player is worth — the columns behind it are explained on the <a href="columns.html">📖 Columns</a> page.</li>
+            </ul>
+            <p><a href="archetypes.html"><strong>Open 🧬 Player archetypes →</strong></a></p>
           </section>
 
           <footer>
