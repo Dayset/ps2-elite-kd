@@ -1,3 +1,4 @@
+import { siteFetch } from "./data-store.js";
 /**
  * PlayStation room hook (#55). The PS refresh (refresh-ps.yml) writes
  * data-ps/schedule.json the same way the PC run writes data/schedule.json.
@@ -27,11 +28,11 @@ export async function roomTick(env, c, now = Date.now(), fetchImpl = fetch) {
   try {
     const u = new URL(env.PS_SCHEDULE_URL || PS_SCHEDULE_URL);
     u.searchParams.set("t", String(Math.floor(now / 6e4)));
-    const res = await fetchImpl(u.toString(), {
+    const res = await siteFetch(u.toString(), {
       headers: { Accept: "application/json", "User-Agent": UA },
       cf: { cacheTtl: 60, cacheEverything: true },
       signal: AbortSignal.timeout(c.timeoutMs),
-    });
+    }, fetchImpl);
     if (!res.ok) return { decision: "idle", reason: `schedule_http_${res.status}` };
     const sched = await res.json();
     const at = sched && sched.nextDueAt ? Date.parse(sched.nextDueAt) : NaN;

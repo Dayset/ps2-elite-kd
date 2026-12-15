@@ -6,6 +6,23 @@ const PATH_RE = /^\/(data|data-ps)\/[A-Za-z0-9._\-\/]+$/;
 
 export const isDataPath = (pathname) => PATH_RE.test(pathname) && !pathname.includes("..") && !pathname.includes("//");
 
+const TYPES = { json: "application/json; charset=utf-8", mjs: "text/javascript; charset=utf-8", js: "text/javascript; charset=utf-8", txt: "text/plain; charset=utf-8", md: "text/markdown; charset=utf-8" };
+
+// The Worker's own reads of site data (schedule, index, opt-out, skill maps) go to R2 first, Pages as fallback.
+const SITE_RE = /^https:\/\/dayset\.github\.io\/ps2-elite-kd\/(data(?:-ps)?\/[A-Za-z0-9._\-\/]+)/;
+let bucket = null;
+export const bindData = (env) => { if (env && env.DATA) bucket = env.DATA; };
+export async function siteFetch(url, init, fallback = (u, o) => fetch(u, o)) {
+  const m = bucket && SITE_RE.exec(String(url));
+  if (m) {
+    try {
+      const obj = await bucket.get(m[1]);
+      if (obj) return new Response(obj.body, { headers: { "Content-Type": (obj.httpMetadata && obj.httpMetadata.contentType) || "application/json" } });
+    } catch {}
+  }
+  return fallback(url, init);
+}
+
 export async function dataRoute(request, env, safeEqual) {
   const key = new URL(request.url).pathname.slice(1);
   const pub = { "Access-Control-Allow-Origin": "*", "Access-Control-Expose-Headers": "ETag" };
@@ -26,7 +43,10 @@ export async function dataRoute(request, env, safeEqual) {
   const secret = typeof env.CENSUS_PROXY_KEY === "string" ? env.CENSUS_PROXY_KEY : "";
   if (!secret || !safeEqual(request.headers.get("X-Proxy-Key") || "", secret)) return new Response(null, { status: 401 });
   if (m === "DELETE") { await env.DATA.delete(key); return new Response(null, { status: 204 }); }
-  const type = key.endsWith(".json") ? "application/json; charset=utf-8" : request.headers.get("Content-Type") || "application/octet-stream";
-  const obj = await env.DATA.put(key, request.body, { httpMetadata: { contentType: type } });
-  return new Response(JSON.stringify({ etag: obj && obj.etag }), { status: 200, headers: { "Content-Type": "application/json" } });
+  const type = TYPES[key.slice(key.lastIndexOf(".") + 1)] || request.headers.get("Content-Type") || "application/octet-stream";
+  // If-Match / If-None-Match make the write conditional (the sync manifest is updated this way, so two jobs never overwrite each other's entries).
+  const cond = request.headers.has("If-Match") || request.headers.has("If-None-Match");
+  const obj = await env.DATA.put(key, request.body, { httpMetadata: { contentType: type }, ...(cond ? { onlyIf: request.headers } : {}) });
+  if (!obj) return new Response(null, { status: 412 });
+  return new Response(JSON.stringify({ etag: obj.etag }), { status: 200, headers: { "Content-Type": "application/json", ETag: obj.httpEtag } });
 }

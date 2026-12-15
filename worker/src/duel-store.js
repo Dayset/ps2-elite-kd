@@ -1,3 +1,4 @@
+import { siteFetch } from "./data-store.js";
 /**
  * 🤺 Duel pair cache (#83, owner 2026-10-28: "quickly get the last 3 duels, then ask for more, see the
  * progress and don't lose it after fetch; the same fetch on other devices served quickly").
@@ -332,7 +333,7 @@ export async function removedKeys(ns, fetchFn) {
   if (c && Date.now() - c.at < 10 * 60e3) return c.keys;
   let keys = c ? c.keys : new Set();
   try {
-    const r = await fetchFn(u, { headers: { "User-Agent": UA }, cf: { cacheTtl: 600 } });
+    const r = await siteFetch(u, { headers: { "User-Agent": UA }, cf: { cacheTtl: 600 } }, fetchFn);
     if (r.ok) keys = new Set(Object.keys((await r.json()) || {}).filter((k) => !k.startsWith("_")));
   } catch {}
   optOutCache.set(u, { at: Date.now(), keys });

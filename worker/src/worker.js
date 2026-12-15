@@ -121,7 +121,7 @@ let indexMemo = null;
 async function getCachedSlugs(c, now) {
   if (indexMemo && now - indexMemo.at < c.indexTtl * 1e3) return indexMemo.slugs;
   try {
-    const res = await fetch(c.indexUrl, {
+    const res = await siteFetch(c.indexUrl, {
       headers: { Accept: "application/json", "User-Agent": USER_AGENT },
       cf: { cacheTtl: c.indexTtl, cacheEverything: true },
       signal: AbortSignal.timeout(c.timeoutMs),
@@ -251,7 +251,7 @@ async function dueWork(env, c, now = Date.now(), prev = null, mark = {}) {
   try {
     const u = new URL(c.scheduleUrl);
     u.searchParams.set("t", String(Math.floor(now / 6e4)));
-    const res = await fetch(u.toString(), {
+    const res = await siteFetch(u.toString(), {
       headers: { Accept: "application/json", "User-Agent": USER_AGENT },
       cf: { cacheTtl: 60, cacheEverything: true },
       signal: AbortSignal.timeout(c.timeoutMs),
@@ -844,7 +844,7 @@ async function handleCensusProxy(request, env, c) {
   return out;
 }
 
-import { isDataPath, dataRoute } from "./data-store.js";
+import { isDataPath, dataRoute, bindData, siteFetch } from "./data-store.js";
 import { KillMonitor, monitorRoute, monitorTick, liveRoute } from "./monitor.js";
 import { oracleTick } from "./oracle-tick.js";
 import { roomTick } from "./room-tick.js";
@@ -854,12 +854,14 @@ export { KillMonitor, DuelStore };
 
 export default {
   async scheduled(event, env, ctx) {
+    bindData(env);
     if (event && event.cron === RELAY_CRON) { ctx.waitUntil(pcRelay(env)); return; }
     const t = event && event.scheduledTime ? event.scheduledTime : Date.now();
     // PlayStation room (#55): its own workflow + data-ps/schedule.json; never throws, no KV.
     ctx.waitUntil(Promise.all([backupCheck(env, t), monitorTick(env), oracleTick(env, cfg(env)), roomTick(env, cfg(env), t)]));
   },
   async fetch(request, env, ctx) {
+    bindData(env);
     const c = cfg(env);
     const cors = corsHeaders(request, c);
     const url = new URL(request.url);
