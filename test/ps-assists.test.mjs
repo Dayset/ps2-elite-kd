@@ -92,7 +92,8 @@ test("rows merge into the player file in the PC session shape; apk comes out of 
   assert.equal(mergeIntoPayload(payload, g["eu-5429000000000000077"]), true);
   assert.equal(payload.player.assists.source, PS_ASSIST_SOURCE);
   assert.equal(payload.player.assists.sessions_counted, 6);
-  assert.deepEqual(payload.player.assists.sessions["ps-1792700000000"], [15, 25, 3600, 1792700000000, 9.5, 14, 2, 20]);
+  // Tuple slots 8..10 are chain within-2/5/10s counts; PS rows do not measure them.
+  assert.deepEqual(payload.player.assists.sessions["ps-1792700000000"], [15, 25, 3600, 1792700000000, 9.5, 14, 2, 20, null, null, null]);
   assert.equal(mergeIntoPayload(payload, g["eu-5429000000000000077"]), false, "same rows twice change nothing");
   const sm = sessionMetrics({ assists: payload.player.assists });
   assert.ok(sm && sm.measured);

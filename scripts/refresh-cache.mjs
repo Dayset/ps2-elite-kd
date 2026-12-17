@@ -419,7 +419,9 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 
 /**
  * Per-window assist stats from an exp block holding the player's assist + kill
- * events: { assists, shareSum, shareN, mult }.
+ * events: { assists, shareSum, shareN, mult, killTimes }.
+ * killTimes (ms, kill XP ids 1/278/279) feed the chain-gap histogram below:
+ * the same events, no extra Honu calls (owner 2026-12-16).
  */
 export function assistStatsFromBlock(block, cid) {
   const evs = (block && Array.isArray(block.events) ? block.events : [])
@@ -448,7 +450,34 @@ export function assistStatsFromBlock(block, cid) {
     shareSum += Math.min(1, share);
     shareN++;
   }
-  return { assists, shareSum, shareN, mult: Math.max(1, median) };
+  return { assists, shareSum, shareN, mult: Math.max(1, median), killTimes: timed.map((x) => x.t) };
+}
+
+/** Chain gaps are binned by whole seconds 0..30, bin 31 = over 30 s. */
+export const CHAIN_MAX_SEC = 30;
+/** Per-session chain counts stored in the session tuple: kills within these seconds of the previous kill. */
+export const CHAIN_WITHIN_SEC = Object.freeze([2, 5, 10]);
+
+/**
+ * Seconds between consecutive kills in one session, from kill XP timestamps.
+ * { kills, gaps, within: [<=2s, <=5s, <=10s counts], hist: { binSec: count } }.
+ * No death side in the light pass, so a death does not break a chain; a
+ * respawn plus next kill inside 10 s is rare enough that short bins stay clean.
+ */
+export function chainFromKillTimes(times) {
+  const ts = (Array.isArray(times) ? times : []).filter(Number.isFinite).sort((a, b) => a - b);
+  const within = CHAIN_WITHIN_SEC.map(() => 0);
+  const hist = {};
+  let gaps = 0;
+  for (let i = 1; i < ts.length; i++) {
+    const gapMs = ts[i] - ts[i - 1];
+    if (!(gapMs >= 0)) continue;
+    gaps++;
+    CHAIN_WITHIN_SEC.forEach((sec, j) => { if (gapMs <= sec * 1000) within[j]++; });
+    const bin = String(Math.min(CHAIN_MAX_SEC + 1, Math.floor(gapMs / 1000)));
+    hist[bin] = (hist[bin] || 0) + 1;
+  }
+  return { kills: ts.length, gaps, within, hist };
 }
 
 /** Count assist events earned by `cid` in an exp block ({events:[…]}). */
@@ -482,16 +511,30 @@ export function dayWindows(startIso, endIso) {
 
 /**
  * Merge newly counted sessions into the stored record and recompute totals.
- * sessions: { [sessionId]: [assists, kills, seconds, startMs, shareSum, shareN, mult, deaths] }; oldest pruned
- * past `maxKept`. Returns null when there is nothing counted at all.
+ * sessions: { [sessionId]: [assists, kills, seconds, startMs, shareSum, shareN, mult, deaths,
+ *   chainWithin2, chainWithin5, chainWithin10] }; oldest pruned past `maxKept`.
+ * Chain histogram totals are a running sum over every counted session (never
+ * pruned, like the XP totals), carried in `chain: { kills, gaps, h }`.
+ * Returns null when there is nothing counted at all.
  */
 export function mergeAssists(prev, counted, { maxKept = ASSIST_MAX_SESSIONS_KEPT } = {}) {
   const sessions = { ...((prev && prev.sessions) || {}) };
+  const chain = prev && prev.chain && prev.chain.h
+    ? { kills: prev.chain.kills || 0, gaps: prev.chain.gaps || 0, h: { ...prev.chain.h } }
+    : { kills: 0, gaps: 0, h: {} };
   for (const c of counted || []) {
+    const isNew = !(String(c.id) in sessions);
     sessions[String(c.id)] = [c.assists, c.kills, c.seconds, c.startMs,
       Math.round((c.shareSum || 0) * 1000) / 1000, c.shareN || 0, Math.round((c.mult || 1) * 100) / 100,
       // [7] session deaths from the same Honu session list (🧪 session K/D; null = unknown).
-      Number.isFinite(c.deaths) ? c.deaths : null];
+      Number.isFinite(c.deaths) ? c.deaths : null,
+      // [8..10] chain kills within 2/5/10 s of the previous kill (null = not measured).
+      ...(c.chain && Array.isArray(c.chain.within) ? c.chain.within : [null, null, null])];
+    if (isNew && c.chain && c.chain.hist) {
+      chain.kills += c.chain.kills || 0;
+      chain.gaps += c.chain.gaps || 0;
+      for (const [bin, n] of Object.entries(c.chain.hist)) chain.h[bin] = (chain.h[bin] || 0) + n;
+    }
   }
   let ids = Object.keys(sessions).filter((id) => Array.isArray(sessions[id]) && sessions[id].length >= 4);
   ids.sort((x, y) => sessions[y][3] - sessions[x][3]);
@@ -521,6 +564,9 @@ export function mergeAssists(prev, counted, { maxKept = ASSIST_MAX_SESSIONS_KEPT
     first: new Date(first).toISOString(),
     last: new Date(last).toISOString(),
     source: "honu-exp",
+    // Chain-gap histogram over every counted session; absent until a session
+    // with kill timestamps lands, so old records stay byte-stable.
+    ...(chain.gaps > 0 ? { chain } : {}),
     sessions: kept,
   };
 }
@@ -541,16 +587,19 @@ export async function updateHonuAssists(cid, prev, {
     const counted = [];
     for (const sess of todo) {
       let assists = 0, shareSum = 0, shareN = 0, mult = 1;
+      const killTimes = [];
       for (const [w0, w1] of dayWindows(sess.start, sess.end)) {
-        // Kill events too: they give the score multiplier needed for damage share.
+        // Kill events too: they give the score multiplier needed for damage share,
+        // and their timestamps give the chain gaps. No extra calls.
         const q = [...ASSIST_EXP_IDS, ...Object.keys(KILL_BASE_XP)].map((id) => `&interestedEvents=${id}`).join("");
         const block = await getJson(`${HONU_API}exp/${cid}/period2?start=${encodeURIComponent(w0)}&end=${encodeURIComponent(w1)}` +
           `&includeCharacters=false&includeExpTypes=false${q}`);
         const st = assistStatsFromBlock(block, cid);
         assists += st.assists; shareSum += st.shareSum; shareN += st.shareN; mult = st.mult;
+        killTimes.push(...st.killTimes);
       }
       const startMs = Date.parse(sess.start);
-      counted.push({ id: sess.id, assists, kills: sess.kills, deaths: Number.isFinite(+sess.deaths) ? +sess.deaths : null, seconds: Math.round((Date.parse(sess.end) - startMs) / 1000), startMs, shareSum, shareN, mult });
+      counted.push({ id: sess.id, assists, kills: sess.kills, deaths: Number.isFinite(+sess.deaths) ? +sess.deaths : null, seconds: Math.round((Date.parse(sess.end) - startMs) / 1000), startMs, shareSum, shareN, mult, chain: chainFromKillTimes(killTimes) });
     }
     return counted.length ? mergeAssists(keep, counted) : keep;
   } catch (e) {

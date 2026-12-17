@@ -22,6 +22,7 @@ import {
   retryCandidates,
   countAssistEvents,
   assistStatsFromBlock,
+  chainFromKillTimes,
   pickNewSessions,
   dayWindows,
   mergeAssists,
@@ -264,6 +265,43 @@ describe("assists from Honu exp events", () => {
     // No kill events: mult 1; an impossible >100% share is halved (Honu heuristic) and capped.
     const odd = assistStatsFromBlock({ events: [ev(2, 160), ev(2, 500)] }, CID);
     assert.equal(odd.shareSum, 0.8 + 1);
+  });
+  it("chain gaps: histogram bins 0..30 plus overflow, within 2/5/10 counts", () => {
+    const t0 = Date.parse("2026-10-06T01:00:00Z");
+    // Gaps: 1s, 4s, 9s, 45s, 0s (same second).
+    const c = chainFromKillTimes([t0 + 59000, t0, t0 + 1000, t0 + 5000, t0 + 14000, t0 + 14000]);
+    assert.equal(c.kills, 6);
+    assert.equal(c.gaps, 5);
+    assert.deepEqual(c.within, [2, 3, 4]); // <=2: 1s,0s; <=5: +4s; <=10: +9s
+    assert.deepEqual(c.hist, { 0: 1, 1: 1, 4: 1, 9: 1, 31: 1 });
+    assert.deepEqual(chainFromKillTimes([]), { kills: 0, gaps: 0, within: [0, 0, 0], hist: {} });
+    // Kill times come out of the assist block, other players excluded.
+    const tev = (experienceID, amount, ts, sourceID = CID) => ({ experienceID, amount, sourceID, timestamp: ts });
+    const st = assistStatsFromBlock({ events: [
+      tev(1, 100, "2026-10-06T01:00:00Z"), tev(278, 150, "2026-10-06T01:00:03Z"),
+      tev(1, 100, "2026-10-06T01:00:04Z", "999"), tev(2, 50, "2026-10-06T01:00:05Z"),
+    ] }, CID);
+    assert.equal(st.killTimes.length, 2);
+  });
+  it("mergeAssists: chain totals run forever, session tuple carries within counts", () => {
+    const t = Date.parse("2026-10-01T00:00:00Z");
+    const chain1 = chainFromKillTimes([t, t + 1000, t + 40000]);
+    const a1 = mergeAssists(null, [{ id: 1, assists: 1, kills: 3, seconds: 60, startMs: t, chain: chain1 }]);
+    assert.deepEqual(a1.sessions["1"].slice(8), [1, 1, 1]);
+    assert.equal(a1.chain.kills, 3);
+    assert.equal(a1.chain.gaps, 2);
+    assert.deepEqual(a1.chain.h, { 1: 1, 31: 1 });
+    // Recounting the same session does not double the histogram.
+    const again = mergeAssists(a1, [{ id: 1, assists: 1, kills: 3, seconds: 60, startMs: t, chain: chain1 }]);
+    assert.equal(again.chain.gaps, 2);
+    // Pruning sessions keeps the running histogram; unmeasured sessions store nulls.
+    const a2 = mergeAssists(a1, [{ id: 2, assists: 0, kills: 1, seconds: 60, startMs: t + 86400000 }], { maxKept: 1 });
+    assert.deepEqual(Object.keys(a2.sessions), ["2"]);
+    assert.deepEqual(a2.sessions["2"].slice(8), [null, null, null]);
+    assert.equal(a2.chain.gaps, 2);
+    // No chain measured anywhere: field absent, old records unchanged.
+    const plain = mergeAssists(null, [{ id: 3, assists: 0, kills: 1, seconds: 60, startMs: t }]);
+    assert.equal("chain" in plain, false);
   });
   it("picks finished, kill-ful, uncounted sessions newest first, capped", () => {
     const list = [
