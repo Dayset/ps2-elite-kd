@@ -112,11 +112,15 @@ describe("#82 PC + phone in two browsers", { skip }, () => {
       assert.match(link.url, /^https:\/\/dayset\.github\.io\/ps2-elite-kd\/oracle\/#link=[A-Za-z0-9_-]{43}$/);
       const code = link.url.split("#link=")[1];
 
-      // Phone (390 px) opens the link: signed in as the same character, no logout, code gone from the address bar.
+      // Phone (390 px) opens the link, confirms sign-in (security fix
+      // 2026-12-17, links no longer claim themselves), and is signed in as
+      // the same character, no logout, code gone from the address bar.
       const phCtx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
       const phone = await phCtx.newPage();
       phone.on("pageerror", (e) => errors.push("phone: " + e.message));
       await phone.goto(`${base}#link=${code}`);
+      await phone.waitForSelector("#linkClaim", { timeout: 15000 });
+      await phone.click("#linkClaim");
       await phone.waitForFunction((n) => (document.getElementById("who") || {}).textContent.includes(n), NAME, { timeout: 15000 });
       assert.equal(await phone.evaluate(() => location.hash), "", "the code is stripped from the address bar");
       assert.match(await phone.$eval("#authBody", (e) => e.textContent), /Signed in as TwoScreens on this device/);

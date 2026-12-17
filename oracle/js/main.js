@@ -1,6 +1,7 @@
 // PS2MapOracle dashboard — split from index.html (#15). No behaviour change.
 import { S, FACS, COLOR, esc, $, stars, mins, bar, pct1, det, info, wide, syncDetails, PHONE_MQ } from "./state.js?v=20261018-scrub2";
 import { get, names } from "./api.js?v=20261217-sec1";
+import { resolveApiBase } from "./api-base.js?v=20261217-sec1";
 import { drawMap, highlightBase, recolorMap } from "./map.js?v=20261217-sec1";
 import { chart, chartHover } from "./chart.js?v=20261024-i18n1";
 import { lockCard, lockTick } from "./lock.js?v=20261024-i18n1";
@@ -22,11 +23,13 @@ import { fightsCard, popLiveLine } from "./fights.js?v=20261217-sec1";
 await ready;   // #73: the language file is in before anything renders
 document.title = tr("or.title", "PS2MapOracle — live PlanetSide 2 alert win chances");
 
-// Shareable links: keep ?alert=<key> in the address bar. ?api= is dropped:
-// it is not a supported override on public pages (token theft, 2026-12-17).
+// Shareable links: keep ?alert=<key> in the address bar. A refused ?api=
+// is dropped, it is not a supported override on public pages (token theft,
+// 2026-12-17). An accepted loopback test override stays, same rule as
+// stripApiParam, so local browser tests survive a reload.
 function setUrlAlert(key) {
   const q = new URLSearchParams(location.search);
-  q.delete("api");
+  if (resolveApiBase(location.search, location.hostname) === "https://ps2-oracle.dayset.workers.dev") q.delete("api");
   if (key) q.set("alert", key); else q.delete("alert");
   const qs = q.toString();
   history.replaceState(null, "", location.pathname + (qs ? "?" + qs : "") + location.hash);

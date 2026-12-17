@@ -41,7 +41,9 @@ test("no page reads an api override without the allowlist", () => {
     assert.ok(!/get\("api"\)\s*\|\|/.test(src), `${f}: raw ?api= fallback is gone`);
     assert.ok(src.includes("resolveApiBase"), `${f}: uses the allowlist`);
   }
-  assert.ok(read("oracle/js/main.js").includes('q.delete("api")'), "oracle share links drop ?api=");
+  const main = read("oracle/js/main.js");
+  assert.ok(main.includes('q.delete("api")'), "oracle share links drop a refused ?api=");
+  assert.ok(main.includes("resolveApiBase(location.search, location.hostname)"), "setUrlAlert keeps an accepted loopback override for local test reloads");
 });
 
 test("only real character names survive a link", async () => {

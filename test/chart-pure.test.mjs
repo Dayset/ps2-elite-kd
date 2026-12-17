@@ -115,7 +115,7 @@ test("one module = one ?v= tag across all importers", () => {
   assert.equal(tag("stats-table.mjs", appFiles).size, 1);
   assert.deepEqual([...tag("chart-wave.mjs", appFiles)], ["20261217-sec2"]);
   assert.deepEqual([...tag("pure-ivi.mjs", ["app.js", "stats-table.mjs", "rankings.mjs", "chart.mjs"])], ["20261029-purevis1"]);
-  assert.deepEqual([...tag("web-chart.mjs", ["app.js", "chart.mjs"])], ["20261111-web1"]);
+  assert.deepEqual([...tag("web-chart.mjs", ["app.js", "chart.mjs"])], ["20261217-sec2"]);
   const htmlTag = (f) => [...read(f).matchAll(/app\.js\?v=([A-Za-z0-9_.-]+)/g)].map((m) => m[1]);
   // t765u: app.js tag moves on with later work; both pages must just agree on one tag.
   assert.equal(htmlTag("index.html").length, 1);
