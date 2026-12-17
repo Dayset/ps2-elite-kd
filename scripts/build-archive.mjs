@@ -61,7 +61,7 @@ export const MARKS = {
 };
 
 export function esc(s) {
-  return String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  return String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 }
 
 function cleanBulletValue(v) {
@@ -148,19 +148,43 @@ export function parseIndex(text) {
   return { inventory, lost };
 }
 
+// inlineMd escapes the whole line before link/image substitution, so the
+// captured alt and URL arrive entity-escaped. Decode that one layer before
+// resolving/escaping again, or an apostrophe in a URL becomes &amp;#39;.
+function unesc(s) {
+  return String(s ?? "")
+    .replace(/&#39;/g, "'")
+    .replace(/&quot;/g, '"')
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&amp;/g, "&");
+}
+
+// Archive markdown is preserved third-party text: only http(s), mailto,
+// fragment and relative links may become hrefs. javascript:, data: and any
+// other scheme are dropped to a dead fragment (security 2026-12-17).
+export function safeHref(href) {
+  const clean = unesc(href).replace(/[\u0000-\u0020\u007f]/g, "");
+  if (!clean) return "#";
+  if (/^(https?:|mailto:|#)/i.test(clean)) return clean;
+  if (/^[a-z][a-z0-9+.-]*:/i.test(clean)) return "#";
+  return clean;
+}
+
 function resolveUrl(base, href) {
-  if (!href || /^(https?:|mailto:|#|data:)/i.test(href)) return href;
-  if (!base) return href;
+  const clean = safeHref(href);
+  if (clean === "#" || /^(https?:|mailto:|#)/i.test(clean)) return clean;
+  if (!base) return clean;
   try {
-    return new URL(href, base).href;
+    return safeHref(new URL(clean, base).href);
   } catch {
-    return href;
+    return clean;
   }
 }
 
 function imagePlaceholder(alt, url, baseUrl, block) {
   const resolved = resolveUrl(baseUrl, url);
-  const label = esc(alt || "Image");
+  const label = esc(unesc(alt) || "Image");
   const inner = `<span class="arc-img-mark" aria-hidden="true">🖼️</span> <span class="arc-img-alt">${label}</span> — <span data-i18n="arc.imgNotSaved">Image not preserved in the archive.</span> <a href="${esc(resolved)}" target="_blank" rel="noopener noreferrer" data-i18n="arc.imgOriginal">Original</a>`;
   return block ? `<figure class="arc-img">${inner}</figure>` : `<span class="arc-img-inline">${inner}</span>`;
 }
@@ -478,7 +502,7 @@ function attrRows(entry) {
     : `<span data-i18n="arc.attrUnknown">Not recorded in the source</span>`;
   rows.push(`<div><dt data-i18n="arc.attrAuthor">Author</dt><dd>${author}</dd></div>`);
   if (entry.originalUrl) {
-    rows.push(`<div><dt data-i18n="arc.attrOriginal">Original</dt><dd><a href="${esc(entry.originalUrl)}" target="_blank" rel="noopener noreferrer">${esc(entry.originalUrl)}</a> (${esc(entry.publisher)})</dd></div>`);
+    rows.push(`<div><dt data-i18n="arc.attrOriginal">Original</dt><dd><a href="${esc(safeHref(entry.originalUrl))}" target="_blank" rel="noopener noreferrer">${esc(entry.originalUrl)}</a> (${esc(entry.publisher)})</dd></div>`);
   }
   rows.push(`<div><dt data-i18n="arc.attrDate">Original date</dt><dd>${entry.date ? esc(entry.date) : `<span data-i18n="arc.attrUnknown">Not recorded in the source</span>`}</dd></div>`);
   if (entry.snapshotDate) rows.push(`<div><dt data-i18n="arc.attrSnapshot">Snapshot date</dt><dd>${esc(entry.snapshotDate)}</dd></div>`);
@@ -489,7 +513,7 @@ function attrRows(entry) {
   }
   if (entry.sourceNote) rows.push(`<div><dt data-i18n="arc.attrNote">Note</dt><dd>${esc(entry.sourceNote)}</dd></div>`);
   if (entry.raw.length) {
-    const links = entry.raw.map((r) => `<a href="../raw/${esc(r)}" target="_blank" rel="noopener noreferrer">${esc(r)}</a>`).join(", ");
+    const links = entry.raw.map((r) => `<a href="../raw/${esc(r)}" download rel="noopener noreferrer">${esc(r)}</a>`).join(", "); // download: raw mirrors must not run on this origin
     rows.push(`<div><dt data-i18n="arc.attrRaw">Original source file</dt><dd>${links}</dd></div>`);
   }
   return rows.join("\n      ");
@@ -501,6 +525,7 @@ export function renderPage(entry) {
 <html lang="en">
 <head>
   <meta charset="utf-8" />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <link rel="icon" href="data:," />
   <title>${esc(entry.title)} — Archive — PS2 Elite</title>

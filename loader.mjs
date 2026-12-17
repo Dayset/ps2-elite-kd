@@ -2,7 +2,7 @@
  * Loading one player: this browser's copy, the shared cache (data/), or live from Census (paced, retried), with the
  * removal list checked before and after (#61) (#66: moved out of app.js unchanged).
  */
-import { checkAborted, slugKey, isAbortError, escapeHtml } from "./app-util.mjs?v=20261027-z79";
+import { checkAborted, slugKey, isAbortError, escapeHtml } from "./app-util.mjs?v=20261217-sec1";
 import { entryFetchedAt, pickNewest } from "./cache-pick.mjs?v=20261010-sav1";
 import { censusQueryName, NameLoadError, classifyLoadError, isTransientKind } from "./analyze-run.mjs?v=20261101-bg1";
 import { parsePsKey, censusNsBase, PS_SERVERS, nsOfBase } from "./rooms.mjs?v=20261022-ps1";

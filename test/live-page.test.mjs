@@ -34,7 +34,7 @@ test("overlay launcher (owner 2026-10-30): Edge line, Chromium toggle, tracked n
   assert.ok(chrom.includes('--user-data-dir="C:\\PS2Live\\ChromiumProfile"'));
   assert.ok(chrom.includes("?names=Fantom220TR&stream=1"));
   assert.equal(launchLine("bogus", "X", "https://h", "/p"), launchLine("edge", "X", "https://h", "/p"), "unknown browser falls back to Edge");
-  assert.ok(launchLine("edge", "Name With Space", "https://h", "/p").includes("?names=Name%20With%20Space&stream=1"));
+  assert.ok(launchLine("edge", "Name With Space", "https://h", "/p").includes("?names=Name%%20With%%20Space&stream=1"), "%% so a saved .bat cannot expand %0/%1 (security 2026-12-17)");
 });
 
 test("classifyDeath: kill, death, suicide, unrelated", () => {
@@ -1269,8 +1269,8 @@ test("obs clip wiring (build-live + live.html): the OBS block is generated, thre
     assert.match(src, /<input id="liveObsClipPassword" type="password"/);
     assert.match(src, /<span id="liveObsClipStatus" class="live-obs-clip-status"/);
   }
-  assert.match(swap, /export const LIVE_JS = "live\.mjs\?v=20261213-statue1";/);
-  assert.match(html, /<script type="module" src="live\.mjs\?v=20261213-statue1"><\/script>/);
+  assert.match(swap, /export const LIVE_JS = "live\.mjs\?v=20261217-sec1";/);
+  assert.match(html, /<script type="module" src="live\.mjs\?v=20261217-sec1"><\/script>/);
 });
 
 test("live luck wiring (owner 2026-11-08): raw 🎲 value in the feed row, same Duels model", () => {

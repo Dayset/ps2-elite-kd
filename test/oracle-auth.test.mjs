@@ -188,3 +188,27 @@ test("PlayStation sign-in (#61): Genudine / Ceres lookup, us-/eu- identity, toke
   assert.equal(eu.status, 200);
   assert.equal(bad.status, 200);
 });
+
+test("security 2026-12-17: one open window per character, prompt redemption, 90-day sessions", { skip }, async () => {
+  const { DB, call } = await setup();
+  const T = 1_792_370_000;
+  const a = await call("POST", "/auth/start", T, { name: "Maelstrome26" });
+  const b = await call("POST", "/auth/start", T, { name: "Maelstrome26" }, { ip: "9.9.9.9" });
+  assert.equal((await call("POST", "/auth/accept", T + 6, { id: a.body.id })).status, 200);
+  const second = await call("POST", "/auth/accept", T + 7, { id: b.body.id }, { ip: "9.9.9.9" });
+  assert.equal(second.status, 409, "a second challenge cannot ride the same logout");
+  assert.equal(second.body.error, "challenge_open");
+  // Passed but redeemed too late: refused and expired.
+  DB.raw.prepare("UPDATE challenge SET status='passed', passed_at=? WHERE id=?").run(T + 30, a.body.id);
+  const late = await call("POST", "/auth/complete", T + 30 + 601, { id: a.body.id });
+  assert.equal(late.status, 410);
+  // Fresh pass redeems, then the session dies after 90 days.
+  const c = await call("POST", "/auth/start", T + 1000, { name: "Maelstrome26" });
+  await call("POST", "/auth/accept", T + 1006, { id: c.body.id });
+  DB.raw.prepare("UPDATE challenge SET status='passed', passed_at=? WHERE id=?").run(T + 1020, c.body.id);
+  const done = await call("POST", "/auth/complete", T + 1021, { id: c.body.id });
+  assert.equal(done.status, 200);
+  const auth = { Authorization: `Bearer ${done.body.token}` };
+  assert.equal((await call("GET", "/auth/me", T + 1022, null, auth)).status, 200);
+  assert.equal((await call("GET", "/auth/me", T + 1021 + 91 * 86400, null, auth)).status, 401, "session expired");
+});

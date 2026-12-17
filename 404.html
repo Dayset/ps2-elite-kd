@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8" />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <meta name="robots" content="noindex" />
 <title>404 · This base doesn't exist</title>
@@ -39,9 +40,9 @@
   // guide on 2026-11-22, and that guide part of the weapons page on 2026-12-01: send old links there (one weapon =
   // its guide). GitHub Pages serves this file for any missing path.
   (function () {
-    var p = location.pathname, m = p.match(/^(.*\/)weapon-sage-([a-z0-9-]+)\.html$/);
+    var p = location.pathname, m = p.match(/^(\/(?:[^/]+\/)*)weapon-sage-([a-z0-9-]+)\.html$/);
     if (m) location.replace(m[1] + "weapon-compare.html?n=" + m[2]);
-    else if ((m = p.match(/^(.*\/)weapon-handling-advanced\.html$/))) location.replace(m[1] + "weapon-compare.html");
+    else if ((m = p.match(/^(\/(?:[^/]+\/)*)weapon-handling-advanced\.html$/))) location.replace(m[1] + "weapon-compare.html");
   })();
 </script>
 <main>

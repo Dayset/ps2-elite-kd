@@ -27,11 +27,11 @@ import {
   HP_PRESETS, ttkDistribution, quantileMs, rangeAxis, ttkCurve, winnerStrip, slowerPct, withCadence,
   FPS_LIMIT, fpsFireRateDrop, withFpsLimit, deepBands, minShots, hitDamage,
 } from "./weapons-model.mjs?v=20261112-pellet1";
-import { METRICS, GROUPS, GROUP_EN, NO_BLOOM, statValues, bestOf, rank, classBests, rowAllSame, freeShots } from "./weapon-stats.mjs?v=20261112-pellet1";
+import { METRICS, GROUPS, GROUP_EN, NO_BLOOM, statValues, bestOf, rank, classBests, rowAllSame, freeShots } from "./weapon-stats.mjs?v=20261217-sec1";
 import {
   simParams, compareBursts, burstAnalysis, deepTimings, sprayPattern, attEffects, SLOTS, slotOf, canon, TARGET, STANCES,
   stylesFor, loadoutEffects, loadoutProfile, loadoutRec, pelletConeOf,
-} from "./weapon-sim.mjs?v=20261112-pellet1";
+} from "./weapon-sim.mjs?v=20261217-sec1";
 import { verdict, rangeShares, classStanding, slugOf, SLUG_ALIAS } from "./weapon-traits.mjs?v=20261201-dense1";
 
 export const MAX_WEAPONS = 4;
@@ -90,7 +90,7 @@ function parseAtt(q, ids) {
   for (const [k, v] of q) {
     const m = /^a(\d+)$/.exec(k);
     if (!m || !ids.includes(+m[1])) continue;
-    const names = v.split(",").map((x) => x.trim()).filter(Boolean).slice(0, 3);
+    const names = v.split(",").map((x) => x.trim()).filter((x) => x && slotOf(x)).slice(0, 3); // security: a link may only name real attachment slots
     if (names.length) out[+m[1]] = names;
   }
   return out;
@@ -580,7 +580,7 @@ async function boot() {
     h += ws.map((w, i) => {
       const mode = tr("wc.mode." + w.p.mode, MODE_EN[w.p.mode] || w.p.mode) + (w.p.pellets > 1 ? " · " + tr("wc.pellets", "{n} pellets", { n: nf(w.p.pellets) }) : "");
       const tip = tr("wc.remove", "Click to remove {name}", { name: w.name });
-      return `<th scope="col" class="wc-wh" style="--c:${color(i)}"><div class="wc-whead"><img src="assets/weapons/${w.img}.webp" alt="" width="48" height="24" loading="lazy" onerror="this.style.visibility='hidden'" />`
+      return `<th scope="col" class="wc-wh" style="--c:${color(i)}"><div class="wc-whead"><img src="assets/weapons/${esc(w.img)}.webp" alt="" width="48" height="24" loading="lazy" onerror="this.style.visibility='hidden'" />`
         + `<span class="wc-wname" title="${esc(w.name)}">${esc(w.name)}</span><span class="wc-wmeta" title="${esc(`${FACTION[w.fac] ?? ""} · ${w.cat} · ${mode}`)}">${esc(FACTION[w.fac] ?? "")} · ${esc(w.cat)} · ${esc(mode)}</span></div>`
         + `<button type="button" class="wc-rm" data-rm="${w.id}" title="${esc(tip)}" aria-label="${esc(tip)}">✕</button></th>`;
     }).join("") + "</tr></thead>";
@@ -966,7 +966,7 @@ async function boot() {
   function updateAdad() {
     if (!toolsOpen("adad")) return;
     if (!adadMod) {
-      adadLoad ||= import("./weapon-adad.mjs?v=20261201-dense1").then((m) => { adadMod = m; invalidate("tools"); })
+      adadLoad ||= import("./weapon-adad.mjs?v=20261217-sec1").then((m) => { adadMod = m; invalidate("tools"); })
         .catch(() => { $("wcToolNote").textContent = tr("wc.loadFail", "Weapon data could not be loaded."); });
       return;
     }
@@ -1004,7 +1004,7 @@ async function boot() {
   const lastShown = new Map();     // weapon id -> last result drawn (kept on screen, dimmed, while a new one is computed)
   let gen = 0, worker = null, posted = new Set();
   try {
-    worker = new Worker(new URL("weapon-sim-worker.mjs?v=20261201-dense1", import.meta.url), { type: "module" });
+    worker = new Worker(new URL("weapon-sim-worker.mjs?v=20261217-sec1", import.meta.url), { type: "module" });
     worker.onmessage = (e) => {
       const { key, kind, result } = e.data || {};
       (kind === "class" ? classSim : kind === "burst" || kind === "ranges" ? deepCache : simCache).set(key, result);

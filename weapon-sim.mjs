@@ -42,7 +42,7 @@ export const SLOTS = Object.freeze(["barrel", "rail", "ammo"]);
 const SLOT_RE = {
   barrel: /^(Compensator|Flash Suppressor|Heavy Barrel|Short Barrel|Suppressor|Muzzle Brake|Enhanced Plasma Containment|Smart-Choke|Hybrid Suppressor|Emission Condenser|Burst Stabilizer|Recoil Stabilizer|Confetti Suppressor|Single-Fire Barrel|Stabilizing Rotor|Tungsten Liner)$/i,
   rail: /^(MPL|Weighted Receiver|Straight-Pull Bolt|Supercooled Coil|Vented Power Core|Forward Grip|Angled Forward Grip|Comfort Grip|Laser Sight|Hybrid Laser|Darklight Flashlight|Zip Light|Extended Magazine|Lightweight Materials|Smart Feeder|Grenade Launcher|Underbarrel Shotgun|Smoke Launcher|Cure Launcher|Adaptive Class Underbarrel|Safety Override|High-capacity Battery|Ballistics Computer)$/i,
-  ammo: /(Ammunition|Bolt|^Heavy Magazine)$/i,
+  ammo: /^([A-Za-z0-9][A-Za-z0-9' -]{0,30} )?(Ammunition|Bolt)$|^Heavy Magazine$/i,
 };
 /** Names Census gives the same part (the wiki lists them as one attachment): the effect of the first is used. "Muzzle Brake" has no wiki page; it sits beside Compensator on the same weapons, so it is treated as one (assumption). */
 export const ALIAS = Object.freeze({

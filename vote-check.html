@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8" />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="description" content="PS2 Elite: how anyone can check that oracle votes were recorded publicly and not changed later. Tap a sealed day to see its Bitcoin block — no download, no other app." />
   <link rel="icon" href="favicon.ico" />
@@ -207,7 +208,7 @@
     const showDay = (d) => {
       dayResult.classList.remove("vc-hide");
       if (d.ots_status === "confirmed" && d.btc_height) {
-        dayResult.innerHTML = `✅ Bitcoin block ${d.btc_height}, ${fmtTime(d.btc_time)} — <a href="https://mempool.space/block/${d.btc_block}">see the block</a>`;
+        dayResult.innerHTML = `✅ Bitcoin block ${Number(d.btc_height) || ""}, ${fmtTime(d.btc_time)} — <a href="https://mempool.space/block/${encodeURIComponent(d.btc_block)}">see the block</a>`;
       } else if (d.ots_status === "pending") {
         dayResult.textContent = `⏳ Submitted to Bitcoin, confirmation pending — usually within a few hours. The seal already proves the record existed on ${d.day}.`;
       } else {

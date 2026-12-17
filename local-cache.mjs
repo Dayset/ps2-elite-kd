@@ -2,7 +2,7 @@
  * This browser's own copy of loaded players (localStorage, pruned), the last comparison, the pending name chips, and
  * the 🗑️ wipe of everything this site stored (#66: moved out of app.js unchanged).
  */
-import { readJsonLS, writeJsonLS, slugKey } from "./app-util.mjs?v=20261027-z79";
+import { readJsonLS, writeJsonLS, slugKey, isValidPlayerName } from "./app-util.mjs?v=20261217-sec1";
 import { writeWithEviction } from "./cache-pick.mjs?v=20261010-sav1";
 import { namesListKey } from "./analyze-run.mjs?v=20261101-bg1";
 import { t as tr } from "./i18n.mjs";
@@ -118,12 +118,21 @@ export function createLocalCache($) {
 
   function persistPendingNames() {
     if (!$.persistNamesOn || $.LIVE_MODE) return;
-    writeJsonLS($.LS_PENDING, { names: $.nameTokens.slice(0, $.nameLimit()), base: namesListKey($.namesFromQuery() || []) });
+    // Security 2026-12-17: a name Census says does not exist is never saved,
+    // so words planted by a shared link do not come back on the next visit.
+    // Transient failures (network, Census busy) still persist for a retry.
+    const dead = new Set(["not-found", "no-data", "removed"]);
+    const names = $.nameTokens.filter((n) => {
+      const f = $.failedNames && $.failedNames.get(slugKey(n));
+      return !(f && dead.has(f.kind));
+    });
+    writeJsonLS($.LS_PENDING, { names: names.slice(0, $.nameLimit()), base: namesListKey($.namesFromQuery() || []) });
   }
 
   function getPendingNames() {
     const v = readJsonLS($.LS_PENDING, null);
-    return v && typeof v === "object" && Array.isArray(v.names) ? v : null;
+    if (!v || typeof v !== "object" || !Array.isArray(v.names)) return null;
+    return { ...v, names: v.names.filter(isValidPlayerName).slice(0, 10) };
   }
 
   const LS_KEY_PREFIX = "ps2-elite-kd";

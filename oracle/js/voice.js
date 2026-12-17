@@ -39,7 +39,7 @@ export function voicePicker() {
   const t = tr("or.vc.pick", "⚙️ Choose the voice");
   return ` <button type="button" class="voicegear" data-voicegear="1" aria-haspopup="listbox" aria-expanded="false" title="${t}" aria-label="${t}">⚙️</button>`;
 }
-const escA = (s) => String(s).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
+const escA = (s) => String(s).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/'/g, "&#39;");
 let menu = null, menuGear = null, menuOpenedAt = 0;
 /** The voice list, positioned under the ⚙️ (fixed, kept inside the screen). */
 function placeMenu() {

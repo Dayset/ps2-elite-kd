@@ -1,10 +1,10 @@
 // PS2MapOracle dashboard — split from index.html (#15). No behaviour change.
 import { S, FACS, esc, $, when, info, wide } from "./state.js?v=20261018-scrub2";
-import { get } from "./api.js?v=20261018-scrub2";
+import { get } from "./api.js?v=20261217-sec1";
 import { poolLabel } from "./other.js?v=20261215-usual1";
 import { t as tr, currentLang } from "../../i18n.mjs";
 import { renderSkillFoot } from "./skill-foot.js?v=20261102-globfoot1";
-import { myVoteMark } from "./vote.js?v=20261118-votehide1";
+import { myVoteMark } from "./vote.js?v=20261217-sec1";
 
 // The signed-in player's votes, from vote.js ("oracle:votes" event): history rows mark them, signed-out sees nothing.
 let myVotes = null;

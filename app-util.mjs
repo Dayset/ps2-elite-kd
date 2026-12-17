@@ -34,6 +34,19 @@ export function bareName(name) {
   return String(name || "").replace(/^\s*\[[^\]]*\]\s*/, "").trim();
 }
 
+/** A real PlanetSide 2 character name, optionally with an outfit [TAG]:
+ * 3-32 letters/digits (same rule as the Workers), or a numeric character id,
+ * or a PlayStation us-/eu- id key. Anything else is not a name: address-bar
+ * text that fails this is dropped before it is rendered, fetched or saved,
+ * so a shared link cannot plant prompt text or markup as a "player"
+ * (security fix 2026-12-17). */
+export function isValidPlayerName(name) {
+  const s = String(name || "").trim();
+  return /^(?:\[[A-Za-z0-9]{1,4}\]\s*)?[A-Za-z0-9]{3,32}$/.test(s)
+    || /^\d{5,25}$/.test(s)
+    || /^(?:us|eu)-\d{5,25}$/i.test(s);
+}
+
 /** Spaces or commas (also ; / newlines). Preserves optional [TAG] prefix. */
 export function parseNames(text) {
   const s = String(text || "").trim();
@@ -115,7 +128,8 @@ export function escapeHtml(s) {
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;");
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
 }
 
 export function makeAbortError() {

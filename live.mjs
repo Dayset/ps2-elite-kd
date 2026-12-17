@@ -32,7 +32,7 @@ import { zergEstimate } from "./zerg-revive.mjs?v=20261024-crowd1";
 import { infMedian, tractorCuts, TRACTOR_EMOJI } from "./tractor.mjs?v=20261024-trac1";
 import { drawEmojiSprite, spriteCss } from "./live-sprites.mjs?v=20261024-beat1";
 import { sfx, setSfxRate, sfxEnabled, setSfxEnabled } from "./sfx.mjs?v=20261026-sfx2";
-import { say } from "./oracle/js/voice.js?v=20261203-say1";
+import { say } from "./oracle/js/voice.js?v=20261217-sec1";
 import { capsUrl, capsStrip, CAPS_POLL_MS } from "./live-caps.mjs?v=20261030-sp3";
 import { createObsClipTrigger, parseObsClipThreshold, OBS_CLIP_DEFAULT_URL, ObsClipClient } from "./obs-clip.mjs?v=20261106-obsclip1";
 
@@ -52,7 +52,7 @@ export const LAUNCH_BROWSERS = {
 };
 export function launchLine(browser, target, origin, pathname) {
   const b = LAUNCH_BROWSERS[browser] || LAUNCH_BROWSERS.edge;
-  const url = `${origin}${pathname}?names=${encodeURIComponent(target)}&stream=1`;
+  const url = `${origin}${pathname}?names=${encodeURIComponent(target).replace(/%/g, "%%")}&stream=1`; // %%: a .bat file must not expand %0/%1
   return `start "" "${b.exe}" --user-data-dir="${b.profile}" --app="${url}" ${LAUNCH_FLAGS}`;
 }
 
@@ -62,7 +62,9 @@ if (typeof window !== "undefined" && typeof document !== "undefined") start();
 function start() {
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const $ = (id) => document.getElementById(id);
-  const target = (new URLSearchParams(location.search).get("names") || "").split(",")[0].trim();
+  const targetRaw = (new URLSearchParams(location.search).get("names") || "").split(",")[0].trim();
+  // Security: only a real character name from the address bar (see app-util).
+  const target = /^(?:\[[A-Za-z0-9]{1,4}\]\s*)?[A-Za-z0-9]{3,32}$/.test(targetRaw) || /^\d{5,25}$/.test(targetRaw) ? targetRaw : "";
   // Owner 2026-10-26 (stream overlay): ?stream=1 strips the page to the
   // meters + session card for OBS Browser Source over the game.
   const streamMode = new URLSearchParams(location.search).get("stream") === "1";

@@ -16,6 +16,7 @@
  * and keeps the object (and its 60 s alarm) alive after the pilot finishes.
  */
 import { MONITOR_IDS, MONITOR_DAYS } from "./monitor-ids.js";
+const safeEqual = (a, b) => { const x = new TextEncoder().encode(String(a || "")), y = new TextEncoder().encode(String(b || "")); let d = x.length ^ y.length; for (let i = 0; i < Math.max(x.length, y.length); i++) d |= (x[i] || 0) ^ (y[i] || 0); return d === 0 && x.length > 0; };
 import { PsAssists } from "./ps-assists.js";
 import { Meter } from "./meter.js";
 import { LiveMap, ENV_WORLDS, WINDOW_MS } from "./live-map.js";
@@ -299,7 +300,7 @@ export async function liveRoute(request, env, cors, { ip = "", fetchFn = (u, o) 
     return reply(j);
   }
   const key = typeof env.CENSUS_PROXY_KEY === "string" ? env.CENSUS_PROXY_KEY : "";
-  if (!key || request.headers.get("X-Proxy-Key") !== key) return new Response(JSON.stringify({ error: "forbidden" }), { status: 403, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } });
+  if (!key || !safeEqual(request.headers.get("X-Proxy-Key") || "", key)) return new Response(JSON.stringify({ error: "forbidden" }), { status: 403, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } });
   if (url.pathname === "/live/rosters" || url.pathname === "/live/killclasses" || url.pathname === "/live/collect") {
     const r = await stub.fetch(new Request(url.toString(), { method: "GET" }));
     return new Response(r.body, { status: r.status, headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" } });
@@ -320,7 +321,7 @@ export async function monitorRoute(request, env, url) {
   if (!env.KILL_MONITOR) return Response.json({ error: "monitor_not_bound" }, { status: 503 });
   if (url.pathname === "/monitor/export" || url.pathname === "/ps-assists/export") {
     const key = typeof env.CENSUS_PROXY_KEY === "string" ? env.CENSUS_PROXY_KEY : "";
-    if (!key || request.headers.get("X-Proxy-Key") !== key) return Response.json({ error: "forbidden" }, { status: 403 });
+    if (!key || !safeEqual(request.headers.get("X-Proxy-Key") || "", key)) return Response.json({ error: "forbidden" }, { status: 403 });
   }
   const stub = env.KILL_MONITOR.get(env.KILL_MONITOR.idFromName("pilot"));
   if (url.pathname === "/ps-assists/export") {

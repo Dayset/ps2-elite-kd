@@ -16,7 +16,9 @@
  */
 import { t as tr, ready } from "../../i18n.mjs";
 await ready;   // #73: DISCLAIMER below is built once, in the page language
-const API = new URLSearchParams(typeof location !== "undefined" ? location.search : "").get("api") || "https://ps2-oracle.dayset.workers.dev";
+import { resolveApiBase, stripApiParam } from "./api-base.js?v=20261217-sec1";
+const API = resolveApiBase(typeof location !== "undefined" ? location.search : "", typeof location !== "undefined" ? location.hostname : "");
+stripApiParam();
 const FACS = ["VS", "NC", "TR"];
 const AMOUNTS = [25, 50, 100, 200];
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -153,12 +155,12 @@ export function voteCheckHtml(v, result) {
   const k = r.kinds[0] || {};
   // Link only when the block hash is present: a confirmed height without a
   // hash (stale Worker reply) shows as plain text, never /block/undefined.
-  const btc = (kk) => (kk.btc_height && kk.btc_block ? ` · <a href="https://mempool.space/block/${esc(kk.btc_block)}" target="_blank" rel="noopener noreferrer">${tr("or.v.btcBlock", "Bitcoin block {n}", { n: kk.btc_height })}</a>`
+  const btc = (kk) => (kk.btc_height && kk.btc_block ? ` · <a href="https://mempool.space/block/${encodeURIComponent(kk.btc_block)}" target="_blank" rel="noopener noreferrer">${tr("or.v.btcBlock", "Bitcoin block {n}", { n: kk.btc_height })}</a>`
     : kk.btc_height ? ` · ${tr("or.v.btcBlock", "Bitcoin block {n}", { n: kk.btc_height })}`
     : kk.ots_status === "pending" ? ` · ${tr("or.v.btcPending", "submitted to Bitcoin, confirmation pending")}` : "");
-  const banner = r.status === "ok" ? `<div class="vc-ok">${tr("or.v.checkOk", "✅ Matches the sealed record for {d}.", { d: k.day })}${btc(k)}</div>`
-    : r.status === "not-rooted" ? `<div class="vc-ok">${tr("or.v.checkNotRooted", "✅ Fingerprint matches what was recorded. Day {d} is sealed overnight — check back tomorrow for the Bitcoin block.", { d: k.day })}</div>`
-    : r.status === "in-seal-only" ? `<div class="vc-ok">${tr("or.v.checkInSeal", "✅ This fingerprint is in the sealed record for {d}.", { d: k.day })}${btc(k)}</div><div class="vc-dim">${tr("or.v.checkInSealNote", "The detail check needs a fresh reply from the oracle — try again shortly.")}</div>`
+  const banner = r.status === "ok" ? `<div class="vc-ok">${tr("or.v.checkOk", "✅ Matches the sealed record for {d}.", { d: esc(k.day) })}${btc(k)}</div>`
+    : r.status === "not-rooted" ? `<div class="vc-ok">${tr("or.v.checkNotRooted", "✅ Fingerprint matches what was recorded. Day {d} is sealed overnight — check back tomorrow for the Bitcoin block.", { d: esc(k.day) })}</div>`
+    : r.status === "in-seal-only" ? `<div class="vc-ok">${tr("or.v.checkInSeal", "✅ This fingerprint is in the sealed record for {d}.", { d: esc(k.day) })}${btc(k)}</div><div class="vc-dim">${tr("or.v.checkInSealNote", "The detail check needs a fresh reply from the oracle — try again shortly.")}</div>`
     : `<div class="vc-bad">${tr("or.v.checkBad", "❌ Does not match the sealed record. If nothing changed since sealing, tell us on the Oracle page.")}</div>`;
   const kindRow = (kk) => `<div>${kk.kind === "placed" ? tr("or.v.fpPlaced", "Fingerprint when placed") : tr("or.v.fpSettled", "Fingerprint when settled")}: <code>${esc(kk.hash)}</code> ${kk.match === true ? "✅" : kk.match === false ? "❌" : ""}${kk.rootOk === false ? " ❌" : ""}</div>`;
   return `${r.kinds.map(kindRow).join("")}
@@ -285,7 +287,7 @@ function render() {
     ${sel ? `<div class="note">${tr("or.v.quote", "{n} back if {f} wins · your win chance {p}% (oracle {o}%)", { n: `<b>${pts(sel.reward)}</b>`, f: pick, p: (sel.odds * 100).toFixed(1), o: sel.pct })}${feeNote(pick)}</div>` : ""}
     <div class="row2">${action}</div>
     ${msg ? `<div class="note votemsg">${esc(msg)}</div>` : ""}
-    ${mine.length ? `<div class="myvotes"><div class="note">${tr("or.v.mine", "🎫 Your votes on this alert")}</div>${mine.map((v) => `<div class="myvote"><span class="${v.outcome}">${v.outcome}</span> ${pts(v.amount)} → ${pts(v.potential)} <span class="note">${tr("or.v.at", "at {p}%", { p: v.pct })}</span></div>`).join("")}</div>` : ""}
+    ${mine.length ? `<div class="myvotes"><div class="note">${tr("or.v.mine", "🎫 Your votes on this alert")}</div>${mine.map((v) => `<div class="myvote"><span class="${FACS.includes(v.outcome) ? v.outcome : ""}">${esc(v.outcome)}</span> ${pts(v.amount)} → ${pts(v.potential)} <span class="note">${tr("or.v.at", "at {p}%", { p: v.pct })}</span></div>`).join("")}</div>` : ""}
     ${wallet && wallet.votes.length ? `<details class="mylist"><summary>${tr("or.v.all", "🗳️ All my votes ({n})", { n: wallet.votes.length })}</summary>${voteListHtml(wallet.votes)}</details>` : ""}
     <details class="lb"><summary>${tr("or.v.top", "🏆 Top forecasters")}</summary><div id="voteLb" class="note">${tr("or.loadingDots", "Loading…")}</div></details>
     ${DISCLAIMER}

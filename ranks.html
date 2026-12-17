@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8" />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>PS2 Elite — Rankings (moved)</title>
   <!-- t356u: Rankings are part of the main page now. Old links (Reddit, bookmarks)
@@ -15,6 +16,9 @@
       try {
         var p = new URLSearchParams(location.search);
         var names = p.get("names") || p.get("pick") || "";
+        // Security: only real character names ride the redirect.
+        var okName = function (s) { s = String(s || "").trim(); return /^(?:\[[A-Za-z0-9]{1,4}\]\s*)?[A-Za-z0-9]{3,32}$/.test(s) || /^\d{5,25}$/.test(s) || /^(?:us|eu)-\d{5,25}$/i.test(s); };
+        names = names.split(",").filter(okName).slice(0, 10).join(",");
         if (names) q = "?names=" + encodeURIComponent(names).replace(/%2C/gi, ",");
       } catch (e) {}
       location.replace("index.html" + q + "#rankings");

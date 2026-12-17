@@ -45,18 +45,18 @@ test("oracle /privacy: proven player removes and restores; bots list it with the
   assert.equal((await call("POST", "/privacy/remove", 100)).status, 401, "no sign-in, no removal");
   const tok = await signedIn(DB, "us-5429000000000000002", "Bar");
   const H = { Authorization: `Bearer ${tok}` };
-  assert.equal((await call("GET", "/privacy/me", 100, H)).body.status, "shown");
+  assert.equal((await call("GET", "/privacy/me", 1_792_799_900, H)).body.status, "shown");
   const rm = await call("POST", "/privacy/remove", 1_792_800_000, H);
   assert.equal(rm.status, 200);
   assert.equal(rm.body.character.platform, "us");
-  assert.equal((await call("GET", "/privacy/me", 101, H)).body.status, "removed");
-  assert.equal((await call("GET", "/privacy/list", 102)).status, 401, "list needs the key");
-  const list = (await call("GET", "/privacy/list", 102, { "X-Oracle-Key": "k" })).body.removals;
+  assert.equal((await call("GET", "/privacy/me", 1_792_800_001, H)).body.status, "removed");
+  assert.equal((await call("GET", "/privacy/list", 1_792_800_002)).status, 401, "list needs the key");
+  const list = (await call("GET", "/privacy/list", 1_792_800_002, { "X-Oracle-Key": "k" })).body.removals;
   assert.equal(list.length, 1);
   assert.equal(list[0].ident, "us-5429000000000000002");
   assert.match(list[0].proof, /in-game logout \(Genudine\)/);
   await call("POST", "/privacy/restore", 1_792_800_100, H);
-  assert.equal((await call("GET", "/privacy/me", 103, H)).body.status, "shown");
+  assert.equal((await call("GET", "/privacy/me", 1_792_800_101, H)).body.status, "shown");
 });
 
 test("PlayStation sign-ins cannot vote (the oracle is PC)", { skip }, async () => {

@@ -1,30 +1,32 @@
 // PS2MapOracle dashboard — split from index.html (#15). No behaviour change.
 import { S, FACS, COLOR, esc, $, stars, mins, bar, pct1, det, info, wide, syncDetails, PHONE_MQ } from "./state.js?v=20261018-scrub2";
-import { get, names } from "./api.js?v=20261018-scrub2";
-import { drawMap, highlightBase, recolorMap } from "./map.js?v=20261102-conduit1";
+import { get, names } from "./api.js?v=20261217-sec1";
+import { drawMap, highlightBase, recolorMap } from "./map.js?v=20261217-sec1";
 import { chart, chartHover } from "./chart.js?v=20261024-i18n1";
 import { lockCard, lockTick } from "./lock.js?v=20261024-i18n1";
-import { commander, commanderIdle } from "./commander.js?v=20261102-layout1";
+import { commander, commanderIdle } from "./commander.js?v=20261217-sec1";
 import { ctfNames, filterCommander } from "./conduits.js?v=20261102-conduit1";
 import { modeFocus, ownerLookup, heatLookup, spawnLookup, pickMode, MODE_KEY, pickHeat, HEAT_KEY, pickConduits, CONDUIT_KEY } from "./sticky.js?v=20261102-conduit1";
 import { nextPoll } from "./poll.js?v=20261026-mode1";
-import { voiceToggle, voiceTick, bindVoiceMenu } from "./voice.js?v=20261203-say1";
-import { reportPanel } from "./players.js?v=20261102-layout1";
-import { benchPanel, initResults, refreshHistory, renderHist, finalNum, finalUnit } from "./results.js?v=20261215-usual1";
+import { voiceToggle, voiceTick, bindVoiceMenu } from "./voice.js?v=20261217-sec1";
+import { reportPanel } from "./players.js?v=20261217-sec1";
+import { benchPanel, initResults, refreshHistory, renderHist, finalNum, finalUnit } from "./results.js?v=20261217-sec1";
 import { renderAlertSkill } from "./skill-foot.js?v=20261102-globfoot1";
-import { initAuth } from "./auth.js?v=20261028-dev82";
-import { initLocate } from "./locate.js?v=20261112-locate1";
+import { initAuth } from "./auth.js?v=20261217-sec1";
+import { initLocate } from "./locate.js?v=20261217-sec1";
 import { enhance, onSectionExpand, refreshSummary } from "./collapse.js?v=20261026-pulse1";
 import { t as tr, ready } from "../../i18n.mjs";
 import { patchLine, kindName, kindNoteHtml, facilityCmdHtml } from "./other.js?v=20261215-usual1";
 import { maintNotice, when, schedState, lastOnline, plannedDown, STATUS_URL } from "./maint.js?v=20261101-int1";
-import { fightsCard, popLiveLine } from "./fights.js?v=20261102-conduit1";
+import { fightsCard, popLiveLine } from "./fights.js?v=20261217-sec1";
 await ready;   // #73: the language file is in before anything renders
 document.title = tr("or.title", "PS2MapOracle — live PlanetSide 2 alert win chances");
 
-// Shareable links: keep ?alert=<key> in the address bar (other params such as ?api= stay).
+// Shareable links: keep ?alert=<key> in the address bar. ?api= is dropped:
+// it is not a supported override on public pages (token theft, 2026-12-17).
 function setUrlAlert(key) {
   const q = new URLSearchParams(location.search);
+  q.delete("api");
   if (key) q.set("alert", key); else q.delete("alert");
   const qs = q.toString();
   history.replaceState(null, "", location.pathname + (qs ? "?" + qs : "") + location.hash);
@@ -227,7 +229,7 @@ function render2(now) {
   const decidedCmd = facilityCmdHtml(a) || (s && s.decided ? `<section class="card cmd idle"><h2 data-sec="ai-commander">${tr("or.h.cmd", "🎖️ AI Commander")}</h2><div class="note">${tr("or.c.decided", "No orders: one faction holds the whole continent.")}</div></section>` : "");
   const cmdHtml = a.status === "live" ? commander(cmdView, a.commander_ts, now, lead, cmdMode, heatOn, liveTop, conduitsOn) || decidedCmd : reportPanel(a);
   $("main").innerHTML = `
-    <div class="title"><b>${esc(a.world_name)} · ${esc(a.zone_name)}${a.kind === "meltdown" ? " Meltdown" : ""}${kindName(a) ? ` · ${esc(kindName(a))}` : ""}</b><span class="badge ${a.status}">${esc(badgeLabel(a.status))}</span><span class="note">${esc(left)} · ${durMark(a.dur)}</span><button type="button" class="more linkbtn" id="copyLink" title="${linkTip}" aria-label="${linkTip}">🔗</button>${liveA ? "" : `<button type="button" class="more backlive" id="backLive">${tr("or.backLive", "← Back to live")}</button>`}</div>
+    <div class="title"><b>${esc(a.world_name)} · ${esc(a.zone_name)}${a.kind === "meltdown" ? " Meltdown" : ""}${kindName(a) ? ` · ${esc(kindName(a))}` : ""}</b><span class="badge ${esc(a.status)}">${esc(badgeLabel(a.status))}</span><span class="note">${esc(left)} · ${durMark(a.dur)}</span><button type="button" class="more linkbtn" id="copyLink" title="${linkTip}" aria-label="${linkTip}">🔗</button>${liveA ? "" : `<button type="button" class="more backlive" id="backLive">${tr("or.backLive", "← Back to live")}</button>`}</div>
     <div class="grid">
       <section class="card map"><h2 data-sec="map">${tr("or.h.map", "Map")}</h2><div id="replayTag" class="replaytag" hidden></div><div id="map"></div></section>
       <div class="side">
@@ -243,8 +245,9 @@ function render2(now) {
   if ($("copyLink")) $("copyLink").onclick = () => {
     const b = $("copyLink");
     const done = () => { b.textContent = "✓"; b.title = tr("or.copied", "Copied ✓"); setTimeout(() => { b.textContent = "🔗"; b.title = linkTip; }, 2000); };
-    const fallback = () => { try { const ta = document.createElement("textarea"); ta.value = location.href; ta.style.cssText = "position:fixed;opacity:0"; document.body.append(ta); ta.select(); const ok = document.execCommand("copy"); ta.remove(); return ok; } catch { return false; } };
-    if (navigator.clipboard?.writeText) navigator.clipboard.writeText(location.href).then(done, () => { if (fallback()) done(); });
+    const shareUrl = () => { const u = new URL(location.href); u.searchParams.delete("api"); return u.toString(); };
+    const fallback = () => { try { const ta = document.createElement("textarea"); ta.value = shareUrl(); ta.style.cssText = "position:fixed;opacity:0"; document.body.append(ta); ta.select(); const ok = document.execCommand("copy"); ta.remove(); return ok; } catch { return false; } };
+    if (navigator.clipboard?.writeText) navigator.clipboard.writeText(shareUrl()).then(done, () => { if (fallback()) done(); });
     else if (fallback()) done();
   };
   $("main").querySelectorAll("li[data-base]").forEach((li) => { li.onmouseenter = () => highlightBase(li.dataset.base); li.onmouseleave = () => highlightBase(null); });

@@ -35,6 +35,7 @@
  */
 import { FACS } from "./engine.js";
 import { accountFromRequest } from "./auth.js";
+import { readJsonCapped } from "./body.js";
 import { commitPlaced, commitsFor } from "./votelog.js";
 
 export const VOTE = Object.freeze({
@@ -146,7 +147,9 @@ export function settleStatements(db, alerts, now) {
 export async function handleVote(request, env, url, json, now = Math.floor(Date.now() / 1000)) {
   const db = env.DB;
   const p = url.pathname;
-  const body = request.method === "POST" ? await request.json().catch(() => ({})) : {};
+  const parsed = request.method === "POST" ? await readJsonCapped(request, 16384) : { body: {} };
+  if (parsed.tooLarge) return json({ error: "body_too_large" }, 413, { "Cache-Control": "no-store" });
+  const body = parsed.body && typeof parsed.body === "object" ? parsed.body : {};
   const ns = { "Cache-Control": "no-store" };
 
   if (p === "/vote/quote") {

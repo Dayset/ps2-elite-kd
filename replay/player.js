@@ -100,7 +100,10 @@ function setPace(p, save = true) {
 setPace(pace, false);
 let paceRateText = '';
 function updatePaceRate() { const s = '×' + rate.toFixed(1); if (s !== paceRateText) { paceRateText = s; paceRateEl.textContent = s; } }
-const rawName = (q.get('name') || '').trim().slice(0, 40);
+const rawNameIn = (q.get('name') || '').trim().slice(0, 40);
+// Security: only a real character name or a us-/eu- id key from the address
+// bar; other text is never drawn, fetched or put in the title.
+const rawName = /^[A-Za-z0-9]{3,32}$/.test(rawNameIn) || /^(?:us|eu)-\d{5,25}$/i.test(rawNameIn) ? rawNameIn : '';
 const slug = slugOf(rawName);
 // Room (#111): PC ids are name slugs; PS ids are server+cid keys (eu-…,
 // us-…) straight from data-ps, because slugOf would strip the dash and the
@@ -191,7 +194,8 @@ const resolveScrim = async () => {
     n: scrimRow.k + scrimRow.d, missing: { a: [], b: [] } };
   return 'pair';
 };
-const vsRaw = (q.get('vs') || '').trim().slice(0, 40);
+const vsIn = (q.get('vs') || '').trim().slice(0, 40);
+const vsRaw = /^[A-Za-z0-9]{3,32}$/.test(vsIn) || /^(?:us|eu)-\d{5,25}$/i.test(vsIn) ? vsIn : '';
 if (scrimMode) {
   if ((await resolveScrim()) !== 'pair') { scrimMode = false; scrimRow = null; pairNote = T('scrimNotFound', 'No scrim found for that time — showing the pair scene instead.'); }
 } else if (vsRaw) {

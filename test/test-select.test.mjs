@@ -21,9 +21,9 @@ test("tiers: full = all, quick = no real-store / browser tests, live = the live 
   const live = select("live").files;
   for (const t of ["test/live-page.test.mjs", "test/live-browser.test.mjs", ...GUARDS]) assert.ok(live.includes(t), t);
   // The live tier grows as live-reaching tests are added (10 when the guard
-  // was written, 12 on 2026-12-03): the cap guards against runaway growth,
-  // not the current count.
-  assert.ok(live.length < 15);
+  // was written, 12 on 2026-12-03, 15 on 2026-12-17 with the address-bar
+  // security test): the cap guards against runaway growth, not the count.
+  assert.ok(live.length < 16);
 });
 
 test("changed: the tests that reach the change + guards; heavy browser tests wait for the full run", () => {

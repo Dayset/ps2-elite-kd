@@ -54,7 +54,7 @@ export function summarizeWeapons(facRows, plainRows, minKills = AURAXIUM_KILLS) 
 /** Catalog entry: [name, category, faction_id, image_id]. */
 export function catalogEntry(cat, id) {
   const e = cat && cat.items && cat.items[id];
-  return Array.isArray(e) ? { name: e[0] || "", category: e[1] || "", faction: +e[2] || 0, image: e[3] ? String(e[3]) : "" } : null;
+  return Array.isArray(e) ? { name: e[0] || "", category: e[1] || "", faction: +e[2] || 0, image: /^\d+$/.test(String(e[3] || "")) ? String(e[3]) : "" } : null;
 }
 
 /** Live Census item rows → the same shape. */
@@ -66,7 +66,7 @@ export function itemsFromCensus(list) {
       name: (it.name && it.name.en) || "",
       category: (it.category && it.category.name && it.category.name.en) || "",
       faction: +it.faction_id || 0,
-      image: it.image_id ? String(it.image_id) : "",
+      image: /^\d+$/.test(String(it.image_id || "")) ? String(it.image_id) : "", // numeric only: it lands in an onerror string
     };
   }
   return out;

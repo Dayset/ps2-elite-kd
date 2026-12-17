@@ -3,6 +3,7 @@
 <head>
   <script src="data-cdn.js?v=20261215-r2"></script>
   <meta charset="utf-8" />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>🎥 Live feed — PS2 Elite</title>
   <meta name="description" content="Compare PlanetSide 2 players: K/D vs enemy KPM chart (Raw / Smooth), iVi skill rating, Resist, Brave and Inflation stats, and Rankings. Free, data from Daybreak Census and Honu." />
@@ -256,7 +257,10 @@
           (function () {
             try {
               var q = new URLSearchParams(location.search).get("names");
-              var list = q ? q.split(",") : null;
+              // Security: a link may only name real characters (3-32 letters/digits,
+              // optional [TAG], numeric id, or us-/eu- id); other text never paints.
+              var okName = function (s) { s = String(s || "").trim(); return /^(?:\[[A-Za-z0-9]{1,4}\]\s*)?[A-Za-z0-9]{3,32}$/.test(s) || /^\d{5,25}$/.test(s) || /^(?:us|eu)-\d{5,25}$/i.test(s); };
+              var list = q ? q.split(",").filter(okName).slice(0, 10) : null;
               var rs = window.__ps2Room === "ps" ? ":ps" : ""; // per-room storage (#55, rooms.mjs roomLsKey)
               var rd = function (k) { try { return JSON.parse(localStorage.getItem(k + rs) || "null"); } catch (e) { return null; } };
               if (!list) { var p = rd("ps2-elite-kd-pending-names"); list = p && Array.isArray(p.names) ? p.names : null; }
@@ -720,12 +724,12 @@
   </footer>
 
   <script type="module" src="i18n.mjs"></script>
-  <script type="module" src="app.js?v=20261216-chain1"></script>
+  <script type="module" src="app.js?v=20261217-sec1"></script>
   <script>
     if ("serviceWorker" in navigator) {
       navigator.serviceWorker.register("sw.js").catch(function () {});
     }
   </script>
-  <script type="module" src="live.mjs?v=20261213-statue1"></script>
+  <script type="module" src="live.mjs?v=20261217-sec1"></script>
 </body>
 </html>

@@ -23,7 +23,7 @@ export function capLine(c, nowS = Math.floor(Date.now() / 1000)) {
   const fresh = nowS - c.t < CAP_FRESH_S ? " capnew" : "";
   const tip = esc(tr("or.cap.tip", "Outfit with the biggest share of this capture: half the players on the point, half the point-capture XP. Under 50% = no clear lead. Shown only, not used in the win chances."));
   const main = c.lead && c.tag != null
-    ? tr("or.cap.by", "🏴 Captured by {tag} · {p}%", { tag: `<b>${esc(tagTxt(c.tag))}</b>`, p: c.share })
+    ? tr("or.cap.by", "🏴 Captured by {tag} · {p}%", { tag: `<b>${esc(tagTxt(c.tag))}</b>`, p: Math.round(+c.share || 0) })
     : tr("or.cap.noLead", "🏴 Captured · no clear lead");
   const cred = c.cr != null && !(c.lead && c.same) && (c.lead || c.cr) ? ` <span class="capcred">${tr("or.cap.credit", "· officially credited: {tag}", { tag: esc(tagTxt(c.cr)) })}</span>` : "";
   return `<span class="capt${fresh}" title="${tip}">${main}${cred}</span>`;
@@ -44,7 +44,7 @@ export function capsList(s, nowS = Math.floor(Date.now() / 1000)) {
 export function capShort(c) {
   if (!c || !c.lead || c.tag == null) return "";
   const full = capLine(c).replace(/<[^>]+>/g, "").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'");
-  return ` <span class="capt fcapt" title="${esc(`${full} — ${tr("or.cap.tip", "Outfit with the biggest share of this capture: half the players on the point, half the point-capture XP. Under 50% = no clear lead. Shown only, not used in the win chances.")}`)}">🏴<b>${esc(tagTxt(c.tag))}</b> ${c.share}%</span>`;
+  return ` <span class="capt fcapt" title="${esc(`${full} — ${tr("or.cap.tip", "Outfit with the biggest share of this capture: half the players on the point, half the point-capture XP. Under 50% = no clear lead. Shown only, not used in the win chances.")}`)}">🏴<b>${esc(tagTxt(c.tag))}</b> ${esc(c.share)}%</span>`;
 }
 
 const agoTxt = (s) => (s == null ? "" : s < 60 ? tr("or.f.now", "now") : tr("or.f.ago", "{n} min ago", { n: Math.round(s / 60) }));
@@ -102,7 +102,7 @@ export function fightsCard(s, fac = null, nowS = Math.floor(Date.now() / 1000), 
     // ⏳ Short on screen (owner 2026-10-30): "⏳VS"; "VS points · now" and the meaning sit in the hover.
     const cap = cf ? `<span class="fcap" title="${esc(`${cf} ${tr("or.f.points", "points")} · ${agoTxt(f.convAgo)} — ${tr("or.f.capTip", "A capture point changed hands here: the base timer may be running.")}`)}">⏳<span class="${cf}">${cf}</span></span>` : "";
     const nm = f.name || `#${f.fid}`;
-    const own = f.owner ? ` <span class="fown ${f.owner}" title="${esc(tr("or.f.ownTip", "Owner now"))}">${f.owner}</span>` : "";
+    const own = FACS.includes(f.owner) ? ` <span class="fown ${f.owner}" title="${esc(tr("or.f.ownTip", "Owner now"))}">${f.owner}</span>` : "";
     const seg = FACS.map((q) => (f.n[q] ? `<span style="width:${(100 * f.n[q] / big).toFixed(1)}%;background:${COLOR[q]}" title="${q} ${f.n[q]}"></span>` : "")).join("");
     const nums = FACS.filter((q) => f.n[q]).map((q) => `<span class="${q}">${q} ${f.n[q]}</span>`).join(" · ");
     const flag = f.cap ? capShort(f.cap) : "";

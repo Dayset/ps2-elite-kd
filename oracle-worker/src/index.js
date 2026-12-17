@@ -46,6 +46,7 @@ import { alertFrames, archiveAlert, nextToArchive, putBundle, validBundle } from
 export { AuthWatcher } from "./auth-watcher.js";
 import { isEarly, endedEarlyS, silenceVerdict, SILENT_FROM_S, DECIDE_BY_S } from "./interrupt.js";
 import { parseWorldStates, serverStatus, holdFinals, serversHint, STEAM_NEWS_URL, pickSchedule, schedDue, schedHint, PATCH_NEWS_URL, patchFlags, patchDue, patchHint } from "./maintenance.js";
+import { readJsonCapped, safeEqual } from "./body.js";
 
 const CENSUS = "https://census.daybreakgames.com";
 const UA = "ps2-elite-kd-oracle/1.0 (+https://github.com/Dayset/ps2-elite-kd; contact: github.com/Dayset)";
@@ -958,7 +959,7 @@ const REPORT_COLS = "r.status AS r_status, r.players AS r_players, r.flagged AS 
 
 function authed(request, env) {
   const key = typeof env.ORACLE_KEY === "string" ? env.ORACLE_KEY : "";
-  return !!key && request.headers.get("X-Oracle-Key") === key;
+  return !!key && safeEqual(request.headers.get("X-Oracle-Key") || "", key);
 }
 
 async function handle(request, env) {
@@ -985,9 +986,10 @@ async function handle(request, env) {
     return json({ ok: ageS !== null && ageS < 180, service: "ps2-oracle", now, plan: planSw.state(), servers: last ? serversHint(last.servers) : null, sched: last ? last.sched || null : null, last_cycle_age_s: ageS, last_ok_age_s: lastOk ? now - lastOk : null, last_cycle: last, last_commander: lastCmd, last_honu: lastHonu }, 200, { "Cache-Control": "no-store" });
   }
 
-  // Manual kick + diagnostics: runs one cycle now unless one ran in the last
-  // 50 s (same pace as the cron, so it cannot add Census load).
+  // Manual kick + diagnostics, key only (security 2026-12-17): runs one
+  // cycle now unless one ran in the last 50 s.
   if (url.pathname === "/cycle") {
+    if (!authed(request, env)) return json({ error: "forbidden" }, 403, { "Cache-Control": "no-store" });
     const last = await getMeta(db, "last_cycle");
     if (last && now - last.ts < 50) return json({ skipped: "recent cycle", age_s: now - last.ts, last_cycle: last }, 429, { "Cache-Control": "no-store" });
     const t = Date.now();
@@ -996,11 +998,12 @@ async function handle(request, env) {
       const commander = await fanOutCommander(env, report.live_keys);
       return json({ ran: true, wall_ms: Date.now() - t, report, commander }, 200, { "Cache-Control": "no-store" });
     } catch (e) {
-      return json({ ran: false, error: String(e && e.stack || e) }, 500, { "Cache-Control": "no-store" });
+      return json({ ran: false, error: "cycle_failed" }, 500, { "Cache-Control": "no-store" });
     }
   }
 
   if (url.pathname === "/crash") {
+    if (!authed(request, env)) return json({ error: "forbidden" }, 403, { "Cache-Control": "no-store" });
     return json({ last_crash: await getMeta(db, "last_crash"), cron_seen: await getMeta(db, "cron_seen") }, 200, { "Cache-Control": "no-store" });
   }
 
@@ -1080,7 +1083,7 @@ async function handle(request, env) {
 
   if (url.pathname === "/internal/archive" && request.method === "POST") {
     if (!authed(request, env)) return json({ error: "forbidden" }, 403);
-    const body = await request.json().catch(() => null);
+    const body = (await readJsonCapped(request, 16384)).body;
     if (!body || typeof body.key !== "string") return json({ error: "bad_request" }, 400);
     return json(await archiveAlert(env, body.key), 200, { "Cache-Control": "no-store" });
   }
@@ -1105,7 +1108,9 @@ async function handle(request, env) {
   if (url.pathname === "/archive/ingest" && request.method === "POST" && env.ARCHIVE) {
     // Backfill (e.g. PS2Alerts history) from a GitHub Actions job; never overwrites the Worker's own bundles.
     if (!authed(request, env)) return json({ error: "forbidden" }, 403);
-    const body = await request.json().catch(() => null);
+    const capped = await readJsonCapped(request, 8 * 1024 * 1024);
+    if (capped.tooLarge) return json({ error: "body_too_large" }, 413);
+    const body = capped.body;
     const list = Array.isArray(body && body.bundles) ? body.bundles.slice(0, 20) : [];
     const res = [];
     for (const b of list) {
@@ -1119,7 +1124,7 @@ async function handle(request, env) {
 
   if (url.pathname === "/internal/commander" && request.method === "POST") {
     if (!authed(request, env)) return json({ error: "forbidden" }, 403);
-    const body = await request.json().catch(() => null);
+    const body = (await readJsonCapped(request, 16384)).body;
     if (!body || typeof body.key !== "string") return json({ error: "bad_request" }, 400);
     return json(await commanderFor(env, body.key), 200, { "Cache-Control": "no-store" });
   }
@@ -1148,14 +1153,18 @@ async function handle(request, env) {
   }
   if (url.pathname === "/honu/ingest" && request.method === "POST") {
     if (!authed(request, env)) return json({ error: "forbidden" }, 403);
-    const body = await request.json().catch(() => null);
+    const capped = await readJsonCapped(request, 2 * 1024 * 1024);
+    if (capped.tooLarge) return json({ error: "body_too_large" }, 413);
+    const body = capped.body;
     if (!body || typeof body !== "object") return json({ error: "bad_request" }, 400);
     return json(await honuIngest(db, body, now), 200, { "Cache-Control": "no-store" });
   }
 
   if (url.pathname === "/commander" && request.method === "POST") {
     if (!authed(request, env)) return json({ error: "forbidden" }, 403);
-    const body = await request.json().catch(() => null);
+    const capped = await readJsonCapped(request, 256 * 1024);
+    if (capped.tooLarge) return json({ error: "body_too_large" }, 413);
+    const body = capped.body;
     if (!body || typeof body.key !== "string" || !body.commander || typeof body.commander !== "object") return json({ error: "bad_request" }, 400);
     const s = JSON.stringify(body.commander);
     if (s.length > 200000) return json({ error: "too_large" }, 413);

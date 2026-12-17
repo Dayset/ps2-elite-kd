@@ -21,9 +21,15 @@
  * issued before #82 (account.token_id) become a "verified" session on first use.
  * Link codes: 256 random bits, only their SHA-256 is stored, single use, LINK_TTL_S.
  */
+import { readJsonCapped } from "./body.js";
+
 export const ACCEPT_WAIT_S = 5;
 export const WINDOW_S = 60;
 const CHALLENGE_TTL_S = 15 * 60;
+/** Security 2026-12-17: a passed challenge must be redeemed promptly, and a
+ * sign-in session lives at most 90 days, so a copied token dies on its own. */
+export const COMPLETE_TTL_S = 10 * 60;
+export const SESSION_TTL_S = 90 * 86400;
 const STARTS_PER_IP_10MIN = 6;
 const NAME_RE = /^[A-Za-z0-9]{3,32}$/;
 const FAC = { 1: "VS", 2: "NC", 3: "TR", 4: "NSO" };
@@ -164,7 +170,9 @@ async function expireOld(db, now) {
 export async function handleAuth(request, env, url, json, now = Math.floor(Date.now() / 1000), fetchImpl = fetch) {
   const db = env.DB;
   const p = url.pathname;
-  const body = request.method === "POST" ? await request.json().catch(() => ({})) : {};
+  const parsed = request.method === "POST" ? await readJsonCapped(request, 16384) : { body: {} };
+  if (parsed.tooLarge) return json({ error: "body_too_large" }, 413, { "Cache-Control": "no-store" });
+  const body = parsed.body && typeof parsed.body === "object" ? parsed.body : {};
   const ns = { "Cache-Control": "no-store" };
   await ensureAuthTables(db);
 
@@ -192,8 +200,17 @@ export async function handleAuth(request, env, url, json, now = Math.floor(Date.
     if (!c || now - c.created > CHALLENGE_TTL_S) return json({ error: "unknown_challenge" }, 404);
     if (c.status !== "created") return json({ error: "already_" + c.status }, 409);
     if (now < c.created + ACCEPT_WAIT_S) return json({ error: "too_early", wait_s: c.created + ACCEPT_WAIT_S - now }, 425);
+    // One open window per character: a second challenge for the same
+    // character cannot ride the same logout (security 2026-12-17).
+    await expireOld(db, now);
     const end = now + WINDOW_S;
-    await db.prepare("UPDATE challenge SET status='accepted', accepted=?, window_end=? WHERE id=? AND status='created'").bind(now, end, c.id).run();
+    // Atomic: the NOT EXISTS guard is inside the UPDATE, so two accepts in
+    // the same instant cannot both open a window for one character.
+    const acc = await db.prepare(`UPDATE challenge SET status='accepted', accepted=?, window_end=?
+      WHERE id=? AND status='created'
+        AND NOT EXISTS (SELECT 1 FROM challenge WHERE cid=? AND status='accepted' AND window_end >= ? AND id != ?)`)
+      .bind(now, end, c.id, c.cid, now, c.id).run();
+    if (!acc.meta || !acc.meta.changes) return json({ error: "challenge_open" }, 409, { "Cache-Control": "no-store" });
     const w = watcher(env);
     if (w) {
       try { await w.fetch(new Request("https://auth/watch", { method: "POST", body: JSON.stringify({ id: c.id, cid: c.cid, from: now, until: end }) })); }
@@ -214,6 +231,11 @@ export async function handleAuth(request, env, url, json, now = Math.floor(Date.
     const c = await db.prepare("SELECT * FROM challenge WHERE id=?").bind(String(body.id || "")).first();
     if (!c) return json({ error: "unknown_challenge" }, 404);
     if (c.status !== "passed") return json({ error: "not_passed", status: c.status }, 409);
+    const passedAt = c.passed_at || c.window_end || c.accepted || c.created;
+    if (now - passedAt > COMPLETE_TTL_S) {
+      await db.prepare("UPDATE challenge SET status='expired' WHERE id=? AND status='passed'").bind(c.id).run();
+      return json({ error: "challenge_expired" }, 410, { "Cache-Control": "no-store" });
+    }
     const tokenId = randomId(16);
     const secret = await authSecret(db);
     const token = await signToken(secret, c.cid, tokenId);
@@ -319,11 +341,15 @@ export async function sessionFromRequest(request, db, now = Math.floor(Date.now(
   let s = await db.prepare("SELECT * FROM session WHERE id=? AND cid=?").bind(t.tokenId, t.cid).first();
   if (!s && a.token_id && a.token_id === t.tokenId) {
     // Both idempotent, so two first requests at once are harmless.
-    await db.prepare("INSERT OR IGNORE INTO session (id, cid, kind, created, last_seen) VALUES (?,?,'verified',?,?)").bind(t.tokenId, t.cid, a.updated || now, now).run();
+    await db.prepare("INSERT OR IGNORE INTO session (id, cid, kind, created, last_seen) VALUES (?,?,'verified',?,?)").bind(t.tokenId, t.cid, now, now).run(); // 90-day clock starts at migration
     await db.prepare("UPDATE account SET token_id=NULL WHERE cid=? AND token_id=?").bind(t.cid, t.tokenId).run();
     s = await db.prepare("SELECT * FROM session WHERE id=? AND cid=?").bind(t.tokenId, t.cid).first();
   }
   if (!s) return null;
+  if (now - s.created > SESSION_TTL_S) {
+    await db.prepare("DELETE FROM session WHERE id=?").bind(s.id).run();
+    return null;
+  }
   if (now - s.last_seen >= SEEN_EVERY_S) await db.prepare("UPDATE session SET last_seen=? WHERE id=?").bind(now, s.id).run();
   return { account: a, session: s };
 }

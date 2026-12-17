@@ -21,8 +21,8 @@
  */
 import { t as tr, currentLang } from "./i18n.mjs";
 
-export { AURAXIUM_KILLS, summarizeWeapons, weaponStatUrls, itemInfoUrl, catalogEntry, itemsFromCensus, packWeapons, unpackWeapons, fetchWeapons } from "./weapons-data.mjs?v=20261022-wpc1";
-import { AURAXIUM_KILLS, summarizeWeapons, weaponStatUrls, itemInfoUrl, catalogEntry, itemsFromCensus, unpackWeapons, packWeapons } from "./weapons-data.mjs?v=20261022-wpc1";
+export { AURAXIUM_KILLS, summarizeWeapons, weaponStatUrls, itemInfoUrl, catalogEntry, itemsFromCensus, packWeapons, unpackWeapons, fetchWeapons } from "./weapons-data.mjs?v=20261217-sec1";
+import { AURAXIUM_KILLS, summarizeWeapons, weaponStatUrls, itemInfoUrl, catalogEntry, itemsFromCensus, unpackWeapons, packWeapons } from "./weapons-data.mjs?v=20261217-sec1";
 export const CATALOG_URL = "assets/weapons/catalog.json";
 export const IMG_DIR = "assets/weapons/";
 export const CENSUS_IMG = "https://census.daybreakgames.com/files/ps2/images/static/";
@@ -59,7 +59,7 @@ function columns() {
 
 function imgHtml(info) {
   if (!info || !info.image) return `<span class="wp-img wp-img-none" aria-hidden="true"></span>`;
-  const id = esc(info.image);
+  const id = /^\d+$/.test(String(info.image)) ? String(info.image) : ""; if (!id) return `<span class="wp-img wp-img-none" aria-hidden="true"></span>`;
   // Local copy first, Census second, then nothing.
   return `<img class="wp-img" loading="lazy" decoding="async" alt="" src="${IMG_DIR}${id}.webp" ` +
     `onerror="if(!this.dataset.f){this.dataset.f=1;this.src='${CENSUS_IMG}${id}.png'}else{this.style.visibility='hidden'}" />`;

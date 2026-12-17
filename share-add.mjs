@@ -2,7 +2,7 @@
  * Sending freshly loaded players to the shared cache (/add, /seen notes), the 🔗 share link, and which names the page
  * starts with (?names=, reload, last comparison) (#66: moved out of app.js unchanged).
  */
-import { slugKey, escapeHtml, parseNames } from "./app-util.mjs?v=20261027-z79";
+import { slugKey, escapeHtml, parseNames, isValidPlayerName } from "./app-util.mjs?v=20261217-sec1";
 import { t as tr } from "./i18n.mjs";
 import { withRoom } from "./rooms.mjs?v=20261022-ps1";
 import { sfx } from "./sfx.mjs?v=20261026-sfx2";
@@ -286,7 +286,10 @@ export function createShareAdd($) {
       const params = new URLSearchParams(window.location.search);
       const raw = params.get("names");
       if (!raw) return null;
-      const list = parseNames(raw);
+      // Security: only real character names survive a link (see
+      // isValidPlayerName), and a link carries at most 10, debug mode or
+      // not, so opening one cannot plant text or start a fetch storm.
+      const list = parseNames(raw).filter(isValidPlayerName).slice(0, 10);
       return list.length ? list : null;
     } catch {
       return null;

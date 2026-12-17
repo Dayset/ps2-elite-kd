@@ -6,8 +6,10 @@
  * Token lives in sessionStorage only (gone when the tab closes).
  */
 import { t as tr, ready, apply } from "./i18n.mjs";
+import { resolveApiBase, stripApiParam } from "./oracle/js/api-base.js?v=20261217-sec1";
 
-const API = new URLSearchParams(location.search).get("api") || "https://ps2-oracle.dayset.workers.dev";
+const API = resolveApiBase(location.search, location.hostname);
+stripApiParam();
 const TOKEN = "ps2-elite-kd-removal-token";
 const SERVER = { pc: "PC", us: "PlayStation · Genudine", eu: "PlayStation · Ceres" };
 const ss = {

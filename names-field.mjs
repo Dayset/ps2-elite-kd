@@ -4,14 +4,14 @@
  */
 import { sfx } from "./sfx.mjs?v=20261026-sfx2";
 import { t as tr } from "./i18n.mjs";
-import { slugKey, namesEqualIgnoreCase, bareName, parseNames } from "./app-util.mjs?v=20261027-z79";
+import { slugKey, namesEqualIgnoreCase, bareName, parseNames } from "./app-util.mjs?v=20261217-sec1";
 import { forgetFailures } from "./analyze-run.mjs?v=20261101-bg1";
 import { isPenalizedPadder } from "./padding.mjs?v=20261023-short1";
-import { createOutfitTags, extractOutfitTags, OUTFIT_MAX_NAMES as OUTFIT_MAX } from "./outfit-tags.mjs?v=20261101-osrv1";
+import { createOutfitTags, extractOutfitTags, OUTFIT_MAX_NAMES as OUTFIT_MAX } from "./outfit-tags.mjs?v=20261217-sec1";
 import { extractFactionAliases, FACTION_LABEL } from "./faction-rating.mjs?v=20261031-fr1";
-import { addFactionPlayers } from "./faction-panel.mjs?v=20261031-fr4";
+import { addFactionPlayers } from "./faction-panel.mjs?v=20261217-sec1";
 import { extractServerAliases, SERVER_LABEL } from "./server-rating.mjs?v=20261031-sr1";
-import { addServerPlayers } from "./server-panel.mjs?v=20261031-sr2";
+import { addServerPlayers } from "./server-panel.mjs?v=20261217-sec1";
 import { parsePsKey, censusNsBase } from "./rooms.mjs?v=20261022-ps1";
 import { CENSUS_SERVICE_ID } from "./config.mjs?v=20261010-sav1";
 

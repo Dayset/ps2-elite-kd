@@ -2,7 +2,7 @@
  * The shared-cache name index (names.json / index.json, early fetches from index.html), name lookups, and the lazy
  * Rankings loads (ranks-lite.json, ranks.json, rankings.mjs) (#66: moved out of app.js unchanged).
  */
-import { slugKey, bareName } from "./app-util.mjs?v=20261027-z79";
+import { slugKey, bareName } from "./app-util.mjs?v=20261217-sec1";
 import { confirmedPadderSlugs } from "./padding.mjs?v=20261023-short1";
 import { parsePsKey } from "./rooms.mjs?v=20261022-ps1";
 import { isFiniteNum } from "./math.mjs?v=20261114-ysc1";
@@ -269,7 +269,7 @@ export function createSharedIndex($) {
 
   function loadRankings() {
     if (rankingsLoading || typeof document === "undefined" || !document.getElementById("rankings")) return rankingsLoading;
-    rankingsLoading = import("./rankings.mjs?v=20261216-chain1")
+    rankingsLoading = import("./rankings.mjs?v=20261217-sec1")
       .then((m) => {
         $.rankingsApi = m.initRankings(rankingsHost);
         return $.rankingsApi.ready;

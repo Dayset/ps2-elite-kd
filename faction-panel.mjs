@@ -4,9 +4,9 @@
  * Static bars (no animation, owner rule for the main site), charts first, the small table last.
  */
 import { t as tr } from "./i18n.mjs";
-import { escapeHtml } from "./app-util.mjs?v=20261027-z79";
+import { escapeHtml } from "./app-util.mjs?v=20261217-sec1";
 import { glideTo } from "./jump-btns.mjs?v=20261020-i18n2";
-import { fetchJsonRetry } from "./server-panel.mjs?v=20261031-sr2";
+import { fetchJsonRetry } from "./server-panel.mjs?v=20261217-sec1";
 import { FACTIONS, FACTION_LABEL, FACTION_COLOR, FACTION_TOP_N, leader } from "./faction-rating.mjs?v=20261031-fr1";
 
 const URL_ = "./data/factions.json";

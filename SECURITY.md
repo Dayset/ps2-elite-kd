@@ -27,7 +27,8 @@ Please don't run automated scans or load tests against the Workers or Census thr
 - Secrets (GitHub token, Census proxy key, Cloudflare token) live only in GitHub and Cloudflare settings, never in the repository. Secret scanning and push protection are on.
 - Visitor IP addresses are stored only as keyed hashes, for short rate limits (`PRIVACY.md`).
 - Oracle tokens are HMAC-signed with a random server secret; one active token per character; signing out revokes it.
-- The site loads no third-party scripts, so no outside code runs on visitors' pages (a test checks this).
+- The site loads no third-party scripts, so no outside code runs on visitors' pages (a test checks this). Archived raw mirrors under `archive/raw/` carry a `script-src 'none'` policy and are linked as downloads, so their original scripts never run on the site origin.
+- Address-bar input is treated as hostile (2026-12-17 audit): player names in links must match the real character-name shape or they are dropped before rendering, fetching or saving; there is no `?api=` override on public pages, so a crafted link cannot redirect the sign-in token; a one-time sign-in link asks for a click before it claims. Sign-in sessions expire after 90 days and a passed challenge must be redeemed within 10 minutes.
 - Workers deploy only from `main` through GitHub Actions.
 
 ## If personal data leaks

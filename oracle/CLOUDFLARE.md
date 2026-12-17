@@ -34,7 +34,7 @@ GitHub Actions: deploy-oracle.yml (deploy) · oracle-commander.yml, oracle-honu-
 | Honu job | `oracle-worker/honu-job.mjs`, run by `.github/workflows/oracle-honu.yml` | Reads `/honu/queue`, calls Honu (≥ 1 s apart) and PS2 Radar (≤ 5 per run, ≥ 2.5 s apart, own User-Agent, 25/day cap separate from build-log's 50/day), posts results to `/honu/ingest`. Secrets: `ORACLE_KEY` (repo secret `CENSUS_PROXY_KEY`), optional var `ORACLE_API` |
 | Honu trigger | `worker/src/oracle-tick.js` in the main site's cache Worker (service binding `ORACLE`, `GH_TOKEN`) | On its 5-minute cron: `GET /honu/pending`; dispatches `oracle-honu.yml` only when there is work. Backstop schedule in the workflow at :07 and :37 |
 | Accounts + voting | `oracle-worker/src/auth.js`, `auth-watcher.js` (Durable Object), `vote.js` | `/auth/*` logout-based character sign-in, `/vote/*` fair-play voting with BonusCheques (meme currency, no cash value; see those files' headers) |
-| Dashboard | `oracle/index.html` → dayset.github.io/ps2-elite-kd/oracle/ | Reads the Worker; `?api=` overrides the URL, `?alert=<key>` opens an alert |
+| Dashboard | `oracle/index.html` → dayset.github.io/ps2-elite-kd/oracle/ | Reads the Worker; `?alert=<key>` opens an alert. No `?api=` override on public pages (removed 2026-12-17, it could steal the sign-in token); a loopback override works only when the page itself is served from loopback, for local tests |
 | Commander cross-check | `.github/workflows/oracle-commander.yml` → `oracle/backend/commander_actions.py` | **Manual only** (`workflow_dispatch`): runs the Python `commander_live.py` on `/export` data and POSTs it to `/commander` (overwrites the Worker's result until the next minute) |
 | Honu probe | `.github/workflows/oracle-honu-probe.yml` | Manual diagnostic: does Honu's API answer from Actions vs from the Worker (which gets a challenge page) |
 
@@ -51,8 +51,8 @@ GitHub Actions: deploy-oracle.yml (deploy) · oracle-commander.yml, oracle-honu-
 | `GET /archive/list?before=&limit=&source=` | none | Archived alerts, newest first, plus total count and bytes |
 | `POST /archive/ingest` | `X-Oracle-Key` | Backfill bundles (e.g. PS2Alerts history), up to 20 per call; never replaces the Worker's own bundles |
 | `POST /internal/archive` | `X-Oracle-Key` | Fan-out target: archive one finished alert |
-| `GET /cycle` | none | Manual debug cycle, refused (429) if a cycle ran in the last 50 s; also runs the commander fan-out |
-| `GET /crash` | none | `last_crash` and `cron_seen` breadcrumbs |
+| `GET /cycle` | X-Oracle-Key | Manual debug cycle, refused (429) if a cycle ran in the last 50 s; also runs the commander fan-out |
+| `GET /crash` | X-Oracle-Key | `last_crash` and `cron_seen` breadcrumbs |
 | `GET /export?world=&zone=&since=` | `X-Oracle-Key` | Snapshots, METAGAME rows and flips for the Python cross-check |
 | `POST /commander` | `X-Oracle-Key` | Store an externally computed commander for a live alert |
 | `POST /internal/commander` | `X-Oracle-Key` | Fan-out target: compute the commander for one live alert |
@@ -189,7 +189,7 @@ dashboard first; D1 is enough for now.
   `last_honu`).
 - Honu bridge: check `last_honu` in `/health`, the `oracle-honu.yml` run log in Actions,
   or run `oracle-honu-probe.yml` if Honu seems to block Actions too.
-- Debug: `GET /cycle` runs a cycle now (rate-limited to one per 50 s) including the
+- Debug (X-Oracle-Key required): `GET /cycle` runs a cycle now (rate-limited to one per 50 s) including the
   commander fan-out; `GET /crash` shows the last crash and the last cron breadcrumb.
 - Query data directly: Cloudflare D1 console or the Cloudflare connector
   (`SELECT key, status, winner, flags FROM alert ORDER BY start_ts DESC LIMIT 20`).

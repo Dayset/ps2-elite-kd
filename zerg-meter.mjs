@@ -31,7 +31,9 @@ const CENSUS = `https://census.daybreakgames.com/s:${CENSUS_SERVICE_ID}/get/ps2:
 const STREAM = `wss://push.planetside2.com/streaming?environment=ps2&service-id=s:${CENSUS_SERVICE_ID}`;
 
 const params = new URLSearchParams(location.search);
-const target = (params.get("names") || "").split(",")[0].trim();
+const targetRaw = (params.get("names") || "").split(",")[0].trim();
+// Security: only a real character name from the address bar (see app-util).
+const target = /^[A-Za-z0-9]{3,32}$/.test(targetRaw) || /^\d{5,25}$/.test(targetRaw) ? targetRaw : "";
 const demo = params.get("demo") === "1";
 const odoMode = params.get("odo") === "float" ? "float" : params.get("odo") === "3" ? "3" : "2";
 

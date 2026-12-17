@@ -1,6 +1,9 @@
 // PS2MapOracle dashboard — split from index.html (#15). No behaviour change.
 import { S, SLUG } from "./state.js?v=20261018-scrub2";
-export const API = new URLSearchParams(location.search).get("api") || "https://ps2-oracle.dayset.workers.dev";
+import { resolveApiBase, stripApiParam } from "./api-base.js?v=20261217-sec1";
+export { resolveApiBase };
+export const API = resolveApiBase(location.search, location.hostname);
+stripApiParam();
 
 export async function get(path) {
   const r = await fetch(API + path, { cache: "no-store" });

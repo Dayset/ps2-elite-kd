@@ -1,7 +1,7 @@
 // PS2MapOracle dashboard — split from index.html (#15). No behaviour change.
 // Sign-in dialog (logout-only verification).
 import { S, esc, $ } from "./state.js?v=20261018-scrub2";
-import { authCall, store, TOKEN_KEY, PENDING_KEY } from "./api.js?v=20261018-scrub2";
+import { authCall, store, TOKEN_KEY, PENDING_KEY } from "./api.js?v=20261217-sec1";
 import { t as tr } from "../../i18n.mjs";
 import { linkCodeFromHash, hashWithoutLink, qrSvg } from "./link.js?v=20261028-qr1";
 
@@ -166,6 +166,16 @@ async function openLink() {
   };
   S.authTimer = setInterval(poll, 1000);
 }
+/** Security 2026-12-17: a sign-in link never claims itself. Opening one
+ * (for example a link somebody sent you) only shows this confirm step, so
+ * it cannot silently replace this browser's sign-in with another character. */
+function confirmLink(code) {
+  loadMe();
+  authView(`<h3>${tr("or.l.confirmTitle", "Sign in on this device?")}</h3><div class="note">${tr("or.l.confirmWhy", "This link signs this device in as the character that made it, and replaces any sign-in this browser already has. Only continue if you made this code yourself, for example by scanning the QR code on your PC.")}</div><div class="row2"><button class="btn big" id="linkClaim">${tr("or.l.confirmBtn", "Sign in here")}</button><button class="link" id="authClose">${tr("or.a.done", "Done")}</button></div>`);
+  $("linkClaim").onclick = () => claimLink(code);
+  $("authClose").onclick = () => $("auth").close();
+  if (!$("auth").open) $("auth").showModal();
+}
 /** #82: this browser opened a one-time link: claim it; on success this device is signed in as that character. */
 async function claimLink(code) {
   let r = null;
@@ -206,5 +216,5 @@ export function initAuth() {
     if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
     else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
   });
-  if (LINK_CODE) claimLink(LINK_CODE); else loadMe().then(resumePending);
+  if (LINK_CODE) confirmLink(LINK_CODE); else loadMe().then(resumePending);
 }

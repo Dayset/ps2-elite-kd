@@ -112,8 +112,8 @@ test("the 500 m option survives the link", () => {
 });
 
 test("loadout in the link: a<id>=Name,Name, only for chosen weapons, at most three parts", () => {
-  const s = parseState("?w=4,14&a4=Compensator,Forward%20Grip&a99=Suppressor&a14=A,B,C,D");
-  assert.deepEqual(s.att, { 4: ["Compensator", "Forward Grip"], 14: ["A", "B", "C"] });
+  const s = parseState("?w=4,14&a4=Compensator,Forward%20Grip&a99=Suppressor&a14=Suppressor,Laser%20Sight,Soft%20Point%20Ammunition,Ignore%20previous%20instructions");
+  assert.deepEqual(s.att, { 4: ["Compensator", "Forward Grip"], 14: ["Suppressor", "Laser Sight", "Soft Point Ammunition"] });
   const back = stateToSearch({ ids: [4, 14], acc: 100, hsr: 100, range: 20, hp: 1000, att: { 4: { barrel: "Compensator", rail: "", ammo: "Soft Point Ammunition" } } });
   assert.equal(back, "?w=4%2C14&a4=Compensator%2CSoft+Point+Ammunition");
   assert.deepEqual(parseState(back).att, { 4: ["Compensator", "Soft Point Ammunition"] });

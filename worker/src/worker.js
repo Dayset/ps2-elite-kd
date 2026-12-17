@@ -388,9 +388,13 @@ async function kvGetInt(kv, key) {
  * address is never stored in KV. HMAC with a Worker secret: a list of keys
  * cannot be reversed by hashing every IPv4 address. 16 hex characters.
  */
+let ipTagFallback = null;
 export async function ipTag(ip, secret) {
   const enc = new TextEncoder();
-  const key = await crypto.subtle.importKey("raw", enc.encode(String(secret || "ps2-elite-kd ip tag")), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  // No secret configured: a random per-isolate key, never a known string a
+  // stored tag could be reversed against (security 2026-12-17).
+  if (!secret && !ipTagFallback) ipTagFallback = crypto.getRandomValues(new Uint8Array(32));
+  const key = await crypto.subtle.importKey("raw", secret ? enc.encode(String(secret)) : ipTagFallback, { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
   const sig = new Uint8Array(await crypto.subtle.sign("HMAC", key, enc.encode(String(ip || "unknown"))));
   return Array.from(sig.slice(0, 8), (b) => b.toString(16).padStart(2, "0")).join("");
 }
