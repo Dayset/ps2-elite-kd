@@ -5,7 +5,7 @@
 import { playMinutes, HUT_TIP, HUT_MARK, hutMarkOf } from "./hut.mjs?v=20261213-statue1";
 import { STATUE_MARK, STATUE_TIP } from "./statue.mjs?v=20261213-statue1";
 import { SORE_MARK, SORE_TIP } from "./sore.mjs?v=20261215-sore1";
-import { mergeDebugCols } from "./debug-cols.mjs?v=20261215-dbgorder1";
+import { mergeDebugCols } from "./debug-cols.mjs?v=20261216-chain1";
 import { slugKey, escapeHtml, fmtNum } from "./app-util.mjs?v=20261027-z79";
 import { newbieFactor, newPlayerHours } from "./newbie-diff.mjs?v=20261023-nbh1";
 import { isFiniteNum } from "./math.mjs?v=20261114-ysc1";
@@ -87,6 +87,7 @@ export function createStatsTable($) {
   // 👿 Sore (owner 2026-11-11): revenge % by slug from ranks-lite.json, same load as 🤝.
   let revkBySlug = null;
   let revkPool = null; // sorted measured values, for the percentile display (top = 100%).
+  let chainBySlug = null; // ⛓ Chain debug score by slug from ranks-lite.json (chain.mjs).
 
   // 🪖 Infantry (% of lifetime kills with infantry weapons): value + MAX / vehicle % by slug, pool for the percentile.
   let infBySlug = null;
@@ -296,6 +297,11 @@ export function createStatsTable($) {
           revkBySlug = new Map();
           for (const row of payload.rows) if (isFiniteNum(row[ri])) revkBySlug.set(row[si], row[ri]);
           revkPool = [...revkBySlug.values()].sort((a, b) => a - b);
+        }
+        const chi = payload.cols.indexOf("chain"); // ⛓ Chain debug score (ranks-lite, chain.mjs)
+        if (chi >= 0 && si >= 0) {
+          chainBySlug = new Map();
+          for (const row of payload.rows) if (isFiniteNum(row[chi])) chainBySlug.set(row[si], row[chi]);
         }
         const zi = payload.cols.indexOf("zat"); // 🪳⚔️ freshness (#84)
         if (zi >= 0 && si >= 0) { zatBySlug = new Map(); for (const row of payload.rows) if (isFiniteNum(row[zi])) zatBySlug.set(row[si], row[zi]); }
@@ -600,6 +606,9 @@ export function createStatsTable($) {
       // percentage (Revenge Kill XP tick, exp id 11) — from ranks-lite.json, same load as 🤝.
       // "—" without XP detail (needs 100 kills in Honu sessions, same rule as 🤝).
       { id: "revk", label: tr("col.sore", "👿 Sore %"), hint: tr("tip.sore", "Share of measured players you beat on revenge kills, as a percentage: the top player reads 100%, a player with no revenge kills reads 0% (Revenge Kill XP tick). Higher = you avenge your deaths more often; it runs with lower K/D, since revenge needs a death first."), fn: (r) => (revkBySlug && r.p ? revkBySlug.get(slugKey(r.p.display)) : undefined), digits: 1, soreCell: true },
+      // ⛓ Chain (owner 2026-12-16): debug-only chainkill score (chain.mjs),
+      // from ranks-lite.json. Dash under 300 XP-detail kills.
+      { id: "chain", label: tr("col.chain", "⛓ Chain"), hint: tr("tip.chain", "Debug: chainkilling, Kill Streak XP per kill and Multiple Kill XP per kill ranked together, like G: the share of measured players you beat on both at once. Needs 300+ kills in Honu XP detail; no detail gives a dash."), fn: (r) => (chainBySlug && r.p ? chainBySlug.get(slugKey(r.p.display)) : undefined), digits: 2, gCell: true },
     ];
     // Opponent-sample metrics: "—" below MIN_FIGHTS (player-metrics.mjs), so they
     // also drop out of sorting and the % column references.

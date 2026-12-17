@@ -14,7 +14,7 @@ import { PADDING_MARK, PADDING_MARK_TIP, ADJUSTED_MARK, ADJUSTED_MARK_TIP, isPen
 import { HUT_DIFF_NOTE, hutMarkOf } from "./hut.mjs?v=20261213-statue1";
 import { STATUE_MARK, STATUE_TIP } from "./statue.mjs?v=20261213-statue1";
 import { SORE_MARK, SORE_TIP } from "./sore.mjs?v=20261215-sore1";
-import { mergeDebugCols } from "./debug-cols.mjs?v=20261215-dbgorder1";
+import { mergeDebugCols } from "./debug-cols.mjs?v=20261216-chain1";
 import { paletteColor } from "./palette.mjs?v=20261010-sav1";
 import { keepSortedColumnVisible } from "./sort-scroll.mjs?v=20261020-wide1";
 import { isTouchUi, showHeadTip } from "./head-tip.mjs?v=20261025-loc1";
@@ -129,6 +129,10 @@ export function initRankings(host) {
     // often; it runs with lower K/D, since revenge needs a death first. Debug-only;
     // "—" without XP detail (needs 100 kills in Honu sessions, same rule as 🤝).
     { id: "revk", label: tr("col.sore", "👿 Sore %"), digits: 1, sore: true, tip: tr("tip.sore", "Share of measured players you beat on revenge kills, as a percentage: the top player reads 100%, a player with no revenge kills reads 0% (Revenge Kill XP tick). Higher = you avenge your deaths more often; it runs with lower K/D, since revenge needs a death first.") },
+    // ⛓ Chain (owner 2026-12-16): debug-only chainkill score from Honu XP
+    // detail (chain.mjs): Kill Streak XP per kill and Multiple Kill XP per
+    // kill ranked together the G way. Needs 300+ XP-detail kills; dash else.
+    { id: "chain", label: tr("col.chain", "⛓ Chain"), digits: 2, pct: true, tip: tr("tip.chain", "Debug: chainkilling, Kill Streak XP per kill and Multiple Kill XP per kill ranked together, like G: the share of measured players you beat on both at once. Needs 300+ kills in Honu XP detail; no detail gives a dash.") },
   ];
 
   // Public stats (in ranks.json; chart only — the table keeps the main page's columns).

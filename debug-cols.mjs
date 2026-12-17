@@ -22,6 +22,7 @@ export const DEBUG_AFTER = {
   coi: "rf",
   // Honu session pair.
   revk: "apk", // 👿 Sore % next to 🤝 Assists
+  chain: "apk", // ⛓ Chain, same Honu session family
   // 🪳 Zerg family: Zerg iVi first, then the Inflation that feeds Zerg.
   zergivi: "zerg",
   inflation: "zerg",

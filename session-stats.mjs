@@ -32,7 +32,7 @@ export const SESSION_MIN = Object.freeze({
 /** Experience ids (Honu /api/exp/types). */
 export const XP = Object.freeze({
   KILL: [1, 278, 279], ASSIST: [2, 3, 371, 372], HEADSHOT: [37], KILL_STREAK: [8], BOUNTY_STREAK: [595],
-  STOP_STREAK: [38], DOMINATION: [10], REVENGE: [11], SAVIOR: [335, 592], SAVED: [336],
+  STOP_STREAK: [38], DOMINATION: [10], REVENGE: [11], MULTI: [25], SAVIOR: [335, 592], SAVED: [336],
   SPOT_KILL: [36], PRIORITY: [278, 279], REVIVE: [7, 53],
 });
 
@@ -52,6 +52,7 @@ export const SESSION_METRICS = Object.freeze([
   { id: "s_ksk", tier: "x", label: "Kill-streak / kill", tip: "Kill Streak XP events per kill (share of kills made while on a streak)" },
   { id: "s_domk", tier: "x", label: "Domination / kill", tip: "Domination kills per kill" },
   { id: "s_revk", tier: "x", label: "Revenge / kill", tip: "Revenge kills per kill" },
+  { id: "s_multi", tier: "x", label: "Multiple kill / kill", tip: "Multiple Kill XP events per kill (kills chained close together; explosives and vehicle play tick it too)" },
   { id: "s_revDom", tier: "x", label: "Revenge ÷ domination", tip: "Revenge kills per domination kill (low = dominates, rarely needs revenge)" },
   { id: "s_savk", tier: "x", label: "Savior / kill", tip: "Savior kills (saving a teammate) per kill" },
   { id: "s_spotk", tier: "x", label: "Spot kills / kill", tip: "Spot-kill bonus events per kill" },
@@ -178,6 +179,7 @@ export function sessionMetrics({ assists = null, xp = null } = {}, min = SESSION
     v.s_ksk = div(cnt(XP.KILL_STREAK), k);
     v.s_domk = div(cnt(XP.DOMINATION), k);
     v.s_revk = div(cnt(XP.REVENGE), k);
+    v.s_multi = div(cnt(XP.MULTI), k);
     v.s_revDom = cnt(XP.DOMINATION) ? cnt(XP.REVENGE) / cnt(XP.DOMINATION) : null;
     v.s_savk = div(cnt(XP.SAVIOR), k);
     v.s_spotk = div(cnt(XP.SPOT_KILL), k);
