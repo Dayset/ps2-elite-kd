@@ -5,7 +5,7 @@
 import { playMinutes, HUT_TIP, HUT_MARK, hutMarkOf } from "./hut.mjs?v=20261213-statue1";
 import { STATUE_MARK, STATUE_TIP } from "./statue.mjs?v=20261213-statue1";
 import { SORE_MARK, SORE_TIP } from "./sore.mjs?v=20261215-sore1";
-import { mergeDebugCols } from "./debug-cols.mjs?v=20261216-chain1";
+import { mergeDebugCols } from "./debug-cols.mjs?v=20261217-twins1";
 import { slugKey, escapeHtml, fmtNum } from "./app-util.mjs?v=20261217-sec2";
 import { newbieFactor, newPlayerHours } from "./newbie-diff.mjs?v=20261023-nbh1";
 import { isFiniteNum } from "./math.mjs?v=20261114-ysc1";
@@ -88,6 +88,7 @@ export function createStatsTable($) {
   let revkBySlug = null;
   let revkPool = null; // sorted measured values, for the percentile display (top = 100%).
   let chainBySlug = null; // ⛓ Chain debug score by slug from ranks-lite.json (chain.mjs).
+  let twinBySlug = null; // 👥 Twins: slug → { twin, pct } from ranks-lite.json (twins.mjs).
 
   // 🪖 Infantry (% of lifetime kills with infantry weapons): value + MAX / vehicle % by slug, pool for the percentile.
   let infBySlug = null;
@@ -302,6 +303,12 @@ export function createStatsTable($) {
         if (chi >= 0 && si >= 0) {
           chainBySlug = new Map();
           for (const row of payload.rows) if (isFiniteNum(row[chi])) chainBySlug.set(row[si], row[chi]);
+        }
+        const twi = payload.cols.indexOf("twin"); // 👥 Twins name + similarity (ranks-lite, twins.mjs)
+        const twp = payload.cols.indexOf("twinPct");
+        if (twi >= 0 && twp >= 0 && si >= 0) {
+          twinBySlug = new Map();
+          for (const row of payload.rows) if (row[twi] && isFiniteNum(row[twp])) twinBySlug.set(row[si], { twin: row[twi], pct: row[twp] });
         }
         const zi = payload.cols.indexOf("zat"); // 🪳⚔️ freshness (#84)
         if (zi >= 0 && si >= 0) { zatBySlug = new Map(); for (const row of payload.rows) if (isFiniteNum(row[zi])) zatBySlug.set(row[si], row[zi]); }
@@ -609,6 +616,9 @@ export function createStatsTable($) {
       // ⛓ Chain (owner 2026-12-16): debug-only chainkill score (chain.mjs),
       // from ranks-lite.json. Dash under 300 XP-detail kills.
       { id: "chain", label: tr("col.chain", "⛓ Chain"), hint: tr("tip.chain", "Debug: chainkilling, Kill Streak XP per kill and Multiple Kill XP per kill ranked together, like G: the share of measured players you beat on both at once. Needs 300+ kills in Honu XP detail; no detail gives a dash."), fn: (r) => (chainBySlug && r.p ? chainBySlug.get(slugKey(r.p.display)) : undefined), digits: 2, gCell: true },
+      // 👥 Twins (owner 2026-12-17): closest fingerprint twin (twins.mjs),
+      // name over similarity %, from ranks-lite.json.
+      { id: "twinPct", label: tr("col.twins", "👥 Twins"), hint: tr("tip.twins", "Debug: your closest fingerprint twin among measured players, name over similarity. Factors are Chain, kill streak and multiple kill rates, revenge, assists, slope, consistency, headshot rate, accuracy, own KPM and IvI. A twin is an alt candidate for review, never proof. Needs 300+ kills in Honu XP detail; no detail gives a dash."), fn: (r) => (twinBySlug && r.p ? (twinBySlug.get(slugKey(r.p.display)) || {}).pct : undefined), digits: 1, twinsCell: true },
     ];
     // Opponent-sample metrics: "—" below MIN_FIGHTS (player-metrics.mjs), so they
     // also drop out of sorting and the % column references.
@@ -806,6 +816,12 @@ export function createStatsTable($) {
               }
               // 🎲 Luck: "+9%" coloured by verdict band; verdict + numbers on hover (luck-col.mjs).
               if (c.luckCell) return luckCellHtml(luckOf(row), luckData, escapeHtml);
+              // 👥 Twins: twin name over similarity % (twins.mjs).
+              if (c.twinsCell) {
+                const t = twinBySlug && row.p ? twinBySlug.get(slugKey(row.p.display)) : null;
+                if (!t || !isFiniteNum(v)) return `<td>—</td>`;
+                return `<td title="${escapeHtml(c.hint)}"><span class="twin-name">${escapeHtml(t.twin)}</span><br><span class="pct">${fmtNum(v, 1)}%</span></td>`;
+              }
               // 🌈 G: one value, already a percentage — no dimmed gap tag trailing it.
               if (c.gCell) {
                 if (!isFiniteNum(v)) return `<td>—</td>`;

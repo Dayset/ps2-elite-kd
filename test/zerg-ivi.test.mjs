@@ -97,11 +97,11 @@ test("stats table: zergivi is a debug column from the same load as G", () => {
 });
 
 test("pin chain: ivi-combo at 20261215-ivicombo1, rankings and app links bumped", () => {
-  assert.match(read("shared-index.mjs"), /rankings\.mjs\?v=20261217-sec2/);
-  assert.match(read("app.js"), /shared-index\.mjs\?v=20261217-sec2/);
-  assert.match(read("app.js"), /stats-table\.mjs\?v=20261217-sec2/);
-  assert.match(read("index.html"), /app\.js\?v=20261217-sec2/);
-  assert.match(read("live.html"), /app\.js\?v=20261217-sec2/);
+  assert.match(read("shared-index.mjs"), /rankings\.mjs\?v=20261217-twins1/);
+  assert.match(read("app.js"), /shared-index\.mjs\?v=20261217-twins1/);
+  assert.match(read("app.js"), /stats-table\.mjs\?v=20261217-twins1/);
+  assert.match(read("index.html"), /app\.js\?v=20261217-twins1/);
+  assert.match(read("live.html"), /app\.js\?v=20261217-twins1/);
 });
 
 test("columns page and i18n document the debug column", () => {

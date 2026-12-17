@@ -2124,6 +2124,10 @@ html[data-theme="light"] .cache-chips .chip.selected:hover {
 .name-peek .np-desc-icon { margin-right: 0.3rem; }
 .name-peek.name-peek-pop { animation: limit-toast-pop 0.18s ease-out; }
 
+/* 👥 Twins debug cell: twin name over similarity % */
+.twin-name { white-space: nowrap; }
+td .twin-name + br + .pct { margin-left: 0; }
+
 /* Stats tables: small dimmed "−28%" gap to the column top beside each value */
 .stats-table td .pct {
   margin-left: 0.3em;

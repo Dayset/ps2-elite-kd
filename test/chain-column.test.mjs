@@ -49,8 +49,8 @@ describe("chain wiring", () => {
   it("build-ranks gates at 300 XP kills and carries chain in lite", () => {
     const src = read("scripts/build-ranks.mjs");
     assert.match(src, /sm\.xpKills >= CHAIN_MIN_XP_KILLS/);
-    assert.match(src, /applyChainColumn\(ranks, chainScores\(chainIn\)\)/);
-    assert.ok(src.includes('"apk", "revk", "chain", "inf"'), "LITE_COLS carries chain after revk");
+    assert.match(src, /applyChainColumn\(ranks, chainScoreMap\)/);
+    assert.ok(src.includes('"apk", "revk", "chain", "twin", "twinPct", "inf"'), "LITE_COLS carries chain after revk");
   });
   it("debug only in both tables, grouped next to Assists", () => {
     const rk = read("rankings.mjs");

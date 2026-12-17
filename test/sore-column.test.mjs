@@ -15,11 +15,11 @@ test("build: revk trailing column after apk, carried in lite at 1 decimal", () =
   const src = read("scripts/build-ranks.mjs");
   assert.match(src, /ranks\.cols\.push\("apk"\);[^]*ranks\.cols\.push\("revk"\);/, "revk pushed right after apk");
   assert.match(src, /Math\.round\(sm\.values\.s_revk \* 1000\) \/ 10/, "stored as a percentage, 1 decimal");
-  assert.ok(src.includes('"apk", "revk", "chain", "inf"'), "LITE_COLS carries revk after apk, chain after revk");
+  assert.ok(src.includes('"apk", "revk", "chain", "twin", "twinPct", "inf"'), "LITE_COLS carries revk after apk, chain after revk");
   assert.match(src, /revk: 1/, "LITE_DIGITS rounds revk to 1 decimal");
   const lite = buildRanksLite({
-    cols: ["name", "slug", "adjs", "adjs0", "zat", "cons", "apk", "revk", "chain", "inf", "infMax", "infVeh", "ivi", "inflation", "hut", "hutMk", "stm", "soreMk", "vdf", "rvp", "crp", "nbd", "nbh", "trc"],
-    rows: [["a", "a", 100, 100, 1, 1, 0.55, 7.14, 55.5, 90, 1, 2, 300, 1, 1, 0, null, 1, 1, 1, 1, 1, 1, 0], ["b", "b", 100, 100, 1, 1, null, null, null, 90, 1, 2, 300, 1, 1, 0, null, null, 1, 1, 1, 1, 1, 0]],
+    cols: ["name", "slug", "adjs", "adjs0", "zat", "cons", "apk", "revk", "chain", "twin", "twinPct", "inf", "infMax", "infVeh", "ivi", "inflation", "hut", "hutMk", "stm", "soreMk", "vdf", "rvp", "crp", "nbd", "nbh", "trc"],
+    rows: [["a", "a", 100, 100, 1, 1, 0.55, 7.14, 55.5, "B", 72.5, 90, 1, 2, 300, 1, 1, 0, null, 1, 1, 1, 1, 1, 1, 0], ["b", "b", 100, 100, 1, 1, null, null, null, null, null, 90, 1, 2, 300, 1, 1, 0, null, null, 1, 1, 1, 1, 1, 0]],
   });
   assert.deepEqual(lite.cols.slice(6, 8), ["apk", "revk"]);
   assert.equal(lite.rows[0][lite.cols.indexOf("revk")], 7.1, "7.14% rounds to 7.1 in lite");

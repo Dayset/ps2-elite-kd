@@ -40,6 +40,7 @@ import { vehDiffStart, vehDiffFactor, vehDiffCleared } from "../diff-vehicle.mjs
 import { statueMarked, statueCleared, STATUE_RATE_MAX, STATUE_HOURS_MIN } from "../statue.mjs";
 import { soreSnapshot, soreSnapshotStale, soreCleared, SORE_TOP_N, SORE_SNAPSHOT_DAYS } from "../sore.mjs";
 import { chainScores, applyChainColumn, CHAIN_MIN_XP_KILLS } from "../chain.mjs";
+import { twinScores, applyTwinsColumns } from "../twins.mjs";
 import { percentileOf } from "../dist.mjs";
 import { forensicsSummary, honuSessionUrl } from "../session-forensics.mjs";
 import { hiddenList, isConfirmedCheater } from "../hidden.mjs";
@@ -428,6 +429,7 @@ export function buildRanksWithGuard(dataDir, { known = KNOWN_EXTREMES, zergCharg
   const hiddenFound = [];
   const revShare = new Map(); // 🪳 revive check: slug → { share, revived, deaths, kills } (data/xp detail)
   const chainIn = new Map(); // ⛓ Chain inputs: slug → { ksk, multi } (data/xp detail, chain.mjs)
+  const twinIn = new Map(); // 👥 Twins inputs: slug → { name, rest } (twins.mjs; Chain added after scoring)
   const tracS = new Map(); // 🚜 name mark: slug → { rep, vk } per minute (data/xp, 2+ h; owner t622u)
   const tracIds = readTracIds(dataDir);
   const playMin = new Map(); // 🛖 experience: estimated lifetime play minutes by slug (owner t508u)
@@ -471,7 +473,14 @@ export function buildRanksWithGuard(dataDir, { known = KNOWN_EXTREMES, zergCharg
       const sm = sessionMetrics({ assists: pl.assists, xp: xpd });
       const rs = crowdSample(xpd); // 🪳 crowd check (zerg-revive.mjs): null below the sample minimum
       if (rs) revShare.set(row[2], rs);
-      if (sm && sm.xpKills >= CHAIN_MIN_XP_KILLS && Number.isFinite(sm.values.s_ksk) && Number.isFinite(sm.values.s_multi)) chainIn.set(row[2], { ksk: sm.values.s_ksk, multi: sm.values.s_multi });
+      if (sm && sm.xpKills >= CHAIN_MIN_XP_KILLS && Number.isFinite(sm.values.s_ksk) && Number.isFinite(sm.values.s_multi)) {
+        chainIn.set(row[2], { ksk: sm.values.s_ksk, multi: sm.values.s_multi });
+        const rest = [sm.values.s_ksk, sm.values.s_multi,
+          Number.isFinite(sm.values.s_revk) ? sm.values.s_revk * 100 : null,
+          Number.isFinite(sm.values.s_apk) ? sm.values.s_apk : null,
+          values.slope, values.cons, pl.hsr, pl.acc, pl.own_kpm, pl.ivi];
+        if (rest.every(Number.isFinite)) twinIn.set(row[2], { name: row[0], rest });
+      }
       const ts = tracSample(xpd, tracIds); // 🚜 XP confirmation sample (null under 2 h)
       if (ts) tracS.set(row[2], ts);
       const sf = sessionFlag(sm, { hsr: pl.hsr, kd: pl.global_kd });
@@ -532,7 +541,11 @@ export function buildRanksWithGuard(dataDir, { known = KNOWN_EXTREMES, zergCharg
   const reviewedJson = readReviewed(dataDir);
   const hut = applyHutColumn(ranks, reviewedJson, { playMin, hsSlugs: readHeavySupportSlugs(dataDir), safeBy, statueBy: readCaptureRate(dataDir) }); // 🛖 trailing "hut" column (damping factor on positive 🔀 Diff)
   const sore = applySoreColumn(ranks, reviewedJson, readSoreTop(dataDir)); // 👿 trailing "soreMk" column (monthly top-100 snapshot, sore.mjs)
-  const chain = applyChainColumn(ranks, chainScores(chainIn)); // ⛓ trailing "chain" debug column (chain.mjs)
+  const chainScoreMap = chainScores(chainIn);
+  const chain = applyChainColumn(ranks, chainScoreMap); // ⛓ trailing "chain" debug column (chain.mjs)
+  const twinEntries = new Map();
+  for (const [slug, t] of twinIn) if (chainScoreMap.has(slug)) twinEntries.set(slug, { name: t.name, vec: [chainScoreMap.get(slug), ...t.rest] });
+  const twins = applyTwinsColumns(ranks, twinScores(twinEntries)); // 👥 trailing "twin"/"twinPct" debug columns (twins.mjs)
   const vehDiff = applyVehDiffColumn(ranks, reviewedJson); // 🔀🚜 trailing "vdf" column (vehicle damp on positive 🔀 Diff)
   const newbieDiff = applyNewbieDiffColumn(ranks, reviewedJson, playMin); // 🐣 trailing "nbd" column (play-time factor on negative 🔀 Diff)
   const zergRevive = applyReviveColumn(ranks, reviewedJson, revShare); // 🪳 trailing "rvp" / "crp" columns (revive / crowd percentiles)
@@ -550,6 +563,7 @@ export function buildRanksWithGuard(dataDir, { known = KNOWN_EXTREMES, zergCharg
     hut,
     sore,
     chain,
+    twins,
     vehDiff,
     zergRevive,
     tractor,
@@ -1469,8 +1483,8 @@ export function buildNames(index, { withFile = false } = {}) {
  * "inflation" rides along for 🪳 Zerg (owner 2026-10-21, trait-scores.mjs): the
  * lower of the 🎈 Inflation and 🤝 Assists percentiles needs the Inflation pool.
  */
-export const LITE_COLS = ["name", "slug", "adjs", "adjs0", "zat", "cons", "apk", "revk", "chain", "inf", "infMax", "infVeh", "ivi", "inflation", "hut", "hutMk", "stm", "soreMk", "vdf", "rvp", "crp", "nbd", "nbh", "trc"];
-const LITE_DIGITS = { adjs: 1, adjs0: 1, zat: 0, cons: 4, apk: 3, revk: 1, chain: 2, inf: 1, infMax: 1, infVeh: 1, ivi: 1, inflation: 2, hut: 3, hutMk: 0, stm: 0, soreMk: 0, vdf: 3, rvp: 0, crp: 0, nbd: 3, nbh: 1, trc: 0 };
+export const LITE_COLS = ["name", "slug", "adjs", "adjs0", "zat", "cons", "apk", "revk", "chain", "twin", "twinPct", "inf", "infMax", "infVeh", "ivi", "inflation", "hut", "hutMk", "stm", "soreMk", "vdf", "rvp", "crp", "nbd", "nbh", "trc"];
+const LITE_DIGITS = { adjs: 1, adjs0: 1, zat: 0, cons: 4, apk: 3, revk: 1, chain: 2, twinPct: 1, inf: 1, infMax: 1, infVeh: 1, ivi: 1, inflation: 2, hut: 3, hutMk: 0, stm: 0, soreMk: 0, vdf: 3, rvp: 0, crp: 0, nbd: 3, nbh: 1, trc: 0 };
 export function buildRanksLite(ranks) {
   const ix = LITE_COLS.map((k) => (ranks && Array.isArray(ranks.cols) ? ranks.cols.indexOf(k) : -1));
   if (ix.some((i) => i < 0) || !Array.isArray(ranks.rows)) return null;

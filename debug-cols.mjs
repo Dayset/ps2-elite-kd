@@ -10,6 +10,7 @@
  * anchor is hidden in this room, trails at the end in its listed order.
  */
 export const DEBUG_AFTER = {
+  twinPct: "adjs", // 👥 Twins first after iVi, next to the player name
   // ⚔️ iVi family, right after ⚔️ iVi itself.
   adjs0: "adjs", // ⚔️ iVi before the 🪳 evening-out (✨ Stats only)
   adj: "adjs", // 🎯🎈 raw opposition-weighted ivi
