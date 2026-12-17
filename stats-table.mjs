@@ -5,7 +5,7 @@
 import { playMinutes, HUT_TIP, HUT_MARK, hutMarkOf } from "./hut.mjs?v=20261213-statue1";
 import { STATUE_MARK, STATUE_TIP } from "./statue.mjs?v=20261213-statue1";
 import { SORE_MARK, SORE_TIP } from "./sore.mjs?v=20261215-sore1";
-import { mergeDebugCols } from "./debug-cols.mjs?v=20261217-twins1";
+import { mergeDebugCols } from "./debug-cols.mjs?v=20261217-twins2";
 import { slugKey, escapeHtml, fmtNum } from "./app-util.mjs?v=20261217-sec2";
 import { newbieFactor, newPlayerHours } from "./newbie-diff.mjs?v=20261023-nbh1";
 import { isFiniteNum } from "./math.mjs?v=20261114-ysc1";
@@ -306,9 +306,10 @@ export function createStatsTable($) {
         }
         const twi = payload.cols.indexOf("twin"); // 👥 Twins name + similarity (ranks-lite, twins.mjs)
         const twp = payload.cols.indexOf("twinPct");
+        const twg = payload.cols.indexOf("twinGroup");
         if (twi >= 0 && twp >= 0 && si >= 0) {
           twinBySlug = new Map();
-          for (const row of payload.rows) if (row[twi] && isFiniteNum(row[twp])) twinBySlug.set(row[si], { twin: row[twi], pct: row[twp] });
+          for (const row of payload.rows) if (row[twi] && isFiniteNum(row[twp])) twinBySlug.set(row[si], { twin: row[twi], pct: row[twp], group: twg >= 0 ? row[twg] : null });
         }
         const zi = payload.cols.indexOf("zat"); // 🪳⚔️ freshness (#84)
         if (zi >= 0 && si >= 0) { zatBySlug = new Map(); for (const row of payload.rows) if (isFiniteNum(row[zi])) zatBySlug.set(row[si], row[zi]); }
@@ -820,7 +821,7 @@ export function createStatsTable($) {
               if (c.twinsCell) {
                 const t = twinBySlug && row.p ? twinBySlug.get(slugKey(row.p.display)) : null;
                 if (!t || !isFiniteNum(v)) return `<td>—</td>`;
-                return `<td title="${escapeHtml(c.hint)}"><span class="twin-name">${escapeHtml(t.twin)}</span><br><span class="pct">${fmtNum(v, 1)}%</span></td>`;
+                return `<td title="${escapeHtml(c.hint)}"><span class="twin-name">${escapeHtml(t.twin)}</span><br><span class="pct">${fmtNum(v, 1)}%${t.group > 1 ? ` +${t.group}` : ""}</span></td>`;
               }
               // 🌈 G: one value, already a percentage — no dimmed gap tag trailing it.
               if (c.gCell) {

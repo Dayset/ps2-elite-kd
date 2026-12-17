@@ -25,9 +25,9 @@ describe("twin scores", () => {
   });
   it("applyTwinsColumns appends twin and twinPct, null unmeasured", () => {
     const ranks = { cols: ["name", "slug"], rows: [["A", "a"], ["B", "b"]] };
-    const out = applyTwinsColumns(ranks, new Map([["a", { twin: "B", pct: 72.5 }]]));
-    assert.deepEqual(ranks.cols, ["name", "slug", "twin", "twinPct"]);
-    assert.deepEqual(ranks.rows, [["A", "a", "B", 72.5], ["B", "b", null, null]]);
+    const out = applyTwinsColumns(ranks, new Map([["a", { twin: "B", pct: 72.5, group: 4 }]]));
+    assert.deepEqual(ranks.cols, ["name", "slug", "twin", "twinPct", "twinGroup"]);
+    assert.deepEqual(ranks.rows, [["A", "a", "B", 72.5, 4], ["B", "b", null, null, null]]);
     assert.equal(out.measured, 1);
   });
 });
@@ -36,7 +36,7 @@ describe("twins wiring", () => {
   it("build gates on Chain pool and carries twin in lite", () => {
     const src = read("scripts/build-ranks.mjs");
     assert.match(src, /applyTwinsColumns\(ranks, twinScores\(twinEntries\)\)/);
-    assert.ok(src.includes('"chain", "twin", "twinPct", "inf"'), "LITE_COLS carries twin after chain");
+    assert.ok(src.includes('"chain", "twin", "twinPct", "twinGroup", "inf"'), "LITE_COLS carries twin after chain");
   });
   it("debug only in both tables, name over percentage", () => {
     const rk = read("rankings.mjs");

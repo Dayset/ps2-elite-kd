@@ -19,6 +19,9 @@ export const TWINS_TIP = tr("tip.twins", "Debug: your closest fingerprint twin a
 
 const fin = (v) => typeof v === "number" && Number.isFinite(v);
 
+/** Tight-group radius: others closer than this count into the +N group size. */
+export const TWIN_GROUP_DISTANCE = 0.8;
+
 /** Distance to similarity percentage, 0 to 100. */
 export function twinSimilarity(distance) {
   return fin(distance) ? Math.round(100 * Math.exp(-distance / 1.5) * 10) / 10 : null;
@@ -43,27 +46,29 @@ export function twinScores(entries) {
   const z = all.map(([slug, v]) => [slug, v.name, v.vec.map((x, i) => (x - mu[i]) / sd[i])]);
   for (const [slug, , zv] of z) {
     let best = null;
+    let group = 0; // 👥 others within tight distance (owner 2026-12-17: groups of 3, 5, 8)
     for (const [slug2, name2, zv2] of z) {
       if (slug2 === slug) continue;
       let d = 0;
       for (let i = 0; i < dim; i++) d += (zv[i] - zv2[i]) ** 2;
       d = Math.sqrt(d);
+      if (d < TWIN_GROUP_DISTANCE) group++;
       if (!best || d < best.distance) best = { twin: name2, twinSlug: slug2, distance: d };
     }
-    if (best) out.set(slug, { ...best, pct: twinSimilarity(best.distance) });
+    if (best) out.set(slug, { ...best, pct: twinSimilarity(best.distance), group });
   }
   return out;
 }
 
-/** 👥 trailing columns "twin" (name) and "twinPct" on ranks rows. */
+/** 👥 trailing columns "twin" (name), "twinPct" and "twinGroup" (+N others) on ranks rows. */
 export function applyTwinsColumns(ranks, scores) {
   const ix = Object.fromEntries(ranks.cols.map((c, i) => [c, i]));
-  ranks.cols.push("twin", "twinPct"); // 👥 Twins debug (twins.mjs, owner 2026-12-17)
+  ranks.cols.push("twin", "twinPct", "twinGroup"); // 👥 Twins debug (twins.mjs, owner 2026-12-17)
   let measured = 0;
   for (const r of ranks.rows) {
     const v = scores ? scores.get(r[ix.slug]) : null;
     if (v) measured++;
-    r.push(v ? v.twin : null, v ? v.pct : null);
+    r.push(v ? v.twin : null, v ? v.pct : null, v ? v.group : null);
   }
   return {
     measured,

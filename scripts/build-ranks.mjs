@@ -1483,8 +1483,8 @@ export function buildNames(index, { withFile = false } = {}) {
  * "inflation" rides along for 🪳 Zerg (owner 2026-10-21, trait-scores.mjs): the
  * lower of the 🎈 Inflation and 🤝 Assists percentiles needs the Inflation pool.
  */
-export const LITE_COLS = ["name", "slug", "adjs", "adjs0", "zat", "cons", "apk", "revk", "chain", "twin", "twinPct", "inf", "infMax", "infVeh", "ivi", "inflation", "hut", "hutMk", "stm", "soreMk", "vdf", "rvp", "crp", "nbd", "nbh", "trc"];
-const LITE_DIGITS = { adjs: 1, adjs0: 1, zat: 0, cons: 4, apk: 3, revk: 1, chain: 2, twinPct: 1, inf: 1, infMax: 1, infVeh: 1, ivi: 1, inflation: 2, hut: 3, hutMk: 0, stm: 0, soreMk: 0, vdf: 3, rvp: 0, crp: 0, nbd: 3, nbh: 1, trc: 0 };
+export const LITE_COLS = ["name", "slug", "adjs", "adjs0", "zat", "cons", "apk", "revk", "chain", "twin", "twinPct", "twinGroup", "inf", "infMax", "infVeh", "ivi", "inflation", "hut", "hutMk", "stm", "soreMk", "vdf", "rvp", "crp", "nbd", "nbh", "trc"];
+const LITE_DIGITS = { adjs: 1, adjs0: 1, zat: 0, cons: 4, apk: 3, revk: 1, chain: 2, twinPct: 1, twinGroup: 0, inf: 1, infMax: 1, infVeh: 1, ivi: 1, inflation: 2, hut: 3, hutMk: 0, stm: 0, soreMk: 0, vdf: 3, rvp: 0, crp: 0, nbd: 3, nbh: 1, trc: 0 };
 export function buildRanksLite(ranks) {
   const ix = LITE_COLS.map((k) => (ranks && Array.isArray(ranks.cols) ? ranks.cols.indexOf(k) : -1));
   if (ix.some((i) => i < 0) || !Array.isArray(ranks.rows)) return null;

@@ -55,9 +55,9 @@ test("anchors name visible columns only", () => {
 
 test("both tables merge through debug-cols at the new pin", () => {
   const rk = read("rankings.mjs");
-  assert.ok(rk.includes('from "./debug-cols.mjs?v=20261217-twins1"'), "rankings imports debug-cols");
+  assert.ok(rk.includes('from "./debug-cols.mjs?v=20261217-twins2"'), "rankings imports debug-cols");
   assert.ok(rk.includes("mergeDebugCols(visibleCols(), debugCols())"), "rankings groups debug columns");
   const st = read("stats-table.mjs");
-  assert.ok(st.includes('from "./debug-cols.mjs?v=20261217-twins1"'), "stats table imports debug-cols");
+  assert.ok(st.includes('from "./debug-cols.mjs?v=20261217-twins2"'), "stats table imports debug-cols");
   assert.ok(st.includes("mergeDebugCols(adjVisibleCols, adjDebugCols)"), "stats table groups debug columns");
 });

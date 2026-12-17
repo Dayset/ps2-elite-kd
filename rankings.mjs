@@ -14,7 +14,7 @@ import { PADDING_MARK, PADDING_MARK_TIP, ADJUSTED_MARK, ADJUSTED_MARK_TIP, isPen
 import { HUT_DIFF_NOTE, hutMarkOf } from "./hut.mjs?v=20261213-statue1";
 import { STATUE_MARK, STATUE_TIP } from "./statue.mjs?v=20261213-statue1";
 import { SORE_MARK, SORE_TIP } from "./sore.mjs?v=20261215-sore1";
-import { mergeDebugCols } from "./debug-cols.mjs?v=20261217-twins1";
+import { mergeDebugCols } from "./debug-cols.mjs?v=20261217-twins2";
 import { paletteColor } from "./palette.mjs?v=20261010-sav1";
 import { keepSortedColumnVisible } from "./sort-scroll.mjs?v=20261020-wide1";
 import { isTouchUi, showHeadTip } from "./head-tip.mjs?v=20261025-loc1";
@@ -711,7 +711,7 @@ export function initRankings(host) {
   function cellHtml(c, row) {
     const v = c.id === "ivicombo" ? comboOf(row) : row[c.id];
     const vc = c.id === "adjs" ? vcutTip(row) : "";
-    if (c.twins) return row.twin && fin(v) ? `<td title="${esc(c.tip)}"><span class="twin-name">${esc(row.twin)}</span><br><span class="pct">${fmt(v, 1)}%</span></td>` : `<td>—</td>`;
+    if (c.twins) return row.twin && fin(v) ? `<td title="${esc(c.tip)}"><span class="twin-name">${esc(row.twin)}</span><br><span class="pct">${fmt(v, 1)}%${row.twinGroup > 1 ? ` +${row.twinGroup}` : ""}</span></td>` : `<td>—</td>`;
     if (c.apk) return apkCell(v, row.pcts[c.id]);
     // 🪳 Zerg: score + pXX like 🤝 (t495u); 🔀 Diff: signed score + plain pXX (t497u); parts on hover.
     if (c.zerg) return fin(v) ? `<td title="${esc(zergCellTip(v, row._zerg, data.pools.zerg))}">${v}${apkPctTag(row.pcts.zerg)}</td>` : fin(row.zest) ? zergEstHtml(row.zest, esc) : `<td title="${esc(tr("zerg.missing", ZERG_MISSING))}">—</td>`;

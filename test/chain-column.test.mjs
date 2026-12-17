@@ -50,7 +50,7 @@ describe("chain wiring", () => {
     const src = read("scripts/build-ranks.mjs");
     assert.match(src, /sm\.xpKills >= CHAIN_MIN_XP_KILLS/);
     assert.match(src, /applyChainColumn\(ranks, chainScoreMap\)/);
-    assert.ok(src.includes('"apk", "revk", "chain", "twin", "twinPct", "inf"'), "LITE_COLS carries chain after revk");
+    assert.ok(src.includes('"apk", "revk", "chain", "twin", "twinPct", "twinGroup", "inf"'), "LITE_COLS carries chain after revk");
   });
   it("debug only in both tables, grouped next to Assists", () => {
     const rk = read("rankings.mjs");
