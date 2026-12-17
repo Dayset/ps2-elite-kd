@@ -3,7 +3,7 @@
  * graph in step with the name chips, and the Analyze controls' events (#69: moved out of app.js unchanged).
  */
 import { t as tr } from "./i18n.mjs";
-import { slugKey, namesEqualIgnoreCase, namesSetKey, isAbortError, makeAbortError, escapeHtml } from "./app-util.mjs?v=20261217-sec1";
+import { slugKey, namesEqualIgnoreCase, namesSetKey, isAbortError, makeAbortError, escapeHtml } from "./app-util.mjs?v=20261217-sec2";
 import { recentGesture, sfx } from "./sfx.mjs?v=20261026-sfx2";
 import { shouldShowGraphReady, loadEach, summarizeFailures, cancelledSkips, createPauseGate, requestWakeLock, releaseWakeLock } from "./analyze-run.mjs?v=20261101-bg1";
 import { mountNameSuggest } from "./name-suggest.mjs?v=20261108-shr1";

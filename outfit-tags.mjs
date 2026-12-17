@@ -9,7 +9,7 @@
  * No Honu calls. The players added then load like any typed name.
  */
 import { t as tr } from "./i18n.mjs";
-import { escapeHtml, slugKey } from "./app-util.mjs?v=20261217-sec1";
+import { escapeHtml, slugKey } from "./app-util.mjs?v=20261217-sec2";
 import { PS_SERVERS, nsOfBase } from "./rooms.mjs";
 
 /** Members whose last login is this old or older are left for "Fetch all" (t765u: 6 months). */

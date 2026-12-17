@@ -24,7 +24,7 @@ import { readOutfitRows } from "./outfit-stats.mjs?v=20261101-of1";
 import { keepSortedColumnVisible } from "./sort-scroll.mjs?v=20261020-wide1";
 import { FACTION_LABEL, FACTION_COLOR } from "./faction-rating.mjs?v=20261031-fr1";
 import { SERVER_LABEL } from "./server-rating.mjs?v=20261031-sr1";
-import { WORLD_NAMES } from "./outfit-tags.mjs?v=20261217-sec1";
+import { WORLD_NAMES } from "./outfit-tags.mjs?v=20261217-sec2";
 import { censusBase } from "./census-fetch.mjs?v=20261010-sav1";
 
 const $ = (id) => document.getElementById(id);

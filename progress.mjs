@@ -4,7 +4,7 @@
  */
 import { etaLearnLiveMs, estimateRemainingMs, nextEtaDeadline, expectedNameMs, formatEtaLeft, createHiddenClock } from "./analyze-run.mjs?v=20261101-bg1";
 import { t as tr } from "./i18n.mjs";
-import { formatClock } from "./app-util.mjs?v=20261217-sec1";
+import { formatClock } from "./app-util.mjs?v=20261217-sec2";
 
 /**
  * $ = app.js state and functions this part uses, as live getters (and setters for state it changes), so app.js

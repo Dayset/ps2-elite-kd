@@ -3,7 +3,7 @@
  * switch (#66: moved out of app.js unchanged).
  */
 import { isFiniteNum } from "./math.mjs?v=20261114-ysc1";
-import { escapeHtml } from "./app-util.mjs?v=20261217-sec1";
+import { escapeHtml } from "./app-util.mjs?v=20261217-sec2";
 
 /**
  * $ = app.js state and functions this part uses, as live getters (and setters for state it changes), so app.js

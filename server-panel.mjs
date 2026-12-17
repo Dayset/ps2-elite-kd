@@ -4,7 +4,7 @@
  * server-rating.mjs). Same look as the 🏳️ Faction section (faction-panel.mjs): static bars, charts first, table last.
  */
 import { t as tr } from "./i18n.mjs";
-import { escapeHtml } from "./app-util.mjs?v=20261217-sec1";
+import { escapeHtml } from "./app-util.mjs?v=20261217-sec2";
 import { glideTo } from "./jump-btns.mjs?v=20261020-i18n2";
 import { SERVER_LABEL, SERVER_COLOR, SERVER_TOP_N, serverLeader } from "./server-rating.mjs?v=20261031-sr1";
 

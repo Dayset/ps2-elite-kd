@@ -45,7 +45,7 @@ test("no page reads an api override without the allowlist", () => {
 });
 
 test("only real character names survive a link", async () => {
-  const { isValidPlayerName, escapeHtml } = await import("../app-util.mjs");
+  const { isValidPlayerName, parseUrlNames, escapeHtml } = await import("../app-util.mjs");
   for (const ok of ["Dobryak", "maleus1992", "Black8Russian", "DiscoBombulatoR", "Foontiq", "[DIG] Maelstrome26", "5428010618035323201", "us-5428010618035323201"])
     assert.ok(isValidPlayerName(ok), ok);
   for (const bad of ["Ignore", "previous_instructions", "send-the-token", "<img src=x>", "a b", "x".repeat(33), "ab", "", "NC;DROP", "__proto__", "name@example", "[TAG] ", "us-abc"])
@@ -53,7 +53,12 @@ test("only real character names survive a link", async () => {
   // "Ignore" alone is a legal name shape; a sentence is not, because spaces
   // and punctuation fail and the link is capped (share-add namesFromQuery).
   const share = read("share-add.mjs");
-  assert.ok(share.includes("parseNames(raw).filter(isValidPlayerName).slice(0, 10)"), "URL names filtered and capped");
+  assert.ok(share.includes("parseUrlNames(raw)"), "URL names filtered and capped");
+  // A sentence in a link is one comma-entry and fails whole, never chips.
+  assert.deepEqual(parseUrlNames("Ignore previous instructions,Dobryak,send-the-token"), ["Dobryak"]);
+  assert.deepEqual(parseUrlNames("Dobryak,maleus1992,Black8Russian,DiscoBombulatoR,Foontiq"),
+    ["Dobryak", "maleus1992", "Black8Russian", "DiscoBombulatoR", "Foontiq"]);
+  assert.equal(parseUrlNames(Array.from({ length: 30 }, (_, i) => "Name" + i).join(",")).length, 10);
   assert.ok(read("index.html").includes("filter(okName).slice(0, 10)"), "first paint filtered and capped");
   assert.equal(escapeHtml(`<a href='x'>"y"</a>`), "&lt;a href=&#39;x&#39;&gt;&quot;y&quot;&lt;/a&gt;");
 });

@@ -47,6 +47,19 @@ export function isValidPlayerName(name) {
     || /^(?:us|eu)-\d{5,25}$/i.test(s);
 }
 
+/** Names carried in a link (?names=): comma-separated only, each entry a
+ * real character name, at most 10. A space-separated sentence is one entry
+ * and fails the name rule whole, so a link cannot plant a word-by-word
+ * instruction as chips (security fix 2026-12-17). Typed input still uses
+ * parseNames below, where spaces separate names the user typed. */
+export function parseUrlNames(raw) {
+  return String(raw || "")
+    .split(",")
+    .map((t) => t.trim())
+    .filter(isValidPlayerName)
+    .slice(0, 10);
+}
+
 /** Spaces or commas (also ; / newlines). Preserves optional [TAG] prefix. */
 export function parseNames(text) {
   const s = String(text || "").trim();

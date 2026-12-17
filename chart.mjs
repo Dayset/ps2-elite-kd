@@ -7,14 +7,14 @@ import { bandGhost, cumulativeGhost } from "./ghost.mjs?v=20261027-z79";
 import GHOST_FALLBACK from "./data/ghost-model.mjs?v=20261010-sav1";
 import { DATA_CDN } from "./data-cdn.mjs?v=20261215-r2";
 import { kpmBandCurve, isFiniteNum, X_MAX, bandReliability, clampYZoom, Y_ZOOM_DEFAULT, yScale, windowYValues, applyYZoom, xMaxForZoom, EASY_MAX, HARD_MIN } from "./math.mjs?v=20261114-ysc1";
-import { niceLogTicks, niceLinTicks, formatTick, slugKey } from "./app-util.mjs?v=20261217-sec1";
+import { niceLogTicks, niceLinTicks, formatTick, slugKey } from "./app-util.mjs?v=20261217-sec2";
 import { POOP_MARK, POOP_TIP, isPenalizedPadder } from "./padding.mjs?v=20261023-short1";
 import { hutMarkOf } from "./hut.mjs?v=20261213-statue1";
 import { STATUE_MARK, STATUE_TIP } from "./statue.mjs?v=20261213-statue1";
 import { t as tr } from "./i18n.mjs";
 import { chartFontScale } from "./desk-scale.mjs?v=20261010-sav1";
 import { PURE_IVI_CHARGE } from "./pure-ivi.mjs?v=20261029-purevis1";
-import { WEB_AXES, buildWebPools, webValuesFor, radarPoint, radarPoints } from "./web-chart.mjs?v=20261111-web1";
+import { WEB_AXES, buildWebPools, webValuesFor, radarPoint, radarPoints } from "./web-chart.mjs?v=20261217-sec2";
 import { loadLuckData } from "./luck-col.mjs?v=20261102-luck5";
 // 👻 The model is refit on Cloudflare every refresh; the repo copy is only the fallback until it loads.
 let GHOST_MODEL = GHOST_FALLBACK;
