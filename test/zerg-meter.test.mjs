@@ -10,7 +10,7 @@ import { readFileSync } from "node:fs";
 import {
   METER, clampZerg, valueToY, roachHeight, roachTop, createMotion, meterValue,
   parseLastEventRow, createFightQueue, fightTitle, shouldFadeDown, FADE_IDLE_MS,
-  hasArrived, MARK_ARRIVE_EPS, DECAY_MS, odoDigits, odoLayout, odoStep,
+  hasArrived, MARK_ARRIVE_EPS, DECAY_MS, odoDigits, odoLayout, odoStep, stripeGradient, STRIPE_STOPS,
 } from "../zerg-meter-motion.mjs";
 
 const read = (f) => readFileSync(new URL(`../${f}`, import.meta.url), "utf8");
@@ -332,8 +332,8 @@ describe("page: meter only, and shared pins match live.mjs", () => {
       };
       assert.equal(pin(meter), pin(live), `${mod} pin`);
     }
-    assert.match(read("zerg-meter.html"), /zerg-meter\.mjs\?v=20261217-sec1/);
-    assert.match(meter, /zerg-meter-motion\.mjs\?v=20261113-zm12/); // motion module changed this round (2-digit default)
+    assert.match(read("zerg-meter.html"), /zerg-meter\.mjs\?v=20261218-med1/);
+    assert.match(meter, /zerg-meter-motion\.mjs\?v=20261218-zm13/); // motion module changed this round (stripe colours on the median)
   });
 
   it("the ?odo switch is wired: two wheels, or one decimal place", () => {
@@ -354,5 +354,28 @@ describe("low-CPU page (stream overlay, 2026-12-13)", () => {
     assert.match(meter, /addEventListener\("resize", readOdoH\)/, "odometer height read on resize only");
     assert.match(meter, /railEl\.style\.transform/, "rail moves by transform");
     assert.doesNotMatch(meter, /roachEl\.style\.top = `\$\{\(roachTop/, "roach no longer moved by top");
+  });
+});
+
+describe("stripe colours centred on the median 🪳", () => {
+  const stops = (g) => [...g.matchAll(/(#[0-9a-f]{6}) ([\d.]+)%/g)].map((m) => [m[1], Number(m[2])]);
+  it("median gets the run's middle, lo / hi its ends", () => {
+    const s = stops(stripeGradient(4, 33, 88));
+    assert.equal(s.length, STRIPE_STOPS.length);
+    assert.deepEqual(s[0], ["#18c93a", 4]);
+    assert.deepEqual(s.at(-1), ["#ff2a4a", 88]);
+    // 0.30 of the run sits 60% of the way from lo to the median; 0.72 sits 44% of the way from the median to hi.
+    assert.equal(s[1][1], Number((4 + 29 * 0.6).toFixed(1)));
+    assert.equal(s[3][1], Number((33 + 55 * 0.44).toFixed(1)));
+    for (let i = 1; i < s.length; i++) assert.ok(s[i][1] >= s[i - 1][1], "stops ascend");
+  });
+  it("0 / 50 / 100 keeps the original even run", () => {
+    assert.deepEqual(stops(stripeGradient(0, 50, 100)).map((x) => x[1]), STRIPE_STOPS.map(([c]) => c * 100));
+  });
+  it("the page paints the stripe from the monthly scale", () => {
+    const meter = read("zerg-meter.mjs");
+    assert.match(meter, /scale\.month !== scaleMonth/, "recalibrated once a calendar month");
+    assert.match(meter, /quantile\(z, 0\.5\)/, "median of the ranked players' 🪳");
+    assert.doesNotMatch(read("zerg-meter.html"), /zm-stripe[^}]*linear-gradient/, "colours come from stripeGradient, not fixed CSS");
   });
 });

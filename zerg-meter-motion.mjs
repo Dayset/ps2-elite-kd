@@ -313,3 +313,15 @@ export function createMotion({ riseTauMs = RISE_TAU_MS, fallTauMs = FALL_TAU_MS 
     },
   };
 }
+
+// Stripe colours (owner 2026-12-18): the stripe's colour run, bottom (green)
+// to top (red), as fractions of the run. The run is centred on the median
+// 🪳 (stripeGradient), so the middle colour marks a typical player wherever
+// the median drifts.
+export const STRIPE_STOPS = [[0, "#18c93a"], [0.3, "#7be03a"], [0.62, "#d9ef3a"], [0.72, "#ffe23a"], [0.82, "#ffa83a"], [0.92, "#ff4a3a"], [1, "#ff2a4a"]];
+
+/** The stripe's CSS gradient (Zerg 0–100 = stripe bottom–top): lo gets the first colour, mid the run's middle, hi the last; below lo / above hi stay solid. */
+export function stripeGradient(lo, mid, hi) {
+  const at = (c) => (c <= 0.5 ? lo + (mid - lo) * c * 2 : mid + (hi - mid) * (c - 0.5) * 2);
+  return `linear-gradient(to top, ${STRIPE_STOPS.map(([c, col]) => `${col} ${at(c).toFixed(1)}%`).join(", ")})`;
+}

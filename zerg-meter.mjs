@@ -25,7 +25,8 @@
 import { classifyDeath, cidNameEntry, slugKey } from "./live-model.mjs?v=20261213-statue1";
 import { CENSUS_SERVICE_ID } from "./config.mjs?v=20261010-sav1";
 import { traitPools, zergScore } from "./trait-scores.mjs?v=20261027-z79";
-import { METER, valueToY, createMotion, meterValue, parseLastEventRow, createFightQueue, fightTitle, shouldFadeDown, hasArrived, odoDigits, odoLayout, odoStep, DECAY_MS } from "./zerg-meter-motion.mjs?v=20261113-zm12";
+import { METER, valueToY, createMotion, meterValue, parseLastEventRow, createFightQueue, fightTitle, shouldFadeDown, hasArrived, odoDigits, odoLayout, odoStep, DECAY_MS, stripeGradient } from "./zerg-meter-motion.mjs?v=20261218-zm13";
+import { sortedFinite, quantile } from "./dist.mjs?v=20261117-sqrt1";
 
 const CENSUS = `https://census.daybreakgames.com/s:${CENSUS_SERVICE_ID}/get/ps2:v2/`;
 const STREAM = `wss://push.planetside2.com/streaming?environment=ps2&service-id=s:${CENSUS_SERVICE_ID}`;
@@ -57,6 +58,19 @@ for (const v of [10, 20, 25, 30, 40, 50, 60, 70, 75, 80, 90]) {
   n.style.top = `${(valueToY(v) * 100).toFixed(3)}%`;
   meterEl.insertBefore(n, railEl); // under the roach
 }
+// Stripe colours follow the median 🪳 (owner 2026-12-18): the median of the
+// ranked players' real 🪳 gets the stripe's middle colour, the 5th / 95th
+// percentiles its green / red ends. Recalibrated once a calendar month from
+// data/ranks.json and saved in this browser, so the colours hold still within
+// a month and follow the drift between months. Until the first calibration
+// (and in demo mode) the median is taken as 33 on the full 0–100 run.
+const SCALE_KEY = "zerg-meter-scale";
+const scaleMonth = new Date().toISOString().slice(0, 7);
+let scale = null;
+try { scale = JSON.parse(localStorage.getItem(SCALE_KEY)); } catch { /* no storage */ }
+if (!scale || scale.month !== scaleMonth) scale = null;
+const paintStripe = ({ lo, mid, hi }) => { meterEl.querySelector(".zm-stripe").style.background = stripeGradient(lo, mid, hi); };
+paintStripe(scale || { lo: 0, mid: 33, hi: 100 });
 meterEl.style.setProperty("--y100", METER.y100);
 meterEl.style.setProperty("--y0", METER.y0);
 // Options (⚙ menu, owner 2026-12-13): saved in this browser (OBS keeps
@@ -459,6 +473,14 @@ function loadRanks() {
       o.noApk = apk == null;
       return [r[iS], o];
     }));
+    if (!scale) {
+      const z = sortedFinite([...ranks.values()].filter((o) => !o.approx).map((o) => o.zerg));
+      if (z.length) {
+        scale = { month: scaleMonth, lo: quantile(z, 0.05), mid: quantile(z, 0.5), hi: quantile(z, 0.95) };
+        try { localStorage.setItem(SCALE_KEY, JSON.stringify(scale)); } catch { /* not saved: recalibrates next load */ }
+        paintStripe(scale);
+      }
+    }
   })();
   return ranksP;
 }
