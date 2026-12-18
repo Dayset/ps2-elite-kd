@@ -38,4 +38,5 @@ jobs:
       - name: Save to R2
         env:
           COMMIT_DIR: data/base-sides.json
-        run: scripts/ci-commit-push.sh "chore(base-sides): per-base attacker / defender averages [bot]"
+        run: |
+          scripts/ci-commit-push.sh "chore(base-sides): per-base attacker / defender averages [bot]"
