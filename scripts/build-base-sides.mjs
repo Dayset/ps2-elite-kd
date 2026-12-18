@@ -11,7 +11,7 @@
  */
 import { readFileSync, writeFileSync } from "node:fs";
 import { traitPools, zergScore } from "../trait-scores.mjs";
-import { addRosters } from "../base-sides.mjs";
+import { addRosters, baseAvg } from "../base-sides.mjs";
 
 const API = process.env.CACHE_URL || "https://ps2-elite-kd-cache.dayset.workers.dev";
 const OUT = new URL("../data/base-sides.json", import.meta.url);
@@ -56,5 +56,10 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const out = addRosters(store, rows, look, until);
   out.updatedAt = new Date().toISOString();
   writeFileSync(OUT, JSON.stringify(out) + "\n");
+  // The 6 busiest bases per continent in the log: att / def = average ⚔️ iVi / 🪳 Zerg.
+  for (const [z, zn] of Object.entries({ 2: "Indar", 4: "Hossin", 6: "Amerish", 8: "Esamir", 344: "Oshur" })) {
+    const top = Object.values(out.bases).filter((e) => e.z === +z).map((e) => [e.fn, baseAvg(e)]).sort((x, y) => y[1].caps + y[1].defs - x[1].caps - x[1].defs).slice(0, 6);
+    for (const [fn, a] of top) console.log(`${zn} | ${fn} | ${a.caps} caps, ${a.defs} defs | att iVi ${a.att.ivi} Zerg ${a.att.zerg} | def iVi ${a.def.ivi} Zerg ${a.def.zerg}`);
+  }
   console.log(`::notice title=base sides::${rows.length} roster rows read, ${Object.keys(out.bases).length} bases saved (up to ${new Date(out.upTo * 1000).toISOString()})`);
 }
