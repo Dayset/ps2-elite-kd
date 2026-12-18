@@ -65,7 +65,7 @@
      almost nothing. Stripe and numbers are placed from METER by JS
      (--y100 / --y0), so they share the roach's scale. */
   .zm-stripe { position: absolute; left: var(--bar-l); width: var(--bar-w); top: calc(var(--y100, 0.0353) * 100%); bottom: calc((1 - var(--y0, 0.9623)) * 100%);
-    background: linear-gradient(to top, #18c93a 0%, #7be03a 30%, #d9ef3a 62%, #ffe23a 72%, #ffa83a 82%, #ff4a3a 92%, #ff2a4a 100%); box-shadow: 0 0 0 1px #000; }
+    box-shadow: 0 0 0 1px #000; } /* colours: stripeGradient (zerg-meter-motion.mjs), centred on the monthly median */
   .zm-notch { position: absolute; left: calc(var(--bar-l) - 5.2%); width: calc(var(--bar-w) + 10.3%); height: 3px; transform: translateY(-50%); background: #fff; box-shadow: 0 0 0 1px #000; }
   .zm-notch.zm-half { left: calc(var(--bar-l) - 9.2%); width: calc(var(--bar-w) + 18.3%); height: 4px; }
   .zm-notch.zm-minor { left: calc(var(--bar-l) - 2.7%); width: calc(var(--bar-w) + 5.4%); height: 2px; display: none; }
@@ -250,6 +250,6 @@
     <label>Spacing <input type="range" min="0" max="4" step="0.2" data-opt="gap"></label>
     <label>Position <select data-opt="pos"><option value="center">Centre</option><option value="left">Left edge</option><option value="right">Right edge</option></select></label>
   </div>
-  <script type="module" src="zerg-meter.mjs?v=20261217-sec1"></script>
+  <script type="module" src="zerg-meter.mjs?v=20261218-med1"></script>
 </body>
 </html>
