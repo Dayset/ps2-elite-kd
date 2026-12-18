@@ -1,0 +1,41 @@
+name: Base sides (daily)
+
+# 🏰 Per-base attacker / defender averages for map Oracle (owner 2026-12-18): adds the base
+# rosters stored since the last run (cache Worker, kept 30 days) to data/base-sides.json, with
+# ⚔️ iVi and 🪳 Zerg from the site's own ranks-lite.json. No Census or Honu calls. Saves to R2.
+
+on:
+  schedule:
+    - cron: "17 6 * * *" # daily 06:17 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: base-sides
+  cancel-in-progress: false
+
+env:
+  CENSUS_PROXY_KEY: ${{ secrets.CENSUS_PROXY_KEY }} # reads the rosters, saves to R2 (scripts/ci-commit-push.sh)
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+      - name: Pull the files it reads from Cloudflare R2
+        uses: ./.github/actions/r2-pull
+        with:
+          paths: data/base-sides.json data/cid-names.json data/ranks-lite.json
+          cache: "false"
+      - name: Add the new rosters
+        run: node scripts/build-base-sides.mjs
+      - name: Save to R2
+        env:
+          COMMIT_DIR: data/base-sides.json
+        run: scripts/ci-commit-push.sh "chore(base-sides): per-base attacker / defender averages [bot]"
