@@ -22,9 +22,9 @@
   <link rel="preload" href="assets/weapons/catalog.json" as="fetch" crossorigin />
   <link rel="preload" href="assets/weapons/profiles.json" as="fetch" crossorigin />
   <link rel="preload" href="assets/weapons/cadence.json" as="fetch" crossorigin />
-  <link rel="modulepreload" href="weapon-compare.mjs?v=20261219-field1" />
+  <link rel="modulepreload" href="weapon-compare.mjs?v=20261219-why1" />
   <link rel="stylesheet" href="styles.css?v=20261219-fit2" />
-  <link rel="stylesheet" href="weapon-compare.css?v=20261219-field1" />
+  <link rel="stylesheet" href="weapon-compare.css?v=20261219-why1" />
   <link rel="stylesheet" href="weapon-adad.css?v=20261201-dense1" />
 </head>
 <body class="site-page">
@@ -124,23 +124,22 @@
     <details class="wc-panel dist-section wc-fold" id="wcSheet">
       <summary data-i18n="wc.sheet">Class cheat sheet</summary>
       <div class="wc-field-controls">
-        <label><span data-i18n="wc.scenario">Scenario</span>
-          <select class="wc-in" id="wcPlan">
-            <option value="chest" data-i18n="wc.upper">Upper chest</option>
-            <option value="head" data-i18n="wc.deep.head">Head</option>
-            <option value="ideal" data-i18n="wc.noRecoil">No recoil</option>
-          </select>
-        </label>
-        <label id="wcMovingLabel"><input type="checkbox" id="wcMoving" /> <span data-i18n="wc.moveOnly">Keep moving</span></label>
+        <div class="wc-presets" role="group" aria-label="Jump to range" data-i18n-aria-label="wc.jumpRange">
+          <button type="button" class="wc-btn wc-preset" data-range="10" data-i18n="wc.preset.cqc">CQC · 10 m</button>
+          <button type="button" class="wc-btn wc-preset" data-range="30" data-i18n="wc.preset.mid">Mid · 30 m</button>
+          <button type="button" class="wc-btn wc-preset" data-range="60" data-i18n="wc.preset.far">Far · 60 m</button>
+        </div>
+        <label><input type="checkbox" id="wcSheetSim" /> <span data-i18n="wc.sheetSim">Simulate recoil &amp; cone</span></label>
+        <label id="wcMovingLabel" hidden><input type="checkbox" id="wcMoving" /> <span data-i18n="wc.moveOnly">Keep moving</span></label>
       </div>
-      <p class="wc-dim" id="wcFieldNote" data-i18n="wc.fieldNote">Best class rank first. Start with the suggested burst, then pause to reset your aim. Green shows time saved over stock.</p>
-      <details id="wcModel" class="wc-extra">
+      <p class="wc-dim" id="wcIdealNote" data-i18n="wc.sheetLiveNote">Follows your range, aim, headshot rate, accuracy and HP above. Shows why this weapon ranks where it does in its class.</p>
+      <p class="wc-dim" id="wcFieldNote" hidden data-i18n="wc.fieldNote">Best class rank first. Start with the suggested burst, then pause to reset your aim. Green shows time saved over stock.</p>
+      <details id="wcModel" class="wc-extra" hidden>
         <summary data-i18n="wc.modelLabel">How to read these estimates</summary>
         <p class="wc-dim" data-i18n="wc.modelText">Each burst starts within 25 cm + 4 mm per metre of the aim point. We assume 50% vertical recoil control and no sideways correction. Accuracy and headshots come from simulated impacts. Finalists use 81 trials against a stationary target. The median includes failed attempts after three magazines. Small gaps may be noise. Stock uses its own burst and stance. Removing a part keeps your firing technique fixed.</p>
         <a href="dense-advanced-infantry-guide.html#burst" data-i18n="wc.sim.style">Firing style</a> ·
         <a href="dense-advanced-infantry-guide.html#recoil" data-i18n="wc.g.recoil">Recoil (aiming)</a>
       </details>
-      <p class="wc-dim" id="wcIdealNote" hidden data-i18n="wc.sheetNote">Best class ranks first. Each weapon uses its fastest setup for aimed body shots without recoil. Ties favor fewer attachments. Select a setup to compare with the leader.</p>
       <div id="wcSheetProgress" role="status"></div>
       <div id="wcSheetRows"></div>
     </details>
@@ -241,7 +240,7 @@
     <div class="wc-zoomhead"><b id="wcZoomH"></b><button type="button" class="wc-btn" id="wcZoomClose" data-i18n="wc.sim.zoomClose">Close</button></div>
     <div id="wcZoomBody"></div>
   </dialog>
-  <script type="module" src="weapon-compare.mjs?v=20261219-field1"></script>
+  <script type="module" src="weapon-compare.mjs?v=20261219-why1"></script>
   <script type="module" src="page-settings.mjs"></script>
 </body>
 </html>
