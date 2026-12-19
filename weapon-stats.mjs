@@ -9,7 +9,7 @@
 // Hip-fire cone comes from the hip fire mode's player_state_group, aim-down-sights cone from the
 // ADS fire mode's own group (fire_mode_2.iron_sights = 1), as in Izubrr/planetside_weapon_compare.
 import { hitDamage, idealTtk, minShots, dps, effectiveRpm, timeOfShot } from "./weapons-model.mjs?v=20261219-quick1";
-import { pelletConeOf } from "./weapon-sim.mjs?v=20261219-quick1";
+import { pelletConeOf } from "./weapon-sim.mjs?v=20261219-field1";
 
 // The pellet spread + cone for a stat-table context: `rec` is the (possibly
 // loadout-adjusted) recoil record, `aim` the page's hip/ads toggle, `att` the

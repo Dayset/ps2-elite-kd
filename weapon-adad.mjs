@@ -12,7 +12,7 @@
  * Pure maths is exported for tests; renderAdad() is the DOM part.
  */
 import { t as tr, currentLang } from "./i18n.mjs";
-import { ATTACHMENTS, canon } from "./weapon-sim.mjs?v=20261219-quick1";
+import { ATTACHMENTS, canon } from "./weapon-sim.mjs?v=20261219-field1";
 
 export const RECOVERY_RATE = 20; // deg/s: CoF recovery after one refire of delay
 export const SHOTS = 10;
