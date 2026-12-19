@@ -365,7 +365,7 @@ export function hitZone(x, y, r = 0) {
  * `r` drives the cone and the aim; `rv` / `rh` (default `r`) drive the vertical and the horizontal kick, so the
  * two directions can come from their own random streams.
  */
-export function simulate(P, { burst = Infinity, distance = 20, hp = 1000 }, r, keepShots = false, rv = r, rh = r) {
+export function simulate(P, { burst = Infinity, distance = 20, hp = 1000, tracking, tally }, r, keepShots = false, rv = r, rh = r) {
   distance = Math.max(0.5, distance);   // point-blank still has a distance (also keeps 0 m from dividing by zero)
   const { body, head, leg } = hitDamage(P.profile, distance);
   const tan = Math.tan;
@@ -380,13 +380,23 @@ export function simulate(P, { burst = Infinity, distance = 20, hp = 1000 }, r, k
     ox *= f; oy *= f; hx *= f;
     cof = Math.max(P.cofMin, cof - Math.max(0, ms - (P.cofRecDelay || 0)) * P.cofRecRate / 1000);
   };
+  // Optional field-guide model. Reacquire the target after each pause.
+  // Keep the aiming error constant through a burst so recoil can walk
+  // shots off the target. The ordinary simulator retains its old RNG stream.
+  let aimX = P.aimX || 0, aimY = P.aimY || 0;
   while (fired < limit) {
+    if (tracking && !inBurst) {
+      const a = tracking.random() * 2 * Math.PI;
+      const d = tracking.radius * Math.sqrt(tracking.random());
+      aimX = (P.aimX || 0) + d * Math.cos(a);
+      aimY = (P.aimY || 0) + d * Math.sin(a);
+    }
     // the shot leaves where the crosshair is, with the cone on top (kick comes after)
     const radius = (cof + (P.pellets > 1 ? P.pelletSpread : 0)) / 2;
     // the player's aim: at the head with probability hsr, else the body; right on it with probability acc, else a clear miss
     // accuracy: the shot is on the aim point with probability acc (as in weapons-model.mjs), else a clear miss
     // the player aims at (P.aimX, P.aimY); with probability hsr the shot lands on the OTHER point instead
-    let ax0 = Math.atan((P.aimX || 0) / distance) / RAD, ay0 = Math.atan((P.aimY || 0) / distance) / RAD;
+    let ax0 = Math.atan(aimX / distance) / RAD, ay0 = Math.atan(aimY / distance) / RAD;
     if (P.acc != null) {
       if (r() < P.acc) {
         const hitOther = r() < (P.hsr || 0);   // headshot rate: the chance a shot lands on the other point
@@ -404,6 +414,11 @@ export function simulate(P, { burst = Infinity, distance = 20, hp = 1000 }, r, k
       const ax = ox + ax0 + d * Math.cos(a), ay = oy + ay0 + d * Math.sin(a);
       const x = distance * tan(ax * RAD), y = distance * tan(ay * RAD);
       const zone = hitZone(x, y, P.bulletRadius || 0);
+      if (tally) {
+        tally.total++;
+        if (zone) tally.hits++;
+        if (zone === "head") tally.heads++;
+      }
       if (keepShots) shots.push({ i: fired, t, x, y, zone });
       if (zone) dealt += (zone === "head" ? head : zone === "leg" ? leg : body) + (P.blastRatio ? body * P.blastRatio : 0);
       if (P.splash && (zone || Math.hypot(x - TARGET.headX, y) <= P.splashR)) dealt += P.splash;

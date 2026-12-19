@@ -371,3 +371,30 @@ html[data-theme="light"] .wc-wrap { --wc-control: #787165; }
 .wc-scenarios strong { color:var(--text); font-size:1rem; }
 .wc-scenarios small, .wc-scenarios span:first-child { color:var(--muted); font-size:.83rem; }
 #wcSheetRows h3 { font-size:1rem; margin:1rem 0 .6rem; }
+
+.wc-field-controls, .wc-field-controls label, .wc-field-title { display:flex; flex-wrap:wrap; align-items:center; gap:.45rem; }
+.wc-field-controls { gap:.5rem 1.25rem; font-size:.9rem; margin-top:.65rem; }
+.wc-field-controls label { min-height:2.65rem; cursor:pointer; }
+.wc-field-controls input { width:1.15rem; height:1.15rem; accent-color:var(--accent); }
+.wc-field-controls select { max-width:100%; font-size:1rem; }
+#wcFieldNote, #wcModel p { font-size:.88rem; line-height:1.5; margin:.5rem 0 0; }
+#wcSheetProgress:not(:empty) { padding:.75rem 0; color:var(--accent); }
+.wc-field-cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,17rem),1fr)); gap:.6rem; }
+.wc-field-cards article { background:var(--input-bg); border:1px solid var(--border); padding:.8rem; font-size:.88rem; line-height:1.45; overflow-wrap:anywhere; }
+.wc-field-cards .wc-pick { border-color:var(--accent); }
+.wc-field-title { justify-content:space-between; margin-bottom:.3rem; }
+.wc-field-title strong { font-size:1.15rem; color:var(--accent); }
+.wc-field-cards small { color:var(--muted); font-size:.83rem; }
+.wc-field-cards p { margin:.55rem 0; }
+.wc-field-cards em { color:var(--wc-good); font-weight:600; font-style:normal; white-space:nowrap; }
+.wc-field-cards ul { padding-inline-start:1.2rem; margin:.35rem 0; }
+.wc-field-cards details { margin-top:.6rem; border-top:1px solid var(--border); }
+#wcSheet .wc-field-cards summary { padding:.65rem 0 .15rem; font-size:.88rem; }
+
+@supports (grid-template-rows:subgrid) {
+  @media (min-width:660px) {
+    .wc-field-cards { row-gap:.55rem; }
+    .wc-field-cards article:has(.wc-field-title) { display:grid; grid-row:span 6; grid-template-rows:subgrid; }
+    .wc-field-cards article > :is(p,details,.wc-field-title) { margin:0; }
+  }
+}

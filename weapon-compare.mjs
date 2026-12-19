@@ -22,11 +22,11 @@ import {
   HP_PRESETS, effectiveRpm, ttkDistribution, quantileMs, rangeAxis, ttkCurve, winnerStrip, slowerPct, withCadence,
   FPS_LIMIT, fpsFireRateDrop, withFpsLimit, deepBands, minShots, hitDamage,
 } from "./weapons-model.mjs?v=20261219-quick1";
-import { METRICS, GROUPS, GROUP_EN, NO_BLOOM, statValues, bestOf, rank, classBests, rowAllSame, freeShots } from "./weapon-stats.mjs?v=20261219-quick1";
+import { METRICS, GROUPS, GROUP_EN, NO_BLOOM, statValues, bestOf, rank, classBests, rowAllSame, freeShots } from "./weapon-stats.mjs?v=20261219-field1";
 import {
   simParams, compareBursts, burstAnalysis, deepTimings, sprayPattern, attEffects, SLOTS, slotOf, canon, TARGET, STANCES,
   stylesFor, loadoutEffects, loadoutProfile, loadoutRec, pelletConeOf,
-} from "./weapon-sim.mjs?v=20261219-quick1";
+} from "./weapon-sim.mjs?v=20261219-field1";
 import { verdict, rangeShares, classStanding, slugOf, SLUG_ALIAS } from "./weapon-traits.mjs?v=20261201-dense1";
 
 export const MAX_WEAPONS = 4;
@@ -198,12 +198,13 @@ export function comparisonState(search, known) {
 export function classResult(race, id) {
   const mine = race.find(x => x.w.id === id);
   const leader = race.reduce((a,b) => b.ms < a.ms ? b : a);
-  // Cosmetic twins with the same performance take one place.
+  // Count cosmetic twins once. A coincidental tie at one range must
+  // never change the size of the class.
   const distinct = new Map(race.map(x => [twinRaceKey(x), x]));
   const rank = Number.isFinite(mine.ms) ? 1 + [...distinct.values()].filter(x => x.ms < mine.ms).length : Infinity;
   return { ...mine, leader, rank, count: distinct.size, gap: Number.isFinite(mine.ms) ? mine.ms - leader.ms : Infinity };
 }
-const twinRaceKey = x => JSON.stringify([x.w.raw, x.ms]);
+const twinRaceKey = x => x.w.group ?? x.w.raw ?? x.w.id;
 
 export function medianReach(values) {
   const xs = values.filter(Number.isFinite).sort((a, b) => a - b);
@@ -637,19 +638,159 @@ async function boot() {
     return [...unique.values()];
   }
 
-  let sheetVersion = 0, sheetKey = "";
+  // Ignore identifiers of otherwise identical fire modes. Keep the
+  // actual recoil, stance rows and weapon-specific modifiers in the key.
+  const variantGroups = new Map(), variantKeys = new Map();
+  function sheetWeapon(w) {
+    if (!variantKeys.has(w.id)) {
+      const r = recoilOf(w.id), desc = descsOf(w.id);
+      const mods = Object.values(attsOf(w.id)).flat().sort().map(name =>
+        [name, attEffects(name, desc[name], w.name), attEffects(name, desc[name], w.name, true)]);
+      const key = JSON.stringify([w.cat, w.raw, r?.fm, r?.adsFm, r?.states, r?.adsStates, mods],
+        (k,v) => k === "psg" ? undefined : v);
+      if (!variantGroups.has(key)) variantGroups.set(key, variantGroups.size);
+      variantKeys.set(w.id, variantGroups.get(key));
+    }
+    return { ...w, group: variantKeys.get(w.id) };
+  }
+
+  let sheetVersion = 0, sheetKey = "", fieldWorker = null;
+  const fieldCache = new Map();
+  for (const id of ["wcPlan","wcMoving"]) $(id).addEventListener("change", () => invalidate("class"));
+
+  function fieldCards(gun, races, hp) {
+    const rows = races.map(race => classResult(race, gun.id))
+      .sort((a,b) => a.rank - b.rank || a.gap - b.gap || a.range - b.range);
+    const stock = tr("wc.stock", "Stock");
+    const technique = r => [
+      tr("wc.sim." + r.aim, r.aim === "hip" ? "Hip fire" : "Aiming down sights"),
+      tr("wc.sim.st." + r.stance, STANCE_EN[r.stance]),
+      styleLabel(r.burst, r.w.p.burstN),
+    ].join(" · ");
+    const cards = rows.map((r, i) => {
+      const { ms, rank, gap, count, leader, names, without } = r;
+      if (!Number.isFinite(ms)) return `<article><b>${fmtM(r.range)}</b><p>${esc(tr("wc.sim.nobest", "Cannot kill reliably at this range with this setup"))}</p></article>`;
+      const gain = names.length && Number.isFinite(r.stock) ? `−${fmtMs(r.stock - ms)}` : "";
+      const difference = rank === 1 ? tr("wc.classRow","Fastest in its class") :
+        `+${fmtMs(gap)}${leader.ms > 0 ? " (+" + nf(100 * gap / leader.ms, 1) + "%)" : ""} · ${leader.w.name}`;
+      const stats = tr("wc.fieldHit","Hit {hit}% · Headshots {head} of hits", {hit:pct(r.hit), head:r.head == null ? "–" : pct(r.head) + "%"});
+      const baseline = Number.isFinite(r.stock) ? fmtMs(r.stock) : "–";
+      const breakdown = names.map((name,k) => `<li>${esc(tr("wc.without","Without {part}",{part:name}))} · ${Number.isFinite(without[k]) ? fmtMs(without[k]) : "–"}</li>`).join("");
+      return `<article${i === 0 ? ' class="wc-pick"' : ""}>
+        <div class="wc-field-title"><strong>${fmtM(r.range)}</strong><b>#${rank}/${count} · ${fmtMs(ms)}</b></div>
+        <small>${esc(difference)}</small>
+        <p><b>${esc(names.join(" + ") || stock)}</b>${gain ? ` <em>${gain}</em>` : ""}</p>
+        <p>${esc(technique(r))}</p>
+        <small>${esc(stats)}</small>
+        <details class="wc-extra"><summary>${esc(tr("wc.compare","Compare weapons"))}</summary>
+          <div>${esc(stock)} · ${baseline}</div>
+          ${breakdown ? `<ul>${breakdown}</ul>` : ""}
+          <div>${esc(tr("wc.fieldKills","Kill rate"))} · ${pct(r.success)}%</div>
+          ${rank === 1 ? "" : `<p>${esc(tr("wc.fieldLeader","Class leader"))}<br><b>${esc(leader.w.name)} · ${fmtMs(leader.ms)}</b><br>${esc(leader.names.join(" + ") || stock)}<br>${esc(technique(leader))}</p>`}
+        </details></article>`;
+    });
+    return `<section><h3>${esc(gun.name)} · ${esc(gun.cat)} · ${nf(hp)} HP</h3><div class="wc-field-cards">${cards.join("")}</div></section>`;
+  }
+
+  async function runField(chosen, ranges, hp, plan, moving, version) {
+    const status = $("wcSheetProgress"), box = $("wcSheetRows");
+    const peers = [...new Set(chosen.flatMap(w => byCat.get(w.cat)))].filter(w => recoilOf(w.id)).map(sheetWeapon);
+    const guns = [...new Map(peers.map(w => [w.group, w])).values()];
+    const scores = new Map(), pending = [];
+    const key = (group, range) => JSON.stringify([group, range, hp, plan, moving]);
+    let completed = 0;
+    const progress = () => { status.textContent = `${tr("wc.sim.busy","Simulating…")} ${completed} / ${guns.length}`; };
+    for (const w of guns) {
+      const cached = new Map();
+      for (const range of ranges) {
+        const row = fieldCache.get(key(w.group, range));
+        if (row) cached.set(range, row);
+      }
+      scores.set(w.group, cached);
+      const missing = ranges.filter(range => !cached.has(range));
+      if (missing.length) pending.push({ w, ranges: missing, rec: recoilOf(w.id), desc: descsOf(w.id), slots: attsOf(w.id) });
+      else completed++;
+    }
+    const finish = () => {
+      status.textContent = "";
+      box.innerHTML = chosen.map(gun => {
+        if (!recoilOf(gun.id)) return esc(gun.name + " · " + tr("wc.sim.none","No recoil data for this weapon."));
+        const sameClass = peers.filter(w => w.cat === gun.cat);
+        return fieldCards(gun, ranges.map(range => sameClass.map(w => ({ w, ...scores.get(w.group).get(range) }))), hp);
+      }).join("");
+    };
+    if (!pending.length) { finish(); return; }
+    progress();
+    const collect = ({ id, scores: results }) => {
+      if (version !== sheetVersion) return;
+      const group = variantKeys.get(id);
+      if (scores.get(group).size === ranges.length) return;
+      for (const row of results) {
+        if (fieldCache.size >= 2000) fieldCache.delete(fieldCache.keys().next().value);
+        fieldCache.set(key(group, row.range), row);
+        scores.get(group).set(row.range, row);
+      }
+      if (++completed === guns.length) {
+        fieldWorker?.terminate();
+        fieldWorker = null;
+        finish();
+      } else if (completed % 5 === 0) progress();
+    };
+    const head = plan === "head";
+    const fallback = async () => {
+      if (version !== sheetVersion) return;
+      fieldWorker?.terminate();
+      fieldWorker = null;
+      try {
+        const { fieldScores } = await import("./weapon-field.mjs?v=20261219-field1");
+        for (const gun of pending) {
+          await new Promise(resolve => setTimeout(resolve, 0));
+          if (version !== sheetVersion) return;
+          if (scores.get(gun.w.group).size !== ranges.length) collect({ id: gun.w.id, scores: fieldScores(gun, gun.ranges, hp, head, moving) });
+        }
+      } catch {
+        if (version !== sheetVersion) return;
+        status.textContent = tr("wc.loadFail","Weapon data could not be loaded.");
+        const retry = document.createElement("button");
+        retry.className = "wc-btn";
+        retry.textContent = tr("wc.retry","Retry");
+        retry.onclick = () => { sheetKey = ""; invalidate("class"); };
+        status.append(" ",retry);
+      }
+    };
+    try {
+      fieldWorker = new Worker(new URL("weapon-field.mjs?v=20261219-field1", import.meta.url), { type: "module" });
+      fieldWorker.onmessage = e => collect(e.data);
+      fieldWorker.onerror = fallback;
+      fieldWorker.postMessage({ guns: pending, hp, head, moving });
+    } catch { await fallback(); }
+  }
+
   $("wcSheet").addEventListener("toggle", () => invalidate("class"));
   async function refreshSheet() {
     const box = $("wcSheetRows");
-    const key = $("wcSheet").open && recoil ? JSON.stringify([st.ids, st.hp, st.range, currentLang()]) : "";
+    const plan = $("wcPlan").value, moving = $("wcMoving").checked;
+    const ideal = plan === "ideal";
+    $("wcIdealNote").hidden = !ideal;
+    for (const id of ["wcFieldNote","wcModel","wcMovingLabel"]) $(id).hidden = ideal;
+    const key = $("wcSheet").open && recoil ? JSON.stringify([st.ids, st.hp, st.range, currentLang(), plan, moving]) : "";
     if (key === sheetKey) return;
     sheetKey = key;
     const version = ++sheetVersion;
+    fieldWorker?.terminate();
+    fieldWorker = null;
+    $("wcSheetProgress").replaceChildren();
     box.replaceChildren();
     if (!key) return;
     const ranges = [...new Set([10, 30, 60, st.range])];
     const hp = st.hp, chosen = selected();
     if (!chosen.length) { box.textContent = tr("wc.empty", "Add a weapon above."); return; }
+    if (!ideal) {
+      // Coalesce range-slider events before creating a new worker.
+      await new Promise(resolve => setTimeout(resolve, 100));
+      if (version === sheetVersion) await runField(chosen, ranges, hp, plan, moving, version);
+      return;
+    }
     box.textContent = "…";
     let html = "", start = performance.now();
     const results = new Map();
@@ -674,7 +815,7 @@ async function boot() {
           }
           results.set(w.id, scores);
         }
-        results.get(w.id).forEach((s,i) => (races[i] ||= []).push(s));
+        results.get(w.id).forEach((s,i) => (races[i] ||= []).push({ ...s, w: sheetWeapon(w) }));
       }
       const rows = races.map(race => classResult(race, gun.id)).sort((a,b) =>
         a.rank - b.rank || a.gap - b.gap || a.range - b.range || b.acc - a.acc);
@@ -1214,7 +1355,7 @@ async function boot() {
   function updateAdad() {
     if (!toolsOpen("adad")) return;
     if (!adadMod) {
-      adadLoad ||= import("./weapon-adad.mjs?v=20261219-quick1").then((m) => { adadMod = m; invalidate("tools"); })
+      adadLoad ||= import("./weapon-adad.mjs?v=20261219-field1").then((m) => { adadMod = m; invalidate("tools"); })
         .catch(() => { $("wcToolNote").textContent = tr("wc.loadFail", "Weapon data could not be loaded."); });
       return;
     }
@@ -1255,7 +1396,7 @@ async function boot() {
   function startWorker() {
     if (worker || workerFailed) return;
     try {
-      worker = new Worker(new URL("weapon-sim-worker.mjs?v=20261219-quick1", import.meta.url), { type: "module" });
+      worker = new Worker(new URL("weapon-sim-worker.mjs?v=20261219-field1", import.meta.url), { type: "module" });
       worker.onmessage = (e) => {
         const { key, kind, result } = e.data || {};
         (kind === "class" ? classSim : kind === "burst" || kind === "ranges" ? deepCache : simCache).set(key, result);
