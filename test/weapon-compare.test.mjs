@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, existsSync } from "node:fs";
-import { classResult, parseState, comparisonState, medianReach, stateToSearch, niceTicks, viewMax, rangeStep, MAX_WEAPONS, MAX_RANGE, attList, burstRowsShown, resPresetFor, fpsOptions, FPS_STEPS, waysRows, WAYS, rankClassRows, nearestIndex } from "../weapon-compare.mjs";
+import { classResult, explainVsLeader, parseState, comparisonState, medianReach, stateToSearch, niceTicks, viewMax, rangeStep, MAX_WEAPONS, MAX_RANGE, attList, burstRowsShown, resPresetFor, fpsOptions, FPS_STEPS, waysRows, WAYS, rankClassRows, nearestIndex } from "../weapon-compare.mjs";
 
 const read = (p) => readFileSync(new URL("../" + p, import.meta.url), "utf8");
 
@@ -263,4 +263,26 @@ test("class sheet compares optimized times, shares ties and counts cosmetic twin
   assert.equal(classResult(race, 4).rank, 4);
   assert.equal(classResult(race, 5).rank, Infinity);
   assert.equal(classResult(race.slice(-1), 5).gap, Infinity);
+});
+
+test("class sheet follows top aim/hsr/acc/fps controls and explains why against leader", () => {
+  const html = read("weapon-compare.html"), mjs = read("weapon-compare.mjs");
+  assert.match(html, /id="wcSheetSim"/);
+  assert.doesNotMatch(html, /id="wcPlan"/);
+  assert.match(mjs, /JSON\.stringify\(\[st\.ids, st\.hp, st\.range, st\.acc, st\.hsr, st\.aim, fpsVal/);
+  const base = { rpm: 600, mag: 30, reloadMs: 2500, dmgMax: 167, dmgMin: 143, rangeMaxDmg: 10, rangeMinDmg: 60, hsMult: 2, pellets: 1, mode: "auto" };
+  const fast = { rpm: 750, mag: 30, reloadMs: 2500, dmgMax: 143, dmgMin: 112, rangeMaxDmg: 10, rangeMinDmg: 60, hsMult: 2, pellets: 1, mode: "auto" };
+  const reasons = explainVsLeader(
+    { id: 1, name: "Gun A", p: base, ms: 500, traits: { strafeFree: false, hipM: 15 }, hMax: 0.28, free: 1 },
+    { id: 2, name: "Gun B", p: fast, ms: 480, traits: { strafeFree: true, hipM: 18 }, hMax: 0.20, free: 3 },
+    { range: 10, hp: 1000, hsr: 100 },
+  );
+  const keys = reasons.map((r) => r.key);
+  assert.ok(keys.includes("rpm"));
+  assert.ok(keys.includes("hs"));
+  assert.ok(keys.includes("strafe"));
+  assert.ok(keys.includes("recoil"));
+  assert.ok(keys.includes("adad"));
+  const lead = explainVsLeader({ id: 2, name: "Gun B", p: fast, ms: 480 }, { id: 2, name: "Gun B", p: fast, ms: 480 }, { range: 10, hp: 1000, hsr: 0 });
+  assert.ok(lead.some((r) => r.key === "btk" && r.anchor === "damage"));
 });

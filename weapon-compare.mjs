@@ -213,6 +213,111 @@ export function medianReach(values) {
   return xs.length % 2 ? xs[mid] : (xs[mid - 1] + xs[mid]) / 2;
 }
 
+/**
+ * Pure helper: plain-language reasons why `mine` ranks where it does against `leader`
+ * at { range, hp, hsr }, grounded in dense-advanced-infantry-guide.html mechanics.
+ * Returns [{ key, text, anchor }].
+ */
+export function explainVsLeader(mine, leader, { range = 20, hp = 1000, hsr = 0 } = {}) {
+  const out = [];
+  if (!mine || !leader || !mine.p || !leader.p) return out;
+  const isLeader = mine.id === leader.id || (mine.ms != null && leader.ms != null && Math.round(mine.ms) <= Math.round(leader.ms));
+  const mP = mine.p, lP = leader.p;
+  const mRpm = Math.round(effectiveRpm(mP)), lRpm = Math.round(effectiveRpm(lP));
+  const mBody = hitDamage(mP, range).body * (mP.pellets || 1);
+  const lBody = hitDamage(lP, range).body * (lP.pellets || 1);
+  const mStk = minShots(mP, { range, hp, head: hsr >= 50 });
+  const lStk = minShots(lP, { range, hp, head: hsr >= 50 });
+  const mBodyStk = minShots(mP, { range, hp });
+  const lBodyStk = minShots(lP, { range, hp });
+  const mHeadStk = minShots(mP, { range, hp, head: true });
+  const lHeadStk = minShots(lP, { range, hp, head: true });
+  const shotWord = hsr >= 50 ? "headshots" : "shots";
+
+  if (isLeader) {
+    if (mStk != null && mStk > 0) {
+      out.push({
+        key: "btk",
+        anchor: "damage",
+        text: `${mStk} ${shotWord} to kill (${Math.round(mBody)} body dmg/shot at ${range} m, ${mRpm} RPM).`,
+      });
+    }
+    if (mP.rangeMaxDmg > 0 && range <= mP.rangeMaxDmg) {
+      out.push({ key: "tier", anchor: "damage", text: `Still inside full-damage range (drops off after ${mP.rangeMaxDmg} m).` });
+    } else if (mP.rangeMinDmg > 0 && range < mP.rangeMinDmg) {
+      out.push({ key: "tier", anchor: "damage", text: `In damage falloff (${mP.rangeMaxDmg}–${mP.rangeMinDmg} m); loses dmg until ${mP.rangeMinDmg} m.` });
+    }
+  } else {
+    if (mStk != null && lStk != null && lStk !== mStk) {
+      const fewer = Math.abs(mStk - lStk);
+      out.push({
+        key: "btk",
+        anchor: "damage",
+        text: lStk < mStk
+          ? `${leader.name} needs ${fewer} fewer ${shotWord === "headshots" ? (fewer === 1 ? "headshot" : "headshots") : (fewer === 1 ? "shot" : "shots")} (${lStk} vs ${mStk}) at ${range} m (${Math.round(lBody)} vs ${Math.round(mBody)} body dmg).`
+          : `Fewer ${shotWord} to kill than ${leader.name} (${mStk} vs ${lStk}), but loses on fire rate or cadence.`,
+      });
+    }
+    if (Math.abs(lRpm - mRpm) >= 20) {
+      out.push({
+        key: "rpm",
+        anchor: "damage",
+        text: lRpm > mRpm
+          ? `${leader.name} fires faster (+${lRpm - mRpm} RPM: ${lRpm} vs ${mRpm}).`
+          : `Fires faster than ${leader.name} (+${mRpm - lRpm} RPM: ${mRpm} vs ${lRpm}), offset by damage per bullet.`,
+      });
+    }
+    if (hsr > 0 && mHeadStk != null && lHeadStk != null && mHeadStk !== lHeadStk) {
+      out.push({
+        key: "hs",
+        anchor: "aim",
+        text: lHeadStk < mHeadStk
+          ? `Headshot breakpoint: ${leader.name} kills in ${lHeadStk} headshots vs ${mHeadStk} (×${lP.hsMult} vs ×${mP.hsMult}).`
+          : `Stronger headshot breakpoint than ${leader.name} (${mHeadStk} vs ${lHeadStk} headshots).`,
+      });
+    }
+    if (mStk === lStk && mBodyStk === lBodyStk && Math.abs(lRpm - mRpm) < 20 && (lP.delayMs || 0) !== (mP.delayMs || 0)) {
+      out.push({
+        key: "windup",
+        anchor: "timing",
+        text: (mP.delayMs || 0) > (lP.delayMs || 0)
+          ? `Includes ${mP.delayMs} ms wind-up before the first shot.`
+          : `${leader.name} has ${lP.delayMs} ms wind-up before the first shot.`,
+      });
+    }
+  }
+
+  // Movement / hipfire & recoil context when available
+  const mT = mine.traits, lT = leader.traits;
+  if (mT && mT.strafeFree && (!lT || !lT.strafeFree)) {
+    out.push({ key: "strafe", anchor: "movement", text: "Edge: strafe-free ADS (no moving cone penalty)." });
+  } else if (!isLeader && lT && lT.strafeFree && mT && !mT.strafeFree) {
+    out.push({ key: "strafe", anchor: "movement", text: `${leader.name} is strafe-free while aiming (yours widens cone while moving).` });
+  }
+  if (mT && Number.isFinite(mT.hipM) && mT.hipM >= range && mT.hipM <= 25) {
+    out.push({ key: "hip", anchor: "grey", text: `Inside reliable hipfire reach (up to ~${Math.round(mT.hipM)} m).` });
+  }
+  if (mine.hMax != null && leader.hMax != null && Math.abs(mine.hMax - leader.hMax) >= 0.03) {
+    out.push({
+      key: "recoil",
+      anchor: "recoil",
+      text: mine.hMax < leader.hMax
+        ? `Tighter horizontal rattle (${mine.hMax.toFixed(2)}° vs ${leader.hMax.toFixed(2)}°) — easier to control in longer bursts.`
+        : `Wider horizontal rattle (${mine.hMax.toFixed(2)}° vs ${leader.hMax.toFixed(2)}°) — keep bursts shorter.`,
+    });
+  }
+  if (mine.free != null && leader.free != null && mine.free < NO_BLOOM && leader.free < NO_BLOOM && Math.abs(mine.free - leader.free) >= 1) {
+    out.push({
+      key: "adad",
+      anchor: "movement",
+      text: mine.free > leader.free
+        ? `More free still shots while strafing (${mine.free} vs ${leader.free} ADAD shots).`
+        : `${leader.name} gets more free still shots while strafing (${leader.free} vs ${mine.free}).`,
+    });
+  }
+  return out;
+}
+
 // ---------------------------------------------------------------- page --
 
 if (typeof document !== "undefined" && document.getElementById("wcTtk")) boot();
@@ -656,7 +761,24 @@ async function boot() {
 
   let sheetVersion = 0, sheetKey = "", fieldWorker = null;
   const fieldCache = new Map();
-  for (const id of ["wcPlan","wcMoving"]) $(id).addEventListener("change", () => invalidate("class"));
+  for (const id of ["wcSheetSim", "wcMoving"]) $(id).addEventListener("change", () => invalidate("class"));
+  document.querySelectorAll(".wc-preset[data-range]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const r = Math.max(0, Math.min(+$("wcRange").max || 100, +btn.dataset.range));
+      st.range = r;
+      $("wcRange").value = r;
+      paintLabels();
+      invalidate("range");
+    });
+  });
+
+  const hMaxOf = (w) => {
+    const r = recoilOf(w.id);
+    const fm = r && (r.adsFm || r.fm);
+    return fm && Number.isFinite(fm.recoil_horizontal_max) ? +fm.recoil_horizontal_max : null;
+  };
+  const explainItem = (w, ms) => ({ id: w.id, name: w.name, p: fpsP(w.p), ms, traits: stockTraits(w), hMax: hMaxOf(w), free: stockFree(w) });
+  const guideLink = (anchor) => `<a href="dense-advanced-infantry-guide.html#${esc(anchor)}">${esc(tr("wc.guideWhy", "Why? (Guide)"))}</a>`;
 
   function fieldCards(gun, races, hp) {
     const rows = races.map(race => classResult(race, gun.id))
@@ -676,12 +798,15 @@ async function boot() {
       const stats = tr("wc.fieldHit","Hit {hit}% · Headshots {head} of hits", {hit:pct(r.hit), head:r.head == null ? "–" : pct(r.head) + "%"});
       const baseline = Number.isFinite(r.stock) ? fmtMs(r.stock) : "–";
       const breakdown = names.map((name,k) => `<li>${esc(tr("wc.without","Without {part}",{part:name}))} · ${Number.isFinite(without[k]) ? fmtMs(without[k]) : "–"}</li>`).join("");
+      const why = explainVsLeader(explainItem(gun, ms), explainItem(leader.w, leader.ms), { range: r.range, hp, hsr: st.hsr });
+      const whyHtml = why.length ? `<ul class="wc-why-list">${why.map(x => `<li>${esc(x.text)} ${guideLink(x.anchor)}</li>`).join("")}</ul>` : "";
       return `<article${i === 0 ? ' class="wc-pick"' : ""}>
         <div class="wc-field-title"><strong>${fmtM(r.range)}</strong><b>#${rank}/${count} · ${fmtMs(ms)}</b></div>
         <small>${esc(difference)}</small>
         <p><b>${esc(names.join(" + ") || stock)}</b>${gain ? ` <em>${gain}</em>` : ""}</p>
         <p>${esc(technique(r))}</p>
         <small>${esc(stats)}</small>
+        ${whyHtml}
         <details class="wc-extra"><summary>${esc(tr("wc.compare","Compare weapons"))}</summary>
           <div>${esc(stock)} · ${baseline}</div>
           ${breakdown ? `<ul>${breakdown}</ul>` : ""}
@@ -769,11 +894,13 @@ async function boot() {
   $("wcSheet").addEventListener("toggle", () => invalidate("class"));
   async function refreshSheet() {
     const box = $("wcSheetRows");
-    const plan = $("wcPlan").value, moving = $("wcMoving").checked;
-    const ideal = plan === "ideal";
-    $("wcIdealNote").hidden = !ideal;
-    for (const id of ["wcFieldNote","wcModel","wcMovingLabel"]) $(id).hidden = ideal;
-    const key = $("wcSheet").open && recoil ? JSON.stringify([st.ids, st.hp, st.range, currentLang(), plan, moving]) : "";
+    const useSim = $("wcSheetSim").checked, moving = $("wcMoving").checked;
+    const plan = st.hsr >= 50 ? "head" : "chest";
+    document.querySelectorAll(".wc-preset[data-range]").forEach((b) => b.classList.toggle("wc-on", +b.dataset.range === st.range));
+    $("wcIdealNote").hidden = useSim;
+    for (const id of ["wcFieldNote","wcModel","wcMovingLabel"]) $(id).hidden = !useSim;
+    const fpsVal = st.fpsOn ? st.fps : 0;
+    const key = $("wcSheet").open && recoil ? JSON.stringify([st.ids, st.hp, st.range, st.acc, st.hsr, st.aim, fpsVal, currentLang(), useSim, moving]) : "";
     if (key === sheetKey) return;
     sheetKey = key;
     const version = ++sheetVersion;
@@ -782,58 +909,81 @@ async function boot() {
     $("wcSheetProgress").replaceChildren();
     box.replaceChildren();
     if (!key) return;
-    const ranges = [...new Set([10, 30, 60, st.range])];
-    const hp = st.hp, chosen = selected();
+    const hp = st.hp, acc = st.acc / 100, hsr = st.hsr / 100, range = st.range, chosen = selected();
     if (!chosen.length) { box.textContent = tr("wc.empty", "Add a weapon above."); return; }
-    if (!ideal) {
+    if (useSim) {
+      const ranges = [...new Set([10, 30, 60, range])];
       // Coalesce range-slider events before creating a new worker.
       await new Promise(resolve => setTimeout(resolve, 100));
       if (version === sheetVersion) await runField(chosen, ranges, hp, plan, moving, version);
       return;
     }
-    box.textContent = "…";
-    let html = "", start = performance.now();
-    const results = new Map();
-    for (const gun of chosen) {
-      const races = [];
-      const peers = byCat.get(gun.cat);
-      for (const w of peers) {
-        if (!results.has(w.id)) {
-          const options = builds(w), scores = [];
-          for (const range of ranges) for (const acc of [.3, .6, 1]) {
-            let ms = Infinity, names = [];
-            for (const b of options) {
-              const t = quantileMs(ttkDistribution(b.p, { range, hp, acc, hsr: 0, ...b.cone }));
-              if (t != null && Math.round(t * 1000) / 1000 < ms) { ms = Math.round(t * 1000) / 1000; names = b.names; }
-              if (performance.now() - start > 12) {
-                await new Promise(resolve => setTimeout(resolve, 0));
-                if (version !== sheetVersion) return;
-                start = performance.now();
-              }
-            }
-            scores.push({ w, range, acc, ms, names });
-          }
-          results.set(w.id, scores);
-        }
-        results.get(w.id).forEach((s,i) => (races[i] ||= []).push({ ...s, w: sheetWeapon(w) }));
+
+    // Live exact ranking at the user's current range, HP, accuracy, headshot rate, aim and FPS.
+    const quickRanges = [10, 30, 60];
+    const evalRanges = [...new Set([range, ...quickRanges])];
+    const raceCacheLocal = new Map();
+    const scoreAt = (w, r) => {
+      const p = fpsP(loadoutProfile(w.p, effectsOf(w), w.cat));
+      const cone = p.pellets > 1 ? coneFor(w.id, chosenAtt(w.id).length ? effectsOf(w) : []) : {};
+      const t = quantileMs(ttkDistribution(p, { range: r, hp, acc, hsr, ...cone }));
+      return t != null ? Math.round(t * 1000) / 1000 : Infinity;
+    };
+    const raceAt = (cat, r) => {
+      const rk = `${cat}|${r}`;
+      if (!raceCacheLocal.has(rk)) {
+        const peers = (byCat.get(cat) || []).map((w) => ({ w: sheetWeapon(w), ms: scoreAt(w, r) }));
+        raceCacheLocal.set(rk, peers);
       }
-      const rows = races.map(race => classResult(race, gun.id)).sort((a,b) =>
-        a.rank - b.rank || a.gap - b.gap || a.range - b.range || b.acc - a.acc);
-      html += `<h3>${esc(gun.name)} · ${esc(gun.cat)} · ${nf(hp)} HP</h3><div class="wc-scenarios">`;
-      for (const [index, row] of rows.entries()) {
-        if (index === 3) html += `</div><details class="wc-extra"><summary>${esc(tr("wc.moreCases","More setups"))} (${rows.length - 3})</summary><div class="wc-scenarios">`;
-        const { rank, gap, acc, range, names, ms, leader, count } = row;
-        const ids = rank > 1 && leader.w.id !== gun.id && Number.isFinite(leader.ms) ? [gun.id, leader.w.id] : [gun.id];
-        const url = stateToSearch({ ids, hp, range, acc: Math.round(acc*100), hsr: 0,
-          far: range > 100, att: { [leader.w.id]: leader.names, [gun.id]: names }, full: false });
-        const delta = rank === 1 ? tr("wc.classRow","Fastest in its class") :
-          Number.isFinite(ms) ? `+${nf(gap,1)} ms${leader.ms > 0 ? " (+" + nf(gap * 100 / leader.ms,1) + "%)" : ""} · ${leader.w.name} ${fmtMs(leader.ms)}` : tr("wc.noMedian","No median within 400 shots");
-        html += `<a href="${esc(url)}"><span>${fmtM(range)} · ${nf(acc*100)}% ${esc(tr("wc.acc","Accuracy"))}</span>
-          <strong>${Number.isFinite(ms) ? `#${rank}/${count} · ${fmtMs(ms)}` : "–"}</strong>
-          <span>${esc(names.join(" + ") || tr("wc.stock","Stock"))}</span><small>${esc(delta)}</small></a>`;
-      }
-      html += "</div></details>";
-    }
+      return raceCacheLocal.get(rk);
+    };
+    const modeNote = [
+      fmtM(range),
+      tr("wc.acc", "Accuracy") + " " + nf(st.acc) + "%",
+      st.hsr === 0 ? tr("wc.deep.body", "Body") : st.hsr === 100 ? tr("wc.deep.head", "Head") : tr("wc.headShare", "{n}% head", { n: nf(st.hsr) }),
+      nf(hp) + " HP",
+      hipAim() ? tr("wc.sim.hip", "Hip fire") : tr("wc.sim.ads", "Aiming down sights"),
+    ];
+    if (st.fpsOn) modeNote.push(nf(st.fps) + " FPS");
+
+    const html = chosen.map((gun) => {
+      const res = classResult(raceAt(gun.cat, range), gun.id);
+      const { rank, count, ms, gap, leader } = res;
+      const isLead = rank === 1 && Number.isFinite(ms);
+      const why = Number.isFinite(ms)
+        ? explainVsLeader(explainItem(gun, ms), explainItem(leader.w, leader.ms), { range, hp, hsr: st.hsr })
+        : [];
+      const whyList = why.length
+        ? `<ul class="wc-why-list">${why.map((x) => `<li>${esc(x.text)} ${guideLink(x.anchor)}</li>`).join("")}</ul>`
+        : "";
+      const delta = isLead
+        ? tr("wc.classRow", "Fastest in its class")
+        : Number.isFinite(ms)
+          ? `+${nf(gap, 1)} ms${leader.ms > 0 ? " (+" + nf(gap * 100 / leader.ms, 1) + "%)" : ""} · ${leader.w.name} (${fmtMs(leader.ms)})`
+          : tr("wc.noMedian", "No median within 400 shots");
+      const compareUrl = !isLead && leader.w.id !== gun.id && Number.isFinite(leader.ms)
+        ? stateToSearch({ ids: [gun.id, leader.w.id], hp, range, acc: st.acc, hsr: st.hsr, far: range > 100, aim: st.aim, fps: st.fps, fpsOn: st.fpsOn, full: st.full })
+        : null;
+      const strips = evalRanges.filter((r) => r !== range).map((r) => {
+        const sr = classResult(raceAt(gun.cat, r), gun.id);
+        return `<span>${fmtM(r)}: <b>${Number.isFinite(sr.ms) ? `#${sr.rank}/${sr.count}` : "–"}</b></span>`;
+      }).join("");
+      return `<article class="wc-why-card${isLead ? " wc-lead" : ""}">
+        <div class="wc-why-head">
+          <h3>${esc(gun.name)} <small class="wc-wmeta">· ${esc(gun.cat)}</small></h3>
+          <div class="wc-why-rank"><strong>${Number.isFinite(ms) ? `#${rank} / ${count}` : "–"}</strong> · ${esc(fmtMs(ms))}</div>
+        </div>
+        <div class="wc-why-sub">${esc(delta)} · ${esc(modeNote.join(" · "))}</div>
+        ${whyList}
+        <div class="wc-why-actions">
+          ${compareUrl ? `<a class="wc-btn" href="${esc(compareUrl)}">${esc(tr("wc.compareLeader", "Compare with {name}", { name: leader.w.name }))}</a>` : ""}
+          <a href="dense-advanced-infantry-guide.html#damage">${esc(tr("wc.guideDamage", "Damage tiers"))}</a>
+          <a href="dense-advanced-infantry-guide.html#recoil">${esc(tr("wc.guideRecoil", "Recoil guide"))}</a>
+          <a href="dense-advanced-infantry-guide.html#grey">${esc(tr("wc.guideGrey", "Hip vs ADS"))}</a>
+        </div>
+        <div class="wc-why-ranges">${strips}</div>
+      </article>`;
+    }).join("");
     box.innerHTML = html;
   }
 
@@ -975,8 +1125,9 @@ async function boot() {
       const s = cs[i];
       if (!s) return td("", "–");
       const cls = s.best > 0 && s.best >= s.r.top - 1e-9 ? "gold" : csBest != null && s.best === csBest ? "good" : "";
-      return td(cls, val(pct(s.best) + "%"),
-        tr("wc.rangeClass", "{pct}% against every {cat}, all body hits", { pct: pct(s.best), cat: w.cat }) + " · " + tr("wg.col.band", "Best range") + ": " + bandText(s.r, s));
+      const band = bandText(s.r, s);
+      return td(cls, val(pct(s.best) + "%", band !== "–" ? band : ""),
+        tr("wc.rangeClass", "{pct}% against every {cat}, all body hits", { pct: pct(s.best), cat: w.cat }) + " · " + tr("wg.col.band", "Best range") + ": " + band);
     }).join(""), "wc-v", tr("wc.classTip", "Share of the type's ranges where this weapon kills fastest of every weapon of its type: stock, all body hits, 1,000 health."));
     const tv = ws.map(traitsOf);
     if (tv.some(Boolean)) {
