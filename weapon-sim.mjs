@@ -11,7 +11,7 @@
 // the cone is filled. Those are constants here, labelled on the page.
 //
 // Units: angles in degrees, distances in metres, time in ms.
-import { hitDamage, PELLET_TARGET } from "./weapons-model.mjs?v=20261112-pellet1";
+import { hitDamage, PELLET_TARGET, DAMAGE_EPS } from "./weapons-model.mjs?v=20261219-quick1";
 
 export const STANCES = Object.freeze(["crouchStill", "standStill", "crouchMove", "standMove"]);
 // Census player_state ids: 0 Standing, 1 Crouching, 2 Running, 5 CrouchWalking
@@ -409,7 +409,7 @@ export function simulate(P, { burst = Infinity, distance = 20, hp = 1000 }, r, k
       if (P.splash && (zone || Math.hypot(x - TARGET.headX, y) <= P.splashR)) dealt += P.splash;
     }
     fired++; inBurst++; inPull++; magLeft--;
-    if (dealt >= hp) return { ttk: t, shots, fired };
+    if (dealt >= hp - DAMAGE_EPS) return { ttk: t, shots, fired };
     // kick, bloom
     const mult = inBurst === 1 ? P.first : 1;
     const v = rnd(rv, P.vMin, P.vMax) * mult;

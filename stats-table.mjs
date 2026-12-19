@@ -886,7 +886,7 @@ export function createStatsTable($) {
     const publicHtml = `
       <details class="stats-section stats-public"${publicStatsOpen ? " open" : ""}>
         <summary>${tr("stats.publicHead", "📊 Census / Fisu / Honu style")}</summary>
-        <div class="stats-table-wrap">
+        <div class="stats-table-wrap" tabindex="0">
           <table class="stats-table stats-table-transposed" data-stats-table="public">
             <thead><tr>${metricHead(publicCols, "public", statsSortState.public)}</tr></thead>
             <tbody>${playerRows(publicCols, pubSorted)}</tbody>
@@ -896,7 +896,7 @@ export function createStatsTable($) {
     if ($.els.statsPublic) $.els.statsPublic.innerHTML = publicHtml;
     $.els.stats.innerHTML = ($.els.statsPublic ? "" : publicHtml) + `
       <div class="stats-section stats-adjusted">
-        <div class="stats-table-wrap">
+        <div class="stats-table-wrap" tabindex="0">
           <table class="stats-table stats-table-transposed" data-stats-table="adjusted">
             <thead><tr>${metricHead(adjCols, "adjusted", statsSortState.adjusted)}</tr></thead>
             <tbody>${playerRows(adjCols, adjSorted)}</tbody>
@@ -917,6 +917,12 @@ export function createStatsTable($) {
     if (pubDet) pubDet.addEventListener("toggle", () => { publicStatsOpen = pubDet.open; });
 
     statsRoots.flatMap((r) => [...r.querySelectorAll("th.sortable")]).forEach((th) => {
+      th.tabIndex = 0;
+      th.addEventListener("keydown", (ev) => {
+        if (ev.key !== "Enter" && ev.key !== " ") return;
+        ev.preventDefault();
+        th.click();
+      });
       th.addEventListener("click", (ev) => {
         // A header inside a <details> must never toggle it (t339u).
         ev.stopPropagation();
@@ -939,6 +945,7 @@ export function createStatsTable($) {
         const tbl = inStats(`table[data-stats-table="${tableId}"]`);
         const newTh = tbl && [...tbl.querySelectorAll("th.sortable")].find((h) => h.getAttribute("data-sort") === key);
         if (newTh) keepSortedColumnVisible(newTh.closest(".stats-table-wrap"), newTh, prevLeft);
+        if (newTh && ev.detail === 0) newTh.focus({ preventScroll: true });
         // Phones have no hover: show the column's description for 5 s after a tap.
         if (newTh && isTouchUi()) showHeadTip(newTh.getAttribute("title"), newTh);
       });

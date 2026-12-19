@@ -18,11 +18,13 @@
       }
     } catch (e) {}
   </script>
+  <link rel="preload" href="site-layout.css?v=20261019-graph564" as="style" />
   <link rel="preload" href="assets/weapons/catalog.json" as="fetch" crossorigin />
   <link rel="preload" href="assets/weapons/profiles.json" as="fetch" crossorigin />
-  <link rel="preload" href="assets/weapons/recoil.json" as="fetch" crossorigin />
-  <link rel="stylesheet" href="styles.css?v=20261215-nav1" />
-  <link rel="stylesheet" href="weapon-compare.css?v=20261215-typename1" />
+  <link rel="preload" href="assets/weapons/cadence.json" as="fetch" crossorigin />
+  <link rel="modulepreload" href="weapon-compare.mjs?v=20261219-quick1" />
+  <link rel="stylesheet" href="styles.css?v=20261219-fit1" />
+  <link rel="stylesheet" href="weapon-compare.css?v=20261219-quick1" />
   <link rel="stylesheet" href="weapon-adad.css?v=20261201-dense1" />
 </head>
 <body class="site-page">
@@ -41,17 +43,23 @@
         <a href="privacy.html" class="sn-hide-m">🔒 Privacy</a>
     </nav>
   </header>
-  <main class="wc-wrap">
-    <!-- One weapons page (owner 2026-12-01 "scattered in different sections, too much text, make it dense"): the
-         weapon guide, the tier lists and the ADAD weapon table were folded into it. One header with the picker,
-         one settings bar for every number on the page, one table, two graphs, three folds. -->
+  <main class="wc-wrap" data-view="quick">
     <header class="wc-panel wc-head" aria-label="Choose weapons" data-i18n-aria-label="wc.pickAria">
-      <a class="wc-back" href="index.html" aria-label="Back to the stats" data-i18n-aria-label="wc.back">🔙</a>
-      <h1 data-i18n="wc.title">⚖️ Weapons</h1>
-      <select id="wcCat" class="wc-in" aria-label="Weapon type" data-i18n-aria-label="wc.catLabel"></select>
-      <input id="wcSearch" class="wc-in wc-search" type="text" list="wcList" autocomplete="off" spellcheck="false" placeholder="Type a weapon name…" aria-label="Add a weapon" data-i18n-placeholder="wc.search" data-i18n-aria-label="wc.add" />
-      <datalist id="wcList"></datalist>
-      <select id="langSelect" class="lang-select" title="Language" aria-label="Language" data-i18n-title="lang.label" data-i18n-aria-label="lang.label">
+      <h1 data-i18n="wc.compare">Compare weapons</h1>
+      <div class="wc-seg wc-views" role="group" aria-label="Comparison view" data-i18n-aria-label="wc.view">
+        <button type="button" class="wc-segbtn" id="wcQuick" aria-pressed="true" data-i18n="wc.quick">Quick compare</button>
+        <button type="button" class="wc-segbtn" id="wcFull" aria-pressed="false" data-i18n="wc.full">Detailed stats</button>
+      </div>
+      <form id="wcPicker" class="wc-picker">
+        <label class="wc-field"><span data-i18n="wc.catLabel">Weapon type</span>
+          <select id="wcCat" class="wc-in"></select></label>
+        <label class="wc-field wc-find"><span data-i18n="wc.add">Add a weapon</span>
+          <input id="wcSearch" class="wc-in wc-search" type="search" list="wcList" autocomplete="off" spellcheck="false" placeholder="Type a weapon name…" data-i18n-placeholder="wc.search" aria-describedby="wcMsg" /></label>
+        <datalist id="wcList"></datalist>
+        <button type="submit" class="wc-btn wc-add" data-i18n="wc.addBtn">Add</button>
+        <button type="button" class="wc-btn" id="wcClear" data-i18n="wc.clear">Clear all</button>
+      </form>
+      <select id="langSelect" class="lang-select" hidden title="Language" aria-label="Language" data-i18n-title="lang.label" data-i18n-aria-label="lang.label">
         <option value="en" selected>🇬🇧 English</option>
         <option value="ja">🇯🇵 日本語</option>
         <option value="ru">🇷🇺 Русский</option>
@@ -66,27 +74,36 @@
     </header>
 
     <section class="wc-panel wc-bar wc-sticky" aria-label="Accuracy, headshot rate, range and health" data-i18n-aria-label="wc.ctlAria">
-      <label class="wc-ctl"><span class="wc-ctl-h"><span data-i18n="wc.acc">Accuracy</span><b id="wcAccV">100%</b></span>
+      <label class="wc-ctl wc-quick-only"><span class="wc-ctl-h" data-i18n="wc.aimAt">Aim at</span>
+        <select class="wc-in" id="wcHit">
+          <option value="0" data-i18n="wc.deep.body">Body</option>
+          <option value="100" data-i18n="wc.deep.head">Head</option>
+          <option value="custom" hidden></option>
+        </select>
+      </label>
+      <label class="wc-ctl wc-detail"><span class="wc-ctl-h"><span data-i18n="wc.acc">Accuracy</span><b id="wcAccV">100%</b></span>
         <input id="wcAcc" type="range" min="10" max="100" step="1" value="100" data-i18n-title="wc.accTip" title="Share of shots (pellets) that hit the target." /></label>
-      <label class="wc-ctl"><span class="wc-ctl-h"><span data-i18n="wc.hsr">Headshot rate</span><b id="wcHsrV">100%</b></span>
+      <label class="wc-ctl wc-detail"><span class="wc-ctl-h"><span data-i18n="wc.hsr">Headshot rate</span><b id="wcHsrV">100%</b></span>
         <input id="wcHsr" type="range" min="0" max="100" step="1" value="100" data-i18n-title="wc.hsrTip2" title="Share of shots aimed at the head; the rest are aimed at the chest." /></label>
       <div class="wc-ctl wc-ctl-range"><span class="wc-ctl-h"><label for="wcRange" data-i18n="wc.rangeShort">Range</label><b id="wcRangeV">20 m</b></span>
         <span class="wc-ctl-row"><input id="wcRange" type="range" min="0" max="100" step="1" value="20" />
           <label class="wc-mini" data-i18n-title="wc.far500" title="Up to 500 m (snipers)"><input id="wcFar" type="checkbox" /><span id="wcFarV">500 m</span></label></span></div>
       <label class="wc-ctl wc-ctl-s"><span class="wc-ctl-h" data-i18n="wc.hp">Target health</span>
-        <select id="wcHp" class="wc-in" data-i18n-title="wc.hpTip" title="Total health to take down. 500 for a plain soldier, 1000 for one with extra shield or armor."></select></label>
-      <div class="wc-ctl wc-ctl-s"><span class="wc-ctl-h" data-i18n="wc.sim.aim">Aim</span><div class="wc-seg" id="wcSimAim" role="radiogroup" aria-label="Aim" data-i18n-aria-label="wc.sim.aim"></div></div>
-      <div class="wc-ctl wc-ctl-s"><span class="wc-ctl-h" data-i18n="wc.sim.stance">Stance</span><div class="wc-seg" id="wcSimStance" role="radiogroup" aria-label="Stance" data-i18n-aria-label="wc.sim.stance"></div></div>
-      <label class="wc-ctl wc-ctl-s"><span class="wc-ctl-h">FPS</span><select id="wcFps" class="wc-in"></select></label>
+        <select id="wcHp" class="wc-in" data-i18n-title="wc.hpTip" title="Health and shields combined."></select></label>
+      <div class="wc-ctl wc-ctl-s wc-detail"><span class="wc-ctl-h" data-i18n="wc.sim.aim">Aim</span><div class="wc-seg" id="wcSimAim" role="radiogroup" aria-label="Aim" data-i18n-aria-label="wc.sim.aim"></div></div>
+      <div class="wc-ctl wc-ctl-s wc-detail"><span class="wc-ctl-h" data-i18n="wc.sim.stance">Stance</span><div class="wc-seg" id="wcSimStance" role="radiogroup" aria-label="Stance" data-i18n-aria-label="wc.sim.stance"></div></div>
+      <label class="wc-ctl wc-ctl-s wc-detail"><span class="wc-ctl-h">FPS</span><select id="wcFps" class="wc-in"></select></label>
     </section>
 
     <div id="wcStatus" class="wc-msg" role="status" data-i18n="wc.loading">Loading weapon data…</div>
 
+    <div class="wc-msg" id="wcDataStatus" role="status" hidden></div>
     <section class="wc-panel wc-statbox" aria-label="Weapon stats" data-i18n-aria-label="wc.h.stats">
-      <div id="wcTable" class="ranks-table-wrap wc-table-wrap" aria-live="polite"></div>
+      <div id="wcSummary" role="status" aria-atomic="true" hidden></div>
+      <div id="wcTable" class="ranks-table-wrap wc-table-wrap" tabindex="0" role="region" aria-label="Weapon stats" data-i18n-aria-label="wc.h.stats"></div>
     </section>
 
-    <div class="wc-grid2">
+    <div class="wc-grid2 wc-detail">
       <section class="wc-panel">
         <div class="wc-panel-head"><h2 data-i18n="wc.deep.ttk">Time to kill</h2>
           <div class="wc-seg" role="tablist" aria-label="Time to kill" data-i18n-aria-label="wc.deep.ttk">
@@ -110,7 +127,7 @@
         <select id="wcClassCat" class="wc-in" aria-label="Weapon type" data-i18n-aria-label="wc.catLabel"></select>
         <span id="wcClassNote" class="wc-dim"></span>
       </div>
-      <div class="ranks-table-wrap wc-table-wrap wc-classwrap"><table class="ranks-table wc-class" id="wcClass"></table></div>
+      <div class="ranks-table-wrap wc-table-wrap wc-classwrap" tabindex="0" role="region" aria-label="Weapon rankings" data-i18n-aria-label="wc.class.sum"><table class="ranks-table wc-class" id="wcClass"></table></div>
     </details>
 
     <details class="wc-panel dist-section wc-fold" id="wcTools">
@@ -168,6 +185,7 @@
     <details class="wc-panel dist-section wc-fold wc-how">
       <summary><span data-i18n="wc.how.h">How this is calculated</span></summary>
       <ul>
+        <li data-i18n="wc.explanation">Time starts when you pull the trigger. The table shows the median time and number of shots needed to defeat the target. Lower times are faster.</li>
         <li data-i18n="wc.how.hs">Headshot rate is the share of shots aimed at the head; the rest are aimed at the chest. The graphs count every hit where it was aimed; in the simulator the cone and recoil can still push a shot off.</li>
         <li data-i18n="wc.how.2b">Time to kill counts from the trigger pull. Weapons that wind up (NSX Yumi, NSX Kuwa) fire their first shot after the wind-up; burst weapons wait between bursts. A reload is added after every full magazine.</li>
         <li data-i18n="wc.how.4b">The graphs leave out recoil, bloom and armor. The simulator adds recoil and bloom, not armor.</li>
@@ -199,7 +217,7 @@
     <div class="wc-zoomhead"><b id="wcZoomH"></b><button type="button" class="wc-btn" id="wcZoomClose" data-i18n="wc.sim.zoomClose">Close</button></div>
     <div id="wcZoomBody"></div>
   </dialog>
-  <script type="module" src="weapon-compare.mjs?v=20261217-sec1"></script>
+  <script type="module" src="weapon-compare.mjs?v=20261219-quick1"></script>
   <script type="module" src="page-settings.mjs"></script>
 </body>
 </html>

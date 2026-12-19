@@ -302,3 +302,37 @@ test("deep dive bands are Dorf's reference tables, ordered and growing", () => {
   const mid = deepBands(28);
   assert.ok(mid.green > 622.3 && mid.green < 656.1, `interpolated green at 28 m: ${mid.green}`);
 });
+
+
+test("ideal and accumulated hit damage agree at falloff boundaries across the catalog", () => {
+  const read = (name) => JSON.parse(readFileSync(new URL(`../assets/weapons/${name}.json`, import.meta.url), "utf8"));
+  const { profiles } = read("profiles"), { items } = read("catalog"), { cadence } = read("cadence");
+  for (const [id, tuple] of Object.entries(profiles)) {
+    const p = withCadence(toProfile(tuple), cadence[id], items[id]?.[0]);
+    if (!p) continue;
+    for (let range = 0; range <= 100; range++) for (const hp of [500, 750, 1000]) for (const head of [true, false]) {
+      const opts = { range, hp, head, hsr: Number(head) };
+      assert.equal(medianTtk(p, opts), idealTtk(p, opts), `${id} at ${range} m, ${hp} hp, head=${head}`);
+    }
+  }
+  // Enough to correct float noise, too small to turn a real near miss into a kill.
+  assert.equal(minShots(AR, { range: 56, hp: 1000 }), 8);
+});
+
+test("ties use the actual fastest time independently of weapon order", () => {
+  for (const order of [[100.8, 100.4, 100], [100, 100.4, 100.8], [100.4, 100, 100.8]]) {
+    assert.deepEqual(winnerStrip(order.map((v) => [v])), [-1]);
+  }
+  assert.deepEqual(winnerStrip([[0, 0, null], [null, 0, 2]]), [0, -1, 1]);
+});
+
+test("pellet convolution preserves the mixed-hit distribution and long-range misses", () => {
+  const gun = toProfile([260, 6, 2600, 112, 50, 5, 20, 1.5, 6, "auto"]);
+  const opts = { hp: 1000, spread: 3.5, cof: .15, acc: .7, hsr: .3 };
+  const nearShot = ttkDistribution(gun, { ...opts, range: 11 });
+  near(nearShot.cdf[2], .2892954824580788, 1e-12);
+  const far = ttkDistribution(gun, { ...opts, range: 100 });
+  near(far.cdf[100], .026163008517008587, 1e-12);
+  near(far.cdf[200], .8548189876552675, 1e-12);
+  assert.equal(quantileMs(ttkDistribution(gun, { ...opts, acc: 0 })), null);
+});

@@ -51,7 +51,7 @@ for (const [file, active] of Object.entries(PAGES)) {
     const actives = [...nav.matchAll(/<a href="([^"]+)" class="[^"]*\bsn-active\b[^"]*">/g)].map((m) => m[1]);
     assert.deepEqual(actives, active ? [active] : [], "active section");
     if (html.includes("styles.css?v=")) {
-      assert.ok(html.includes("styles.css?v=20261215-nav1"), "styles.css pin bumped");
+      assert.ok(html.includes("styles.css?v=20261219-fit1"), "styles.css pin bumped");
     }
   });
 }

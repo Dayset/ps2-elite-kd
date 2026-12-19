@@ -37,12 +37,12 @@ import {
 import { formatClock, fmtNum, slugKey, bareName, parseNames, namesEqualIgnoreCase, namesSetKey, niceLinTicks, niceNum, niceLogTicks, formatTick, escapeHtml, makeAbortError, isAbortError, checkAborted, readJsonLS, writeJsonLS } from "./app-util.mjs?v=20261217-sec2";
 import { createAnalyze } from "./analyze.mjs?v=20261217-sec2";
 import { createShareAdd } from "./share-add.mjs?v=20261217-sec2";
-import { createSharedIndex } from "./shared-index.mjs?v=20261217-twins2";
+import { createSharedIndex } from "./shared-index.mjs?v=20261219-fit1";
 import { createNamesField } from "./names-field.mjs?v=20261217-sec2";
 import { initFactionPanel } from "./faction-panel.mjs?v=20261217-sec2";
 import { initServerPanel } from "./server-panel.mjs?v=20261217-sec2";
 import { createOutfitRoster, canTakeName as canTakeNameRule, OUTFIT_MAX_NAMES } from "./outfit-tags.mjs?v=20261217-sec2";
-import { createStatsTable } from "./stats-table.mjs?v=20261217-twins2";
+import { createStatsTable } from "./stats-table.mjs?v=20261219-fit1";
 import { createChartWave } from "./chart-wave.mjs?v=20261217-sec2";
 import { createChart } from "./chart.mjs?v=20261217-sec2";
 import { createLoader } from "./loader.mjs?v=20261217-sec2";
