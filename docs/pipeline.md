@@ -14,6 +14,7 @@ The player database (`data/`, `data-ps/`) lives on Cloudflare R2 (bucket `ps2-el
 | `scripts/r2-sync.mjs`, `.github/actions/r2-pull` | Every data job pulls `data/` and `data-ps/` from R2 first (a cached copy plus only the changed files), and `scripts/ci-commit-push.sh` saves its changes back to R2. Nothing is committed to git. Jobs that run at the same time keep each other's files. |
 | `.github/workflows/data-edits.yml` | A `data/` or `data-ps/` file added or changed in a commit pushed to `main` (a hand fix) is uploaded to R2. Deleting a file in git doesn't delete it on R2. |
 | `data-cdn.js` | Loaded first on every page that reads data: the page's fetches of `data/…` and `data-ps/…` go to R2 first, with the site's copy as the fallback. |
+| `.github/workflows/base-sides.yml`, `scripts/build-base-sides.mjs` | Daily: adds the cache Worker's stored base rosters to `data/base-sides.json`, the average ⚔️ iVi and 🪳 Zerg of attackers and defenders per base (map Oracle, ⚔️ Live fights). No Census or Honu calls. |
 
 Since 2026-12-15 git keeps only `data/hidden.json`, `data-ps/hidden.json` (owner-edited) and `data/ghost-model.mjs` (the fallback for `chart.mjs`, which loads the current model from R2). To work with current data locally, run `CENSUS_PROXY_KEY=… node scripts/r2-sync.mjs --pull` (the Worker only serves keyless reads to the site). Don't `git add` the pulled files: they belong on R2.
 

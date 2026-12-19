@@ -2,7 +2,7 @@
 import { S, FACS, COLOR, esc, $, stars, mins, bar, pct1, det, info, wide, syncDetails, PHONE_MQ } from "./state.js?v=20261018-scrub2";
 import { get, names } from "./api.js?v=20261217-sec1";
 import { resolveApiBase } from "./api-base.js?v=20261217-sec1";
-import { drawMap, highlightBase, recolorMap } from "./map.js?v=20261217-sec1";
+import { drawMap, highlightBase, recolorMap } from "./map.js?v=20261218-bs1";
 import { chart, chartHover } from "./chart.js?v=20261024-i18n1";
 import { lockCard, lockTick } from "./lock.js?v=20261024-i18n1";
 import { commander, commanderIdle } from "./commander.js?v=20261217-sec1";
@@ -14,12 +14,12 @@ import { reportPanel } from "./players.js?v=20261217-sec1";
 import { benchPanel, initResults, refreshHistory, renderHist, finalNum, finalUnit } from "./results.js?v=20261217-sec1";
 import { renderAlertSkill } from "./skill-foot.js?v=20261102-globfoot1";
 import { initAuth } from "./auth.js?v=20261217-sec1";
-import { initLocate } from "./locate.js?v=20261217-sec1";
+import { initLocate } from "./locate.js?v=20261218-bs1";
 import { enhance, onSectionExpand, refreshSummary } from "./collapse.js?v=20261026-pulse1";
 import { t as tr, ready } from "../../i18n.mjs";
 import { patchLine, kindName, kindNoteHtml, facilityCmdHtml } from "./other.js?v=20261215-usual1";
 import { maintNotice, when, schedState, lastOnline, plannedDown, STATUS_URL } from "./maint.js?v=20261101-int1";
-import { fightsCard, popLiveLine } from "./fights.js?v=20261217-sec1";
+import { fightsCard, popLiveLine } from "./fights.js?v=20261218-bs1";
 await ready;   // #73: the language file is in before anything renders
 document.title = tr("or.title", "PS2MapOracle — live PlanetSide 2 alert win chances");
 

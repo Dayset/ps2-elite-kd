@@ -6,6 +6,7 @@
 import { FACS, COLOR, esc } from "./state.js?v=20261018-scrub2";
 import { t as tr } from "../../i18n.mjs";
 import { spawnLine } from "../../forward-spawns.mjs?v=20261030-sp3";
+import { baseAvg } from "../../base-sides.mjs?v=20261218-bs1";
 
 export const FIGHTS_SHOWN = 3; // top 3 only (owner 2026-10-30): less to read
 export const CAPS_SHOWN = 5;
@@ -90,6 +91,23 @@ export function scoreboard(f, nm) {
   return `<details class="fsb" data-sb="${esc(nm)}"${SB_OPEN.has(nm) ? " open" : ""}><summary title="${esc(tip)}">${tr("or.f.sb", "👥 Top 3")}</summary><ol>${li}</ol></details>`;
 }
 
+/** 🏰 data/base-sides.json (daily job, base-sides.mjs), read once; null until it lands (the next minute's redraw shows it). */
+let sides = null, sidesP = null;
+export function baseSides(d) {
+  if (d !== undefined) sides = d;
+  else if (!sidesP && typeof fetch === "function") sidesP = fetch("../data/base-sides.json").then((r) => (r.ok ? r.json() : null)).then((j) => { sides = j; }, () => {});
+  return sides;
+}
+
+/** 🏰 One line under a fight (owner 2026-12-18): average ⚔️ iVi and 🪳 Zerg of attackers vs defenders at this base, from its past captures / defenses. */
+export function sidesLine(fid, data = baseSides()) {
+  const a = baseAvg(data && data.bases && data.bases[String(fid)]);
+  if (!a || (a.att.ivi == null && a.def.ivi == null && a.att.zerg == null && a.def.zerg == null)) return "";
+  const v = (x) => (x == null ? "–" : String(x));
+  const tip = tr("or.f.sidesTip", "Average ⚔️ iVi and 🪳 Zerg of the players seen at this base when it was captured ({c}) or held ({d}): attackers vs defenders (defenders = the owner before the flip). From the site's stored base rosters and stats; – when unknown. Not used in the win chances.", { c: a.caps, d: a.defs });
+  return `<div class="fsides note" title="${esc(tip)}">${tr("or.f.sides", "🏰 Att ⚔️{ai} 🪳{az} · Def ⚔️{di} 🪳{dz}", { ai: v(a.att.ivi), az: v(a.att.zerg), di: v(a.def.ivi), dz: v(a.def.zerg) })}</div>`;
+}
+
 export function fightsCard(s, fac = null, nowS = Math.floor(Date.now() / 1000), ctfNames = null) {
   if (!s || !Array.isArray(s.fights)) return "";
   const list = s.fights.filter((f) => { const g = fightGoneAt(f, s); return g == null || nowS < g; }).filter((f) => !fac || (f.n && f.n[fac] > 0)).filter((f) => !ctfNames || !ctfNames.has(f.name || `#${f.fid}`)).slice(0, FIGHTS_SHOWN);
@@ -114,7 +132,7 @@ export function fightsCard(s, fac = null, nowS = Math.floor(Date.now() / 1000), 
     const gone = fightGoneAt(f, s);
     return `<li data-base="${esc(nm)}"${gone != null ? ` data-gone="${gone}"` : ""}><div class="fhead"><span class="blink" tabindex="0" role="button" data-base="${esc(nm)}">${esc(nm)}</span>${own}${cap}${flag}</div>` +
       `<div class="track fbar" aria-hidden="true">${seg}</div>${spw}` +
-      `<div class="fnum" title="${esc(tr("or.f.players", "~{n} players", { n: tot }))}">${nums || "·"}<span class="note">${kl}</span></div>${scoreboard(f, nm)}</li>`;
+      `<div class="fnum" title="${esc(tr("or.f.players", "~{n} players", { n: tot }))}">${nums || "·"}<span class="note">${kl}</span></div>${sidesLine(f.fid)}${scoreboard(f, nm)}</li>`;
   }).join("");
   const body = list.length ? `<ul class="fights">${rows}</ul>` : `<div class="note">${s.fights_live === false ? tr("or.f.off", "Live stream reconnecting: fights show up within a minute.") : fac ? tr("or.f.noneFac", "No big fights for {f} right now.", { f: fac }) : tr("or.f.none", "No big fights right now.")}</div>`;
   // Owner 2026-10-30: no "Recent captures" list and no footer note here; the note is the heading's hover.
