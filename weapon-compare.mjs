@@ -195,6 +195,16 @@ export function comparisonState(search, known) {
   return st;
 }
 
+export function classResult(race, id) {
+  const mine = race.find(x => x.w.id === id);
+  const leader = race.reduce((a,b) => b.ms < a.ms ? b : a);
+  // Cosmetic twins with the same performance take one place.
+  const distinct = new Map(race.map(x => [twinRaceKey(x), x]));
+  const rank = Number.isFinite(mine.ms) ? 1 + [...distinct.values()].filter(x => x.ms < mine.ms).length : Infinity;
+  return { ...mine, leader, rank, count: distinct.size, gap: Number.isFinite(mine.ms) ? mine.ms - leader.ms : Infinity };
+}
+const twinRaceKey = x => JSON.stringify([x.w.raw, x.ms]);
+
 export function medianReach(values) {
   const xs = values.filter(Number.isFinite).sort((a, b) => a - b);
   if (!xs.length) return null;
@@ -449,7 +459,7 @@ async function boot() {
     const tool = sim || dirty.has("tools");
     dirty.clear();
     const needSpread = selected().some((w) => w.p.pellets > 1 || chosenAtt(w.id).length);
-    const needRecoil = needSpread || st.full || $("wcClassBox").open || $("wcTools").open;
+    const needRecoil = $("wcSheet").open || needSpread || st.full || $("wcClassBox").open || $("wcTools").open;
     if (needRecoil && !recoil) loadRecoil();
     $("wcDataStatus").hidden = !needRecoil || !!recoil;
     if (range || !calc) compute();
@@ -458,6 +468,7 @@ async function boot() {
       chartH = CH; drawWays(); drawTtk(); drawCdf(); fitTtk();
     }
     if (cls && recoil) renderClass();
+    if (cls) refreshSheet();
     if (tool && $("wcTools").open) paintTools();
     // Submit all visible jobs together. The worker discards superseded requests.
     if (recoil && (sim || charts || tool) && (st.full || $("wcTools").open)) {
@@ -606,6 +617,84 @@ async function boot() {
   }
   // cosmetic twins (same faction, profile, rhythm and cones) fold into one row of the class ranking
   const twinKey = (w) => { const t = stockTraits(w); return w.raw + "|" + (t ? t.ways.map((x) => x.cone).join(",") : ""); };
+
+  // Evaluate all available slot combinations once per weapon. Combinations
+  // with identical damage, timing and pellet geometry share a calculation.
+  function builds(w) {
+    const slots = attsOf(w.id), desc = descsOf(w.id), rec = recoilOf(w.id);
+    let sets = [[]];
+    for (const slot of SLOTS) {
+      sets = sets.flatMap(a => [a, ...(slots[slot] || []).map(n => [...a, n])]);
+    }
+    const unique = new Map();
+    for (const names of sets.sort((a,b) => a.length - b.length)) {
+      const effects = loadoutEffects(names, desc, w.name, false);
+      const p = loadoutProfile(w.p, effects, w.cat);
+      const cone = p.pellets > 1 ? pelletConeOf(loadoutRec(rec, effects, false), false, effects) : {};
+      const key = JSON.stringify([p, cone]);
+      if (!unique.has(key)) unique.set(key, { names, p, cone });
+    }
+    return [...unique.values()];
+  }
+
+  let sheetVersion = 0, sheetKey = "";
+  $("wcSheet").addEventListener("toggle", () => invalidate("class"));
+  async function refreshSheet() {
+    const box = $("wcSheetRows");
+    const key = $("wcSheet").open && recoil ? JSON.stringify([st.ids, st.hp, st.range, currentLang()]) : "";
+    if (key === sheetKey) return;
+    sheetKey = key;
+    const version = ++sheetVersion;
+    box.replaceChildren();
+    if (!key) return;
+    const ranges = [...new Set([10, 30, 60, st.range])];
+    const hp = st.hp, chosen = selected();
+    if (!chosen.length) { box.textContent = tr("wc.empty", "Add a weapon above."); return; }
+    box.textContent = "…";
+    let html = "", start = performance.now();
+    const results = new Map();
+    for (const gun of chosen) {
+      const races = [];
+      const peers = byCat.get(gun.cat);
+      for (const w of peers) {
+        if (!results.has(w.id)) {
+          const options = builds(w), scores = [];
+          for (const range of ranges) for (const acc of [.3, .6, 1]) {
+            let ms = Infinity, names = [];
+            for (const b of options) {
+              const t = quantileMs(ttkDistribution(b.p, { range, hp, acc, hsr: 0, ...b.cone }));
+              if (t != null && Math.round(t * 1000) / 1000 < ms) { ms = Math.round(t * 1000) / 1000; names = b.names; }
+              if (performance.now() - start > 12) {
+                await new Promise(resolve => setTimeout(resolve, 0));
+                if (version !== sheetVersion) return;
+                start = performance.now();
+              }
+            }
+            scores.push({ w, range, acc, ms, names });
+          }
+          results.set(w.id, scores);
+        }
+        results.get(w.id).forEach((s,i) => (races[i] ||= []).push(s));
+      }
+      const rows = races.map(race => classResult(race, gun.id)).sort((a,b) =>
+        a.rank - b.rank || a.gap - b.gap || a.range - b.range || b.acc - a.acc);
+      html += `<h3>${esc(gun.name)} · ${esc(gun.cat)} · ${nf(hp)} HP</h3><div class="wc-scenarios">`;
+      for (const [index, row] of rows.entries()) {
+        if (index === 3) html += `</div><details class="wc-extra"><summary>${esc(tr("wc.moreCases","More setups"))} (${rows.length - 3})</summary><div class="wc-scenarios">`;
+        const { rank, gap, acc, range, names, ms, leader, count } = row;
+        const ids = rank > 1 && leader.w.id !== gun.id && Number.isFinite(leader.ms) ? [gun.id, leader.w.id] : [gun.id];
+        const url = stateToSearch({ ids, hp, range, acc: Math.round(acc*100), hsr: 0,
+          far: range > 100, att: { [leader.w.id]: leader.names, [gun.id]: names }, full: false });
+        const delta = rank === 1 ? tr("wc.classRow","Fastest in its class") :
+          Number.isFinite(ms) ? `+${nf(gap,1)} ms${leader.ms > 0 ? " (+" + nf(gap * 100 / leader.ms,1) + "%)" : ""} · ${leader.w.name} ${fmtMs(leader.ms)}` : tr("wc.noMedian","No median within 400 shots");
+        html += `<a href="${esc(url)}"><span>${fmtM(range)} · ${nf(acc*100)}% ${esc(tr("wc.acc","Accuracy"))}</span>
+          <strong>${Number.isFinite(ms) ? `#${rank}/${count} · ${fmtMs(ms)}` : "–"}</strong>
+          <span>${esc(names.join(" + ") || tr("wc.stock","Stock"))}</span><small>${esc(delta)}</small></a>`;
+      }
+      html += "</div></details>";
+    }
+    box.innerHTML = html;
+  }
 
   // ------------------------------------------------------------ the table --
   const deg = (v) => tr("wc.deg", "{v}°", { v: nf(v, 2) });

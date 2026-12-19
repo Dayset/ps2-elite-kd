@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, existsSync } from "node:fs";
-import { parseState, comparisonState, medianReach, stateToSearch, niceTicks, viewMax, rangeStep, MAX_WEAPONS, MAX_RANGE, attList, burstRowsShown, resPresetFor, fpsOptions, FPS_STEPS, waysRows, WAYS, rankClassRows, nearestIndex } from "../weapon-compare.mjs";
+import { classResult, parseState, comparisonState, medianReach, stateToSearch, niceTicks, viewMax, rangeStep, MAX_WEAPONS, MAX_RANGE, attList, burstRowsShown, resPresetFor, fpsOptions, FPS_STEPS, waysRows, WAYS, rankClassRows, nearestIndex } from "../weapon-compare.mjs";
 
 const read = (p) => readFileSync(new URL("../" + p, import.meta.url), "utf8");
 
@@ -249,4 +249,18 @@ test("default weapon view defers the large file and provides labeled quick contr
   for (const id of ["wcQuick", "wcFull", "wcPicker", "wcHit", "wcSummary", "wcClear"]) assert.ok(html.includes(`id="${id}"`));
   assert.match(html, /id="wcSummary" role="status"/);
   assert.match(html, /class="wc-wrap" data-view="quick"/);
+});
+
+test("class sheet compares optimized times, shares ties and counts cosmetic twins once", () => {
+  const race = [300, 300, 360, 360, 400, Infinity].map((ms, id) =>
+    ({ w: { id, raw: id === 1 ? "0" : String(id) }, ms }));
+  const second = classResult(race, 2);
+  assert.equal(second.rank, 2);
+  assert.equal(second.count, 5);
+  assert.equal(second.leader.w.id, 0);
+  assert.equal(second.gap, 60);
+  assert.equal(classResult(race, 3).rank, 2);
+  assert.equal(classResult(race, 4).rank, 4);
+  assert.equal(classResult(race, 5).rank, Infinity);
+  assert.equal(classResult(race.slice(-1), 5).gap, Infinity);
 });

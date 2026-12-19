@@ -21,36 +21,36 @@
          dark by default like every other page, light only when picked. */
       :root {
         color-scheme: dark;
-        --bg: #101215;
-        --surface: #181b1f;
-        --surface-2: #20242a;
-        --ink: #e8eaec;
-        --ink-2: #b6bcc4;
-        --ink-3: #8b929d;
-        --line: #2e333b;
-        --accent: #e07b3f;
-        --accent-soft: #3a2718;
+        --bg: #202020;
+        --surface: #14161a;
+        --surface-2: #1e2430;
+        --ink: #f2f0ea;
+        --ink-2: #c8c6c0;
+        --ink-3: #a6abb3;
+        --line: #2a2e36;
+        --accent: #9fd4ee;
+        --accent-soft: #1e2a3a;
         --good: #5cb87e;
         --warn: #d9a84e;
         --bad: #e06a5c;
-        --code-bg: #20242a;
+        --code-bg: #1e2430;
         --shadow: 0 1px 2px rgba(0, 0, 0, .35);
       }
       html[data-theme="light"] {
         color-scheme: light;
-        --bg: #f4f4f2;
-        --surface: #ffffff;
-        --surface-2: #ececea;
-        --ink: #17191c;
-        --ink-2: #454a52;
-        --ink-3: #6d747e;
-        --line: #d6d8d3;
-        --accent: #b34a12;
-        --accent-soft: #f6e3d8;
+        --bg: #f0ebe3;
+        --surface: #e8e1d4;
+        --surface-2: #f7f3eb;
+        --ink: #1c1914;
+        --ink-2: #4a453c;
+        --ink-3: #595246;
+        --line: #c9bfb0;
+        --accent: #205b78;
+        --accent-soft: #e0d6c6;
         --good: #1e6b3a;
         --warn: #8a5a00;
         --bad: #a02318;
-        --code-bg: #ececea;
+        --code-bg: #f7f3eb;
         --shadow: 0 1px 2px rgba(20, 24, 30, .08);
       }
       /* Site token aliases for page-settings.mjs (⚙️ panel). */
@@ -317,6 +317,24 @@
         nav.toc a { border: 1px solid var(--line); background: var(--surface); }
         .cols { grid-template-columns: 1fr; }
       }
+    </style>
+  <link rel="stylesheet" href="site-layout.css?v=20261019-graph564">
+    <style>
+      body { width:100%; max-width:var(--page-w); margin:0 auto; padding:1rem var(--page-gutter) 2rem; }
+      .wrap { padding-inline:0; margin-inline:0; max-width:none; }
+      .site-nav { font:normal 1rem "Segoe UI",system-ui,sans-serif; }
+      .site-nav a { border-top:2px solid transparent; }
+      @media(min-width:1400px) { html {font-size:var(--site-root)} body {min-width:min(100%,72rem)} }
+      @media(hover:hover) and (pointer:fine) and (min-width:1400px) {
+        html:not(.no-bg-image) {background:var(--bg) url(assets/site-bg.webp) center/100% no-repeat fixed}
+        body {background:transparent} .wrap {background:var(--bg);padding-inline:1rem}
+      }
+      @media(max-width:760px) {
+        .site-nav {justify-content:center;padding-inline:.15rem}
+        .site-nav a {padding:.65rem .38rem}
+        .site-nav .sn-brand {display:none}
+      }
+      @media(max-width:1024px) { body {padding:0 .75rem .75rem} }
     </style>
   </head>
   <body>
