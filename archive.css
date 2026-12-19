@@ -1,7 +1,7 @@
 /* Archive section (2026-11-09, archive1). One panel shape for every block, same tokens
  * as the rest of the site (styles.css). Article pages are long reads: comfortable
  * measure, generous line height, tables that scroll instead of overflowing. */
-.arc-wrap { --arc-gap: 12px; --arc-pad: 14px; max-width: 960px; margin: 0 auto; padding: 0 16px 16px; display: flex; flex-direction: column; gap: var(--arc-gap); }
+.arc-wrap { --arc-gap: 12px; --arc-pad: 14px; max-width: none; margin: 0 auto; padding: 0 0 16px; display: flex; flex-direction: column; gap: var(--arc-gap); }
 .arc-wrap a { color: var(--accent); }
 .arc-panel { background: var(--panel); border: 1px solid var(--border); border-radius: 0; padding: var(--arc-pad); min-width: 0; }
 .arc-panel h2 { font-size: 1.05rem; margin: 0 0 8px; }
@@ -102,6 +102,20 @@
 .arc-page-foot p { margin: 8px 0 0; }
 
 @media (max-width: 640px) {
-  .arc-wrap { padding: 0 12px 12px; }
+  .arc-wrap { padding: 0 0 12px; }
   .arc-attr dt, .arc-lost dt { min-width: 0; }
+}
+
+.arc-wrap {overflow-wrap:anywhere}
+.arc-head {justify-content:flex-start;align-items:center}
+.arc-head .arc-headtext {order:-1}
+.arc-head .arc-sub {margin-top:.5rem}
+.arc-head .lang-select {background:var(--input-bg); color:var(--text); padding:.5rem; border:1px solid var(--border)}
+.arc-legend {width:100%;table-layout:fixed}
+.arc-legend td:first-child {width:35%;white-space:normal}
+.arc-core {grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr))}
+@media(max-width:600px) {
+  .arc-head .arc-headtext {flex-basis:100%}
+  .arc-head {gap:.55rem}
+  .arc-head .arc-back {margin:0}
 }

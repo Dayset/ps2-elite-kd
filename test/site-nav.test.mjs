@@ -51,7 +51,7 @@ for (const [file, active] of Object.entries(PAGES)) {
     const actives = [...nav.matchAll(/<a href="([^"]+)" class="[^"]*\bsn-active\b[^"]*">/g)].map((m) => m[1]);
     assert.deepEqual(actives, active ? [active] : [], "active section");
     if (html.includes("styles.css?v=")) {
-      assert.ok(html.includes("styles.css?v=20261219-fit1"), "styles.css pin bumped");
+      assert.ok(html.includes("styles.css?v=20261219-fit2"), "styles.css pin bumped");
     }
   });
 }
@@ -79,8 +79,8 @@ test("Guide respects the ⚙️ theme picker, not the OS colour scheme", () => {
   assert.match(guide, /localStorage\.getItem\("ps2-elite-kd-theme"\) === "light"[\s\S]*?setAttribute\("data-theme", "light"\)/);
   assert.ok(guide.indexOf("ps2-elite-kd-theme") < guide.indexOf("<style>"), "theme set before styles");
   assert.doesNotMatch(guide, /prefers-color-scheme/, "OS scheme no longer overrides the picker");
-  assert.match(guide, /:root \{\s*color-scheme: dark;\s*--bg: #101215;/, "dark is the default palette");
-  assert.match(guide, /html\[data-theme="light"\] \{\s*color-scheme: light;\s*--bg: #f4f4f2;/, "light only when picked");
+  assert.match(guide, /:root \{\s*color-scheme: dark;\s*--bg: #202020;/, "dark is the default palette");
+  assert.match(guide, /html\[data-theme="light"\] \{\s*color-scheme: light;\s*--bg: #f0ebe3;/, "light only when picked");
   assert.match(guide, /--panel: var\(--surface\)/, "Settings panel follows Guide palette");
   for (const f of ["styles.css", "dense-advanced-infantry-guide.html", "oracle/index.html"]) {
     assert.match(read(f), /@media \(max-width: 950px\) \{ \.site-nav \.sn-hide-m \{ display: none; \} \}/, `${f}: bar does not wrap at narrow widths`);

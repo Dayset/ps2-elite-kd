@@ -22,9 +22,9 @@
   <link rel="preload" href="assets/weapons/catalog.json" as="fetch" crossorigin />
   <link rel="preload" href="assets/weapons/profiles.json" as="fetch" crossorigin />
   <link rel="preload" href="assets/weapons/cadence.json" as="fetch" crossorigin />
-  <link rel="modulepreload" href="weapon-compare.mjs?v=20261219-quick1" />
-  <link rel="stylesheet" href="styles.css?v=20261219-fit1" />
-  <link rel="stylesheet" href="weapon-compare.css?v=20261219-quick1" />
+  <link rel="modulepreload" href="weapon-compare.mjs?v=20261219-sheet1" />
+  <link rel="stylesheet" href="styles.css?v=20261219-fit2" />
+  <link rel="stylesheet" href="weapon-compare.css?v=20261219-sheet1" />
   <link rel="stylesheet" href="weapon-adad.css?v=20261201-dense1" />
 </head>
 <body class="site-page">
@@ -120,6 +120,12 @@
         <div id="wcWays" class="wc-chart"></div>
       </section>
     </div>
+
+    <details class="wc-panel dist-section wc-fold" id="wcSheet">
+      <summary data-i18n="wc.sheet">Class cheat sheet</summary>
+      <p class="wc-dim" data-i18n="wc.sheetNote">Best class ranks first. Each weapon uses its fastest setup for aimed body shots without recoil. Ties favor fewer attachments. Select a setup to compare with the leader.</p>
+      <div id="wcSheetRows" aria-live="polite"></div>
+    </details>
 
     <details class="wc-panel dist-section wc-fold" id="wcClassBox">
       <summary><span data-i18n="wc.class.sum">🏆 Every weapon of a type, ranked</span></summary>
@@ -217,7 +223,7 @@
     <div class="wc-zoomhead"><b id="wcZoomH"></b><button type="button" class="wc-btn" id="wcZoomClose" data-i18n="wc.sim.zoomClose">Close</button></div>
     <div id="wcZoomBody"></div>
   </dialog>
-  <script type="module" src="weapon-compare.mjs?v=20261219-quick1"></script>
+  <script type="module" src="weapon-compare.mjs?v=20261219-sheet1"></script>
   <script type="module" src="page-settings.mjs"></script>
 </body>
 </html>

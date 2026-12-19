@@ -358,3 +358,16 @@ html[data-theme="light"] .wc-wrap { --wc-control: #787165; }
   .wc-simple .wc-wh { font-size: .8rem; }
   .wc-simple td, .wc-simple tbody tr:first-child td { font-size: .85rem; }
 }
+
+.wc-scenarios { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.5rem; }
+#wcSheet .wc-extra summary { padding:.7rem 0; cursor:pointer; color:var(--accent); }
+@media(max-width:760px) {
+  .wc-scenarios { grid-template-columns:1fr; }
+  .wc-scenarios a { grid-template-columns:minmax(0,1fr) auto; }
+  .wc-scenarios a > :nth-child(n+3) {grid-column:1 / -1;}
+}
+.wc-scenarios a { display:grid; grid-template-rows:auto auto 1fr auto; gap:.3rem; padding:.75rem; background:var(--input-bg); border:1px solid var(--border); text-decoration:none; overflow-wrap:anywhere; font-size:.87rem; }
+.wc-scenarios a:hover { border-color:var(--accent); }
+.wc-scenarios strong { color:var(--text); font-size:1rem; }
+.wc-scenarios small, .wc-scenarios span:first-child { color:var(--muted); font-size:.83rem; }
+#wcSheetRows h3 { font-size:1rem; margin:1rem 0 .6rem; }

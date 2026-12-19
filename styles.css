@@ -117,7 +117,7 @@ body {
 
 /* Main page background (Dayset 2026-10-18): flat dark gray in the dark
  * theme instead of the near-black --bg; light theme keeps its own. */
-html:not([data-theme="light"]) body.main-page {
+html:not([data-theme="light"]) body:is(.main-page,.site-page) {
   background-color: rgb(32, 32, 32);
 }
 
@@ -141,7 +141,7 @@ html:not([data-theme="light"]) body.main-page {
     background-repeat: no-repeat;
   }
   body { background: transparent; }
-  html:not([data-theme="light"]) body.main-page { background-color: transparent; }
+  html:not([data-theme="light"]) body:is(.main-page,.site-page) { background-color: transparent; }
   /* 🖼️ toggle off: back to the plain backgrounds. */
   html.no-bg-image { background-image: none; }
   html.no-bg-image body { background: var(--bg); }
@@ -2272,6 +2272,7 @@ td .twin-name + br + .pct { margin-left: 0; }
     max-width: var(--page-w);
     /* A short, wide window should still have room for the controls and columns. */
     min-width: min(100%, 72rem);
+    margin-inline: auto;
   }
   body.main-page .chart-wrap { max-width: none; }
 }
@@ -3503,15 +3504,15 @@ td.luck-cell, td.luck-few { white-space: nowrap; }
 
 /* Comparison tables use the available panel width, including in short desktop
    windows. Keep each secondary figure with its value and let long labels wrap. */
-body.main-page, body:has(.wc-wrap) { --dim: #a6abb3; }
-html[data-theme="light"] :is(body.main-page, body:has(.wc-wrap)) { --dim: #595246; --accent: #205b78; }
+body.main-page, body.site-page { --dim: #a6abb3; }
+html[data-theme="light"] :is(body.main-page, body.site-page) { --dim: #595246; --accent: #205b78; }
 .main-page :is(.controls, .rankings, .stats-carousel, .stats-panel-public, .site-nav) :focus-visible,
 .main-page #ranksScroll:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .main-page .rk-filter-row { gap: .5rem; }
 .main-page .rk-filter-row .rk-search-box { flex: 1 1 15rem; min-width: 0; max-width: none; }
 .main-page .rk-filter-row :is(.rk-find-btn, .rk-server-btn, .age-cut-ctl) { min-height: 2.6rem; }
 .main-page .rk-filter-row .age-step { min-width: 1.9rem; min-height: 2rem; }
-.main-page .rk-filter-row .age-input { width: 3ch; padding-inline: 0; }
+.main-page .rk-filter-row .age-input { width: 4ch; padding-inline: 0; }
 .main-page #ranksScroll { max-height: max(12rem, calc(100dvh - 8rem)); }
 .main-page #ranksSkeleton { height: max(12rem, calc(100dvh - 8rem)); }
 .main-page #ranksTable thead th { vertical-align: middle; white-space: normal; overflow-wrap: anywhere; line-height: 1.25; min-height: 1.75rem; }
@@ -3548,11 +3549,24 @@ html[data-theme="light"] :is(body.main-page, body:has(.wc-wrap)) { --dim: #59524
   .main-page .fresh-cols-link { white-space: normal; font-size: .93rem; }
   .main-page .fresh-row .fresh-cols-link[href="columns.html"] { flex: 1 1 7rem; text-align: center; }
   /* Short links fit in two lines on most phones. Let them wrap at text zoom. */
-  :is(.main-page, body:has(.wc-wrap)) .site-nav { padding-inline: .15rem; justify-content: center; }
-  :is(.main-page, body:has(.wc-wrap)) .site-nav a { padding: .65rem .38rem; }
-  :is(.main-page, body:has(.wc-wrap)) .site-nav .sn-brand { display: none; }
+  :is(.main-page, body.site-page) .site-nav { padding-inline: .15rem; justify-content: center; }
+  :is(.main-page, body.site-page) .site-nav a { padding: .65rem .38rem; }
+  :is(.main-page, body.site-page) .site-nav .sn-brand { display: none; }
 }
 @media (max-width: 380px) {
   .main-page .rk-filter-row .rk-server-switch { flex: 1 0 100%; }
   .main-page .rk-filter-row .rk-server-btn { flex: 1 1 0; }
+}
+
+@media(max-width:1400px) {
+  #ranksTable .sort-ind:not(.active) {display:none}
+}
+/* The Players settings live in the form. Other pages add a trailing
+   settings control. Start every row of links at the same edge. */
+body:is(.main-page,.site-page) header.site-nav { justify-content:flex-start; }
+@media(max-width:760px) {
+  body:is(.main-page,.site-page) header.site-nav { justify-content:center; }
+  .main-page .controls .names-box:has(.fresh-row-end) input#namesInput { padding-inline-end:8.5rem; text-overflow:ellipsis; }
+  .main-page .dist-wrap > .dist-pills { position:static; display:flex; flex-wrap:wrap; justify-content:center; margin:.25rem .45rem; gap:.16rem; }
+  .main-page .dist-pills .dist-pill { min-width:1.85rem; min-height:1.9rem; }
 }
