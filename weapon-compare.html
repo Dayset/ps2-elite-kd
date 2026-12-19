@@ -22,9 +22,9 @@
   <link rel="preload" href="assets/weapons/catalog.json" as="fetch" crossorigin />
   <link rel="preload" href="assets/weapons/profiles.json" as="fetch" crossorigin />
   <link rel="preload" href="assets/weapons/cadence.json" as="fetch" crossorigin />
-  <link rel="modulepreload" href="weapon-compare.mjs?v=20261219-why1" />
+  <link rel="modulepreload" href="weapon-compare.mjs?v=20261219-why2" />
   <link rel="stylesheet" href="styles.css?v=20261219-fit2" />
-  <link rel="stylesheet" href="weapon-compare.css?v=20261219-why1" />
+  <link rel="stylesheet" href="weapon-compare.css?v=20261219-why2" />
   <link rel="stylesheet" href="weapon-adad.css?v=20261201-dense1" />
 </head>
 <body class="site-page">
@@ -129,18 +129,8 @@
           <button type="button" class="wc-btn wc-preset" data-range="30" data-i18n="wc.preset.mid">Mid · 30 m</button>
           <button type="button" class="wc-btn wc-preset" data-range="60" data-i18n="wc.preset.far">Far · 60 m</button>
         </div>
-        <label><input type="checkbox" id="wcSheetSim" /> <span data-i18n="wc.sheetSim">Simulate recoil &amp; cone</span></label>
-        <label id="wcMovingLabel" hidden><input type="checkbox" id="wcMoving" /> <span data-i18n="wc.moveOnly">Keep moving</span></label>
       </div>
       <p class="wc-dim" id="wcIdealNote" data-i18n="wc.sheetLiveNote">Follows your range, aim, headshot rate, accuracy and HP above. Shows why this weapon ranks where it does in its class.</p>
-      <p class="wc-dim" id="wcFieldNote" hidden data-i18n="wc.fieldNote">Best class rank first. Start with the suggested burst, then pause to reset your aim. Green shows time saved over stock.</p>
-      <details id="wcModel" class="wc-extra" hidden>
-        <summary data-i18n="wc.modelLabel">How to read these estimates</summary>
-        <p class="wc-dim" data-i18n="wc.modelText">Each burst starts within 25 cm + 4 mm per metre of the aim point. We assume 50% vertical recoil control and no sideways correction. Accuracy and headshots come from simulated impacts. Finalists use 81 trials against a stationary target. The median includes failed attempts after three magazines. Small gaps may be noise. Stock uses its own burst and stance. Removing a part keeps your firing technique fixed.</p>
-        <a href="dense-advanced-infantry-guide.html#burst" data-i18n="wc.sim.style">Firing style</a> ·
-        <a href="dense-advanced-infantry-guide.html#recoil" data-i18n="wc.g.recoil">Recoil (aiming)</a>
-      </details>
-      <div id="wcSheetProgress" role="status"></div>
       <div id="wcSheetRows"></div>
     </details>
 
@@ -240,7 +230,7 @@
     <div class="wc-zoomhead"><b id="wcZoomH"></b><button type="button" class="wc-btn" id="wcZoomClose" data-i18n="wc.sim.zoomClose">Close</button></div>
     <div id="wcZoomBody"></div>
   </dialog>
-  <script type="module" src="weapon-compare.mjs?v=20261219-why1"></script>
+  <script type="module" src="weapon-compare.mjs?v=20261219-why2"></script>
   <script type="module" src="page-settings.mjs"></script>
 </body>
 </html>

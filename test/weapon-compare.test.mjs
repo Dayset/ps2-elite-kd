@@ -267,8 +267,7 @@ test("class sheet compares optimized times, shares ties and counts cosmetic twin
 
 test("class sheet follows top aim/hsr/acc/fps controls and explains why against leader", () => {
   const html = read("weapon-compare.html"), mjs = read("weapon-compare.mjs");
-  assert.match(html, /id="wcSheetSim"/);
-  assert.doesNotMatch(html, /id="wcPlan"/);
+  assert.doesNotMatch(html, /id="wcSheetSim"|id="wcPlan"/);
   assert.match(mjs, /JSON\.stringify\(\[st\.ids, st\.hp, st\.range, st\.acc, st\.hsr, st\.aim, fpsVal/);
   const base = { rpm: 600, mag: 30, reloadMs: 2500, dmgMax: 167, dmgMin: 143, rangeMaxDmg: 10, rangeMinDmg: 60, hsMult: 2, pellets: 1, mode: "auto" };
   const fast = { rpm: 750, mag: 30, reloadMs: 2500, dmgMax: 143, dmgMin: 112, rangeMaxDmg: 10, rangeMinDmg: 60, hsMult: 2, pellets: 1, mode: "auto" };

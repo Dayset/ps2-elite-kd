@@ -759,9 +759,7 @@ async function boot() {
     return { ...w, group: variantKeys.get(w.id) };
   }
 
-  let sheetVersion = 0, sheetKey = "", fieldWorker = null;
-  const fieldCache = new Map();
-  for (const id of ["wcSheetSim", "wcMoving"]) $(id).addEventListener("change", () => invalidate("class"));
+  let sheetVersion = 0, sheetKey = "";
   document.querySelectorAll(".wc-preset[data-range]").forEach((btn) => {
     btn.addEventListener("click", () => {
       const r = Math.max(0, Math.min(+$("wcRange").max || 100, +btn.dataset.range));
@@ -780,144 +778,19 @@ async function boot() {
   const explainItem = (w, ms) => ({ id: w.id, name: w.name, p: fpsP(w.p), ms, traits: stockTraits(w), hMax: hMaxOf(w), free: stockFree(w) });
   const guideLink = (anchor) => `<a href="dense-advanced-infantry-guide.html#${esc(anchor)}">${esc(tr("wc.guideWhy", "Why? (Guide)"))}</a>`;
 
-  function fieldCards(gun, races, hp) {
-    const rows = races.map(race => classResult(race, gun.id))
-      .sort((a,b) => a.rank - b.rank || a.gap - b.gap || a.range - b.range);
-    const stock = tr("wc.stock", "Stock");
-    const technique = r => [
-      tr("wc.sim." + r.aim, r.aim === "hip" ? "Hip fire" : "Aiming down sights"),
-      tr("wc.sim.st." + r.stance, STANCE_EN[r.stance]),
-      styleLabel(r.burst, r.w.p.burstN),
-    ].join(" · ");
-    const cards = rows.map((r, i) => {
-      const { ms, rank, gap, count, leader, names, without } = r;
-      if (!Number.isFinite(ms)) return `<article><b>${fmtM(r.range)}</b><p>${esc(tr("wc.sim.nobest", "Cannot kill reliably at this range with this setup"))}</p></article>`;
-      const gain = names.length && Number.isFinite(r.stock) ? `−${fmtMs(r.stock - ms)}` : "";
-      const difference = rank === 1 ? tr("wc.classRow","Fastest in its class") :
-        `+${fmtMs(gap)}${leader.ms > 0 ? " (+" + nf(100 * gap / leader.ms, 1) + "%)" : ""} · ${leader.w.name}`;
-      const stats = tr("wc.fieldHit","Hit {hit}% · Headshots {head} of hits", {hit:pct(r.hit), head:r.head == null ? "–" : pct(r.head) + "%"});
-      const baseline = Number.isFinite(r.stock) ? fmtMs(r.stock) : "–";
-      const breakdown = names.map((name,k) => `<li>${esc(tr("wc.without","Without {part}",{part:name}))} · ${Number.isFinite(without[k]) ? fmtMs(without[k]) : "–"}</li>`).join("");
-      const why = explainVsLeader(explainItem(gun, ms), explainItem(leader.w, leader.ms), { range: r.range, hp, hsr: st.hsr });
-      const whyHtml = why.length ? `<ul class="wc-why-list">${why.map(x => `<li>${esc(x.text)} ${guideLink(x.anchor)}</li>`).join("")}</ul>` : "";
-      return `<article${i === 0 ? ' class="wc-pick"' : ""}>
-        <div class="wc-field-title"><strong>${fmtM(r.range)}</strong><b>#${rank}/${count} · ${fmtMs(ms)}</b></div>
-        <small>${esc(difference)}</small>
-        <p><b>${esc(names.join(" + ") || stock)}</b>${gain ? ` <em>${gain}</em>` : ""}</p>
-        <p>${esc(technique(r))}</p>
-        <small>${esc(stats)}</small>
-        ${whyHtml}
-        <details class="wc-extra"><summary>${esc(tr("wc.compare","Compare weapons"))}</summary>
-          <div>${esc(stock)} · ${baseline}</div>
-          ${breakdown ? `<ul>${breakdown}</ul>` : ""}
-          <div>${esc(tr("wc.fieldKills","Kill rate"))} · ${pct(r.success)}%</div>
-          ${rank === 1 ? "" : `<p>${esc(tr("wc.fieldLeader","Class leader"))}<br><b>${esc(leader.w.name)} · ${fmtMs(leader.ms)}</b><br>${esc(leader.names.join(" + ") || stock)}<br>${esc(technique(leader))}</p>`}
-        </details></article>`;
-    });
-    return `<section><h3>${esc(gun.name)} · ${esc(gun.cat)} · ${nf(hp)} HP</h3><div class="wc-field-cards">${cards.join("")}</div></section>`;
-  }
-
-  async function runField(chosen, ranges, hp, plan, moving, version) {
-    const status = $("wcSheetProgress"), box = $("wcSheetRows");
-    const peers = [...new Set(chosen.flatMap(w => byCat.get(w.cat)))].filter(w => recoilOf(w.id)).map(sheetWeapon);
-    const guns = [...new Map(peers.map(w => [w.group, w])).values()];
-    const scores = new Map(), pending = [];
-    const key = (group, range) => JSON.stringify([group, range, hp, plan, moving]);
-    let completed = 0;
-    const progress = () => { status.textContent = `${tr("wc.sim.busy","Simulating…")} ${completed} / ${guns.length}`; };
-    for (const w of guns) {
-      const cached = new Map();
-      for (const range of ranges) {
-        const row = fieldCache.get(key(w.group, range));
-        if (row) cached.set(range, row);
-      }
-      scores.set(w.group, cached);
-      const missing = ranges.filter(range => !cached.has(range));
-      if (missing.length) pending.push({ w, ranges: missing, rec: recoilOf(w.id), desc: descsOf(w.id), slots: attsOf(w.id) });
-      else completed++;
-    }
-    const finish = () => {
-      status.textContent = "";
-      box.innerHTML = chosen.map(gun => {
-        if (!recoilOf(gun.id)) return esc(gun.name + " · " + tr("wc.sim.none","No recoil data for this weapon."));
-        const sameClass = peers.filter(w => w.cat === gun.cat);
-        return fieldCards(gun, ranges.map(range => sameClass.map(w => ({ w, ...scores.get(w.group).get(range) }))), hp);
-      }).join("");
-    };
-    if (!pending.length) { finish(); return; }
-    progress();
-    const collect = ({ id, scores: results }) => {
-      if (version !== sheetVersion) return;
-      const group = variantKeys.get(id);
-      if (scores.get(group).size === ranges.length) return;
-      for (const row of results) {
-        if (fieldCache.size >= 2000) fieldCache.delete(fieldCache.keys().next().value);
-        fieldCache.set(key(group, row.range), row);
-        scores.get(group).set(row.range, row);
-      }
-      if (++completed === guns.length) {
-        fieldWorker?.terminate();
-        fieldWorker = null;
-        finish();
-      } else if (completed % 5 === 0) progress();
-    };
-    const head = plan === "head";
-    const fallback = async () => {
-      if (version !== sheetVersion) return;
-      fieldWorker?.terminate();
-      fieldWorker = null;
-      try {
-        const { fieldScores } = await import("./weapon-field.mjs?v=20261219-field1");
-        for (const gun of pending) {
-          await new Promise(resolve => setTimeout(resolve, 0));
-          if (version !== sheetVersion) return;
-          if (scores.get(gun.w.group).size !== ranges.length) collect({ id: gun.w.id, scores: fieldScores(gun, gun.ranges, hp, head, moving) });
-        }
-      } catch {
-        if (version !== sheetVersion) return;
-        status.textContent = tr("wc.loadFail","Weapon data could not be loaded.");
-        const retry = document.createElement("button");
-        retry.className = "wc-btn";
-        retry.textContent = tr("wc.retry","Retry");
-        retry.onclick = () => { sheetKey = ""; invalidate("class"); };
-        status.append(" ",retry);
-      }
-    };
-    try {
-      fieldWorker = new Worker(new URL("weapon-field.mjs?v=20261219-field1", import.meta.url), { type: "module" });
-      fieldWorker.onmessage = e => collect(e.data);
-      fieldWorker.onerror = fallback;
-      fieldWorker.postMessage({ guns: pending, hp, head, moving });
-    } catch { await fallback(); }
-  }
-
   $("wcSheet").addEventListener("toggle", () => invalidate("class"));
   async function refreshSheet() {
     const box = $("wcSheetRows");
-    const useSim = $("wcSheetSim").checked, moving = $("wcMoving").checked;
-    const plan = st.hsr >= 50 ? "head" : "chest";
     document.querySelectorAll(".wc-preset[data-range]").forEach((b) => b.classList.toggle("wc-on", +b.dataset.range === st.range));
-    $("wcIdealNote").hidden = useSim;
-    for (const id of ["wcFieldNote","wcModel","wcMovingLabel"]) $(id).hidden = !useSim;
     const fpsVal = st.fpsOn ? st.fps : 0;
-    const key = $("wcSheet").open && recoil ? JSON.stringify([st.ids, st.hp, st.range, st.acc, st.hsr, st.aim, fpsVal, currentLang(), useSim, moving]) : "";
+    const key = $("wcSheet").open && recoil ? JSON.stringify([st.ids, st.hp, st.range, st.acc, st.hsr, st.aim, fpsVal, currentLang()]) : "";
     if (key === sheetKey) return;
     sheetKey = key;
-    const version = ++sheetVersion;
-    fieldWorker?.terminate();
-    fieldWorker = null;
-    $("wcSheetProgress").replaceChildren();
+    ++sheetVersion;
     box.replaceChildren();
     if (!key) return;
     const hp = st.hp, acc = st.acc / 100, hsr = st.hsr / 100, range = st.range, chosen = selected();
     if (!chosen.length) { box.textContent = tr("wc.empty", "Add a weapon above."); return; }
-    if (useSim) {
-      const ranges = [...new Set([10, 30, 60, range])];
-      // Coalesce range-slider events before creating a new worker.
-      await new Promise(resolve => setTimeout(resolve, 100));
-      if (version === sheetVersion) await runField(chosen, ranges, hp, plan, moving, version);
-      return;
-    }
 
     // Live exact ranking at the user's current range, HP, accuracy, headshot rate, aim and FPS.
     const quickRanges = [10, 30, 60];
