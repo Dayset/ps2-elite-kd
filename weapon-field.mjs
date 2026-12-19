@@ -124,7 +124,7 @@ export function fieldScores(gun, ranges, hp, head, moving = false) {
   return ranges.map(range => scenario(modes, range, hp));
 }
 
-if (typeof WorkerGlobalScope !== "undefined" && self instanceof WorkerGlobalScope) {
+if (globalThis.WorkerGlobalScope && self instanceof globalThis.WorkerGlobalScope) {
   self.onmessage = ({ data: { guns, hp, head, moving } }) => {
     for (const gun of guns) {
       const scores = fieldScores(gun, gun.ranges, hp, head, moving);
