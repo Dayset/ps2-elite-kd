@@ -6,6 +6,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
+import { fileURLToPath } from "node:url";
 
 const root = new URL("../", import.meta.url);
 const allow = JSON.parse(fs.readFileSync(new URL("test/free-globals.json", root), "utf8"));
@@ -26,7 +27,7 @@ const BROWSER = new Set(`window document navigator location history localStorage
 const NODE = new Set(Object.getOwnPropertyNames(globalThis));
 
 test("no free identifiers in the site's modules (#74)", () => {
-  const out = execFileSync(process.execPath, ["--expose-internals", "--no-warnings", new URL("scripts/free-globals.mjs", root).pathname], { encoding: "utf8" });
+  const out = execFileSync(process.execPath, ["--expose-internals", "--no-warnings", fileURLToPath(new URL("scripts/free-globals.mjs", root))], { encoding: "utf8" });
   const found = JSON.parse(out);
   assert.ok(Object.keys(found).length > 40, "scanned the modules");
   const bad = [];
