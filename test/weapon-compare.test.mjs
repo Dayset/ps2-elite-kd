@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, existsSync } from "node:fs";
-import { parseState, stateToSearch, niceTicks, viewMax, rangeStep, MAX_WEAPONS, MAX_RANGE, attList, burstRowsShown, resPresetFor, fpsOptions, FPS_STEPS, waysRows, WAYS, rankClassRows, nearestIndex } from "../weapon-compare.mjs";
+import { parseState, comparisonState, medianReach, stateToSearch, niceTicks, viewMax, rangeStep, MAX_WEAPONS, MAX_RANGE, attList, burstRowsShown, resPresetFor, fpsOptions, FPS_STEPS, waysRows, WAYS, rankClassRows, nearestIndex } from "../weapon-compare.mjs";
 
 const read = (p) => readFileSync(new URL("../" + p, import.meta.url), "utf8");
 
@@ -214,4 +214,39 @@ test("All types: the type name is the first column, not squeezed into the rankin
   // ... and the All-types shape lifts that cap for the name and unpins the Weapons count
   assert.match(css, /\.wc-class\.wc-types th:first-child, \.wc-class\.wc-types td:first-child \{[^}]*width: 9\.5rem; min-width: 8\.5rem; max-width: none/);
   assert.match(css, /\.wc-class\.wc-types tbody td:nth-child\(2\) \{ position: static/);
+});
+
+
+test("quick comparison starts on body hits without changing old shared results", () => {
+  assert.equal(comparisonState("").hsr, 0);
+  assert.equal(comparisonState("").full, false);
+  assert.equal(comparisonState("?w=4,14").hsr, 100);
+  assert.equal(comparisonState("?n=nc1-gauss-rifle").hsr, 100);
+  assert.equal(comparisonState("?w=4,14&hsr=0").full, false);
+  for (const search of ["?w=4&acc=20", "?w=4&hsr=13", "?w=14&fps=60", "?w=4&a4=Forward+Grip", "?view=full"]) {
+    assert.equal(comparisonState(search).full, true, search);
+  }
+  const link = stateToSearch(comparisonState("?w=4&aim=hip&r=35&hsr=0"));
+  const restored = comparisonState(link);
+  assert.deepEqual([restored.ids, restored.aim, restored.range, restored.hsr, restored.full], [[4], "hip", 35, 0, true]);
+  restored.full = false;
+  assert.equal(comparisonState(stateToSearch(restored)).full, false);
+  assert.equal(comparisonState(stateToSearch(comparisonState("?w="))).hasW, true);
+  assert.deepEqual(parseState("").ids, []);
+  assert.deepEqual(parseState("?w=1,2,3,4,5&a5=Forward+Grip").att, {});
+});
+
+test("type medians use both middle values and ignore missing measurements", () => {
+  assert.equal(medianReach([null, Infinity]), null);
+  assert.equal(medianReach([3, 20, null, 7]), 7);
+  assert.equal(medianReach([20, 12, 4, 6]), 9);
+});
+
+test("default weapon view defers the large file and provides labeled quick controls", () => {
+  const html = read("weapon-compare.html");
+  assert.doesNotMatch(html, /rel="preload"[^>]*recoil\.json/);
+  assert.match(html, /rel="preload"[^>]*cadence\.json/);
+  for (const id of ["wcQuick", "wcFull", "wcPicker", "wcHit", "wcSummary", "wcClear"]) assert.ok(html.includes(`id="${id}"`));
+  assert.match(html, /id="wcSummary" role="status"/);
+  assert.match(html, /class="wc-wrap" data-view="quick"/);
 });

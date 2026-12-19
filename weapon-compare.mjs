@@ -6,14 +6,9 @@
  * the class race) and weapon-sim.mjs (recoil simulator, run in weapon-sim-worker.mjs so the page never freezes).
  * This file reads the controls and draws plain HTML and SVG (no chart library). Every visible text goes through tr().
  *
- * Owner 2026-12-01 ("the weapons guide and stats calculations feel scattered in different sections, too much text,
- * too much unnecessary data, make it dense and tidy"): one page instead of the comparison + the guide page + the
- * tier lists + the ADAD weapon table. Top to bottom:
- *   header with the picker -> ONE settings bar (accuracy, headshots, range, health, aim, stance, FPS: every number on
- *   the page follows it) -> the table (weapons as columns: the verdict rows on top, the detailed groups as chips) ->
- *   two graphs (time to kill by range or time | ways to fire) -> three folds: the class ranking (the old guide's
- *   class table, with free shots), the firing tools (recoil simulator | ADAD calculator | burst tables, as tabs),
- *   how it is calculated. One weapon chosen = the old guide; old guide links (?n=<slug>, ?c=<type>) land here.
+ * Quick compare calculates one distance. Detailed stats shares the picker and settings, and also
+ * computes range curves, class standings, attachment effects and recoil. Deep links keep their
+ * original assumptions, including the old guide's ?n= and ?c= shortcuts.
  *
  * Speed (owner 2026-11-06): controls only mark what is stale and draw once per animation frame; curves are cached;
  * the simulator runs in a worker that drops stale work. One loadout per weapon (attachments in the table's
@@ -24,14 +19,14 @@ import { t as tr, currentLang, ready } from "./i18n.mjs";
 import { paletteColor } from "./palette.mjs";
 import { toProfile } from "./replay/weapons.mjs";
 import {
-  HP_PRESETS, ttkDistribution, quantileMs, rangeAxis, ttkCurve, winnerStrip, slowerPct, withCadence,
+  HP_PRESETS, effectiveRpm, ttkDistribution, quantileMs, rangeAxis, ttkCurve, winnerStrip, slowerPct, withCadence,
   FPS_LIMIT, fpsFireRateDrop, withFpsLimit, deepBands, minShots, hitDamage,
-} from "./weapons-model.mjs?v=20261112-pellet1";
-import { METRICS, GROUPS, GROUP_EN, NO_BLOOM, statValues, bestOf, rank, classBests, rowAllSame, freeShots } from "./weapon-stats.mjs?v=20261217-sec1";
+} from "./weapons-model.mjs?v=20261219-quick1";
+import { METRICS, GROUPS, GROUP_EN, NO_BLOOM, statValues, bestOf, rank, classBests, rowAllSame, freeShots } from "./weapon-stats.mjs?v=20261219-quick1";
 import {
   simParams, compareBursts, burstAnalysis, deepTimings, sprayPattern, attEffects, SLOTS, slotOf, canon, TARGET, STANCES,
   stylesFor, loadoutEffects, loadoutProfile, loadoutRec, pelletConeOf,
-} from "./weapon-sim.mjs?v=20261217-sec1";
+} from "./weapon-sim.mjs?v=20261219-quick1";
 import { verdict, rangeShares, classStanding, slugOf, SLUG_ALIAS } from "./weapon-traits.mjs?v=20261201-dense1";
 
 export const MAX_WEAPONS = 4;
@@ -66,7 +61,7 @@ const pct = (x) => nf(Math.round(x * 100));
 export function parseState(search, known = () => true) {
   const q = new URLSearchParams(search);
   const num = (k, lo, hi, d) => { const v = Number(q.get(k)); return q.has(k) && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d; };
-  const ids = (q.get("w") || "").split(",").map(Number).filter((n) => Number.isInteger(n) && known(n));
+  const ids = (q.get("w") || "").split(",").map(Number).filter((n) => Number.isInteger(n) && n > 0 && known(n));
   const hp = num("hp", 100, 3000, DEFAULTS.hp);
   return {
     ids: [...new Set(ids)].slice(0, MAX_WEAPONS),
@@ -78,7 +73,7 @@ export function parseState(search, known = () => true) {
     fps: Math.round(num("fps", FPS_LIMIT.min, FPS_LIMIT.max, FPS_LIMIT.def)),
     fpsOn: q.has("fps"),
     hasW: q.has("w"),
-    att: parseAtt(q, ids),
+    att: parseAtt(q, [...new Set(ids)].slice(0, MAX_WEAPONS)),
     slug: (q.get("n") || "").trim().toLowerCase(),
     cls: (q.get("c") || "").trim(),
   };
@@ -98,10 +93,15 @@ function parseAtt(q, ids) {
 /** Attachment names of one weapon from either form: a list, or { slot: name }. */
 export const attList = (a) => (Array.isArray(a) ? a : Object.values(a || {})).filter(Boolean);
 
+function hasDetailedSettings(s) {
+  return s.fpsOn || s.acc !== 100 || (s.hsr !== 0 && s.hsr !== 100) ||
+    s.ids.some((id) => attList(s.att?.[id]).length) || s.aim === "hip";
+}
+
 /** Build the ?w=… query for a state (pure, tested). Defaults are left out. */
 export function stateToSearch(s) {
   const q = new URLSearchParams();
-  if (s.ids.length) q.set("w", s.ids.join(","));
+  if (s.ids.length || s.hasW) q.set("w", s.ids.join(","));
   if (s.acc !== DEFAULTS.acc) q.set("acc", String(s.acc));
   if (s.hsr !== DEFAULTS.hsr) q.set("hsr", String(s.hsr));
   if (s.range !== DEFAULTS.range) q.set("r", String(s.range));
@@ -109,6 +109,9 @@ export function stateToSearch(s) {
   if (s.far) q.set("max", "500");
   if (s.fpsOn) q.set("fps", String(s.fps ?? FPS_LIMIT.def));
   for (const id of s.ids) { const a = attList(s.att && s.att[id]); if (a.length) q.set("a" + id, a.join(",")); }
+  if (s.full) q.set("view", "full");
+  else if (s.full === false && hasDetailedSettings(s)) q.set("view", "quick");
+  if (s.aim === "hip") q.set("aim", "hip");
   const str = q.toString();
   return str ? "?" + str : "";
 }
@@ -182,6 +185,23 @@ export function rankClassRows(rows) {
   return [...rows].sort((a, b) => b.best - a.best || b.near - a.near || (a.kill ?? Infinity) - (b.kill ?? Infinity) || a.name.localeCompare(b.name));
 }
 
+/** A fresh example uses body hits. An existing link without hsr still means headshots. */
+export function comparisonState(search, known) {
+  const st = parseState(search, known);
+  const q = new URLSearchParams(search);
+  if (!q.toString()) st.hsr = 0;
+  st.aim = q.get("aim") === "hip" ? "hip" : "ads";
+  st.full = q.get("view") === "full" || (q.get("view") !== "quick" && hasDetailedSettings(st));
+  return st;
+}
+
+export function medianReach(values) {
+  const xs = values.filter(Number.isFinite).sort((a, b) => a - b);
+  if (!xs.length) return null;
+  const mid = Math.floor(xs.length / 2);
+  return xs.length % 2 ? xs[mid] : (xs[mid - 1] + xs[mid]) / 2;
+}
+
 // ---------------------------------------------------------------- page --
 
 if (typeof document !== "undefined" && document.getElementById("wcTtk")) boot();
@@ -198,7 +218,7 @@ async function boot() {
     root.style.setProperty("--wc-bar-h", (sticky ? Math.ceil(bar.getBoundingClientRect().height) : 0) + "px");
   };
   syncNavVars();
-  await ready;
+  const wrap = document.querySelector(".wc-wrap");
   const isLight = () => document.documentElement.getAttribute("data-theme") === "light";
   const color = (i) => paletteColor(i, isLight());
   let catalog, profiles, cadence = {};
@@ -206,17 +226,23 @@ async function boot() {
     const get = (f) => fetch(f).then((r) => { if (!r.ok) throw new Error(f); return r.json(); });
     const [c, p, cd] = await Promise.all([
       get("assets/weapons/catalog.json"), get("assets/weapons/profiles.json"),
-      get("assets/weapons/cadence.json").catch(() => null),
+      get("assets/weapons/cadence.json"), ready,
     ]);
     catalog = c.items; profiles = p.profiles; cadence = (cd && cd.cadence) || {};
   } catch {
     const s = $("wcStatus");
     s.textContent = tr("wc.loadFail", "Weapon data could not be loaded.");
     s.classList.add("err");
+    const retry = document.createElement("button");
+    retry.type = "button";
+    retry.className = "wc-btn";
+    retry.textContent = tr("wc.retry", "Retry");
+    retry.onclick = () => location.reload();
+    s.append(" ", retry);
     return;
   }
   $("wcStatus").hidden = true;
-  let recoil = null;           // assets/weapons/recoil.json: loaded after the first draw; cones, attachments and the simulator wait for it
+  let recoil = null, recoilLoading = false, recoilFailed = false;
   const recoilOf = (id) => {
     const r = recoil && recoil.weapons[id];
     if (!r) return null;
@@ -243,13 +269,15 @@ async function boot() {
   const cats = [...byCat.keys()].sort();
   const bySlug = new Map(sorted.map((w) => [slugOf(w.name), w]));
 
-  const st = parseState(location.search, (id) => weapons.has(id));
+  const st = comparisonState(location.search, (id) => weapons.has(id));
+  if (location.hash === "#adad") st.full = true;
   // an old guide link (?n=<slug>) opens that one weapon
   if (!st.hasW && st.slug) {
     const w = bySlug.get(st.slug) || weapons.get(SLUG_ALIAS[st.slug]);
     if (w) { st.ids = [w.id]; st.hasW = true; }
   }
   if (!st.hasW) st.ids = DEFAULT_IDS.filter((id) => weapons.has(id));
+  st.hasW = true; // Preserve an explicitly empty comparison after Clear all.
   // attachments: { itemId: { slot: name } } — the one loadout every number on the page uses
   const linkAtt = st.att;
   st.att = {};
@@ -285,9 +313,31 @@ async function boot() {
 
   const msg = (text, err = false) => { const m = $("wcMsg"); m.textContent = text || ""; m.classList.toggle("err", !!err); };
   const selected = () => st.ids.map((id) => weapons.get(id)).filter(Boolean);
+  const search = $("wcSearch");
+  function setView(full) {
+    st.full = full;
+    if (!full) $("wcTools").open = false;
+    wrap.dataset.view = full ? "full" : "quick";
+    $("wcQuick").setAttribute("aria-pressed", String(!full));
+    $("wcFull").setAttribute("aria-pressed", String(full));
+    syncNavVars();
+    invalidate("all");
+  }
+  $("wcQuick").addEventListener("click", () => setView(false));
+  $("wcFull").addEventListener("click", () => setView(true));
+  $("wcClear").addEventListener("click", () => {
+    st.ids = st.ids.length ? [] : DEFAULT_IDS.filter((id) => weapons.has(id));
+    st.att = {};
+    catSel.value = "";
+    fillList();
+    search.value = "";
+    search.focus();
+    msg("");
+    invalidate("all");
+  });
 
   function addId(id) {
-    if (st.ids.includes(id)) { msg(""); return true; }
+    if (st.ids.includes(id)) { msg(tr("wc.duplicate", "Already in the comparison.")); return true; }
     if (st.ids.length >= MAX_WEAPONS) { msg(tr("wc.max", "Four weapons at most. Remove one to add another."), true); return false; }
     st.ids.push(id);
     simState.seed = newSeed();
@@ -298,20 +348,31 @@ async function boot() {
   function addByLabel() {
     const input = $("wcSearch");
     const raw = input.value.trim().toLowerCase();
-    if (!raw) return;
+    if (!raw) { input.focus(); return; }
     let w = byLabel.get(raw);
     if (!w) {                       // a bare name that is unique
-      const hits = sorted.filter((x) => x.name.toLowerCase() === raw);
+      const matches = sorted.filter((x) => (!catSel.value || x.cat === catSel.value) && x.name.toLowerCase().includes(raw));
+      const exact = matches.filter((x) => x.name.toLowerCase() === raw);
+      const hits = exact.length ? exact : matches;
+      if (hits.length > 1) { msg(tr("wc.refine", "Several matches. Type more or choose a suggestion."), true); return; }
       if (hits.length === 1) w = hits[0];
     }
     if (!w) { msg(tr("wc.notFound", "No weapon with that name."), true); return; }
     if (addId(w.id) || st.ids.includes(w.id)) input.value = "";
   }
   const removeId = (id) => { st.ids = st.ids.filter((x) => x !== id); delete st.att[id]; msg(""); invalidate("all"); };
-  $("wcSearch").addEventListener("change", addByLabel);
-  $("wcSearch").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); addByLabel(); } });
-  $("wcSearch").addEventListener("input", () => { if (byLabel.has($("wcSearch").value.trim().toLowerCase())) addByLabel(); });
-  catSel.addEventListener("change", fillList);
+  $("wcPicker").addEventListener("submit", (e) => { e.preventDefault(); addByLabel(); });
+  search.addEventListener("input", () => {
+    msg("");
+    if (byLabel.has(search.value.trim().toLowerCase())) addByLabel();
+  });
+  catSel.addEventListener("change", () => { msg(""); fillList(); });
+  $("wcHit").addEventListener("change", () => {
+    if ($("wcHit").value === "custom") return;
+    st.hsr = +$("wcHit").value;
+    $("wcHsr").value = st.hsr;
+    invalidate("acc");
+  });
   const readControls = () => {
     st.acc = +$("wcAcc").value; st.hsr = +$("wcHsr").value; st.range = +$("wcRange").value; st.hp = +hpSel.value;
     paintLabels();
@@ -328,6 +389,10 @@ async function boot() {
   });
   window.addEventListener("resize", () => { syncNavVars(); clearTimeout(boot.rt); boot.rt = setTimeout(() => invalidate("charts"), 120); });
   let pinHead = () => {};
+  if (typeof ResizeObserver !== "undefined") {
+    const observer = new ResizeObserver(() => { syncNavVars(); pinHead(); });
+    for (const el of document.querySelectorAll(".site-nav, .wc-bar")) observer.observe(el);
+  }
   // Weapon-name header pin (same pattern as the Rankings table): the thead sticks to its scroll box, so when the page
   // scrolls past the box top the offset is pushed down and the names stay below the nav + settings bar.
   {
@@ -361,6 +426,11 @@ async function boot() {
     $("wcHsrV").textContent = nf(st.hsr) + "%";
     $("wcRangeV").textContent = fmtM(st.range);
     $("wcFarV").textContent = fmtM(500);
+    $("wcRange").setAttribute("aria-valuetext", fmtM(st.range));
+    const custom = $("wcHit").options[2];
+    custom.hidden = st.hsr === 0 || st.hsr === 100;
+    if (!custom.hidden) custom.textContent = tr("wc.headShare", "{n}% head", { n: nf(st.hsr) });
+    $("wcHit").value = custom.hidden ? String(st.hsr) : "custom";
     for (const id of ["wcAcc", "wcHsr", "wcRange", "wcSimComp", "wcSimCompX"]) paintRange($(id));
   }
 
@@ -378,16 +448,24 @@ async function boot() {
     const sim = range || dirty.has("sim"), charts = range || dirty.has("charts"), cls = range || dirty.has("class");
     const tool = sim || dirty.has("tools");
     dirty.clear();
+    const needSpread = selected().some((w) => w.p.pellets > 1 || chosenAtt(w.id).length);
+    const needRecoil = needSpread || st.full || $("wcClassBox").open || $("wcTools").open;
+    if (needRecoil && !recoil) loadRecoil();
+    $("wcDataStatus").hidden = !needRecoil || !!recoil;
     if (range || !calc) compute();
     if (range) { renderTable(); pinHead(); }
-    if (charts) { chartH = CH; drawWays(); drawTtk(); drawCdf(); fitTtk(); }
-    if (cls) renderClass();
-    if (tool) paintTools();
-    // every simulator job this draw needs goes to the worker in ONE message (a second message would make the
-    // first one's jobs stale in the worker)
-    if (sim || charts || tool) postJobs([...drawSim(), ...drawDeep()]);
-    if (tool) updateAdad();
-    try { history.replaceState(null, "", location.pathname + stateToSearch(st) + location.hash); } catch {}
+    if (st.full && charts && calc.ws.length && recoil) {
+      chartH = CH; drawWays(); drawTtk(); drawCdf(); fitTtk();
+    }
+    if (cls && recoil) renderClass();
+    if (tool && $("wcTools").open) paintTools();
+    // Submit all visible jobs together. The worker discards superseded requests.
+    if (recoil && (sim || charts || tool) && (st.full || $("wcTools").open)) {
+      postJobs([...drawSim(), ...drawDeep()]);
+    }
+    if (tool && recoil) updateAdad();
+    const hash = !st.full && location.hash === "#adad" ? "" : location.hash;
+    try { history.replaceState(null, "", location.pathname + stateToSearch(st) + hash); } catch {}
   }
 
   // ------------------------------------------------------------- loadout --
@@ -433,11 +511,15 @@ async function boot() {
     if (st.range > maxR) st.range = maxR;
     $("wcRange").value = st.range;
     paintLabels();
-    const xs = rangeAxis(maxR, rangeStep(maxR));
+    // Pellet spread and linked attachments require recoil.json. Never
+    // briefly display an all-pellets-land result or an unapplied loadout.
+    const pending = !recoil && (st.full || ws.some((w) => w.p.pellets > 1 || chosenAtt(w.id).length));
+    if (pending) { calc = { ws, pending }; return; }
+    const xs = st.full ? rangeAxis(maxR, rangeStep(maxR)) : [];
     const opt = { acc: st.acc / 100, hsr: st.hsr / 100, hp: st.hp };
     const okey = `${opt.acc}|${opt.hsr}|${opt.hp}|${maxR}|${st.fpsOn ? st.fps : 0}|${simState.aim}|${recoil ? 1 : 0}`;
     if (curveCache.size > 200) curveCache.clear();
-    const cs = ws.map((w) => {
+    const cs = !st.full ? [] : ws.map((w) => {
       const k = w.id + "|" + chosenAtt(w.id).join("+") + "|" + okey;
       if (!curveCache.has(k)) curveCache.set(k, ttkCurve(w.p, xs, { ...opt, ...coneFor(w.id, effectsOf(w)) }));
       return curveCache.get(k);
@@ -486,9 +568,12 @@ async function boot() {
     return xs.map((m) => {
       if (m > r.max) return 0;
       const j = nearestIndex(r.xs, m), v = mine[j];
-      let low = Infinity;
-      for (const c of r.curves) if (c[j] != null && c[j] < low) low = c[j];
-      if (v != null && v < low) low = v;
+      // A modified weapon replaces its stock entry, as in classStand().
+      let low = v ?? Infinity;
+      for (let k = 0; k < r.curves.length; k++) {
+        const other = r.curves[k][j];
+        if (k !== i && other != null && other < low) low = other;
+      }
       return v == null ? 0 : v <= low * 1.005 ? 2 : v <= low * (1 + NEAR) ? 1 : 0;
     });
   }
@@ -562,10 +647,75 @@ async function boot() {
 
   const ICON = { kill: "⏱", sim: "🎯", wins: "🏁", cls: "🏆", move: "🏃", hip: "🔫", air: "🦘" };
   function renderTable() {
+    // Keep keyboard focus through selection, attachment and disclosure redraws.
+    const active = document.activeElement;
+    const box = $("wcTable");
+    const index = [...box.querySelectorAll("[data-rm]")].indexOf(active);
+    const target = active.id === "wcDiff" ? "#wcDiff" : active.dataset.g ? `button[data-g="${active.dataset.g}"]` :
+      active.dataset.slot ? `select[data-w="${active.dataset.w}"][data-slot="${active.dataset.slot}"]` : null;
+    paintTable();
+    if (index >= 0) {
+      const buttons = box.querySelectorAll("[data-rm]");
+      (buttons[Math.min(index, buttons.length - 1)] || search).focus();
+    } else if (target) box.querySelector(target)?.focus({ preventScroll: true });
+  }
+
+  function quickRows(ws, med, dists) {
+    const fastest = Math.min(...med.filter(Number.isFinite));
+    const leaders = ws.filter((w, i) => med[i] != null && Math.round(med[i]) === Math.round(fastest));
+    const where = { m: nf(st.range) };
+    const headline = ws.length < 2 ? tr("wc.v.kill", "Kill at {m} m", where)
+      : leaders.length > 1 ? tr("wc.tied", "Tied at {m} m", where) : tr("wc.fastest", "Fastest at {m} m", where);
+    const info = [tr("wc.acc", "Accuracy") + " " + nf(st.acc) + "%", tr("wc.noRecoil", "No recoil")];
+    if (ws.some((w) => w.p.pellets > 1)) info.push(tr("wc.spread", "Pellet spread included"));
+    if (st.fpsOn) info.push(nf(st.fps) + " FPS");
+    if (hipAim()) info.push(tr("wc.sim.hip", "Hip fire"));
+    const summary = $("wcSummary");
+    const who = leaders.length ? leaders.map((w) => w.name).join(" / ") + " · " + fmtMs(fastest) : tr("wc.noMedian", "No median within 400 shots");
+    summary.innerHTML = `<div>${leaders.length ? esc(headline) + " · " : ""}<strong>${esc(who)}</strong></div><small>${esc(info.join(" · "))}</small>`;
+    summary.hidden = false;
+    const rows = [
+      [tr("wc.deep.ttk", "Time to kill"), (w, i) => fmtMs(med[i])],
+      [tr("wc.shots", "Shots fired"), (w, i) => med[i] == null ? "–" : nf(dists[i].ms.indexOf(med[i]) + 1)],
+      [tr("wc.k.rpm", "Rounds per minute"), (w) => nf(effectiveRpm(w.p))],
+      [tr("wc.k.mag", "Magazine"), (w) => nf(w.p.mag)],
+      [tr("wc.k.reload", "Short reload"), (w) => fmtUnit("s", w.p.reloadMs)],
+    ];
+    return "<tbody>" + rows.map(([label, format], j) => {
+      const cells = ws.map((w, i) => `<td${j === 0 && leaders.includes(w) && leaders.length < ws.length ? ' class="good"' : ""}>${esc(format(w, i))}</td>`);
+      return `<tr><th scope="row" class="wc-lab">${esc(label)}</th>${cells.join("")}</tr>`;
+    }).join("") + "</tbody>";
+  }
+
+  function paintTable() {
     const { ws, med } = calc;
     const box = $("wcTable");
     document.title = [...ws.map((w) => w.name), tr("wc.title", "⚖️ Weapons")].join(" · ");
+    $("wcSummary").hidden = true;
+    $("wcClear").textContent = ws.length ? tr("wc.clear", "Clear all") : tr("wc.example", "Load example");
+    $("wcSearch").disabled = st.ids.length >= MAX_WEAPONS;
+    $("wcPicker").querySelector("button[type=submit]").disabled = $("wcSearch").disabled;
+    $("wcCat").disabled = $("wcSearch").disabled;
+    if ($("wcSearch").disabled) msg(tr("wc.max", "Four weapons at most. Remove one to add another."));
+    document.querySelector(".wc-grid2").hidden = !ws.length || !!calc.pending;
+    if (calc.pending) { box.innerHTML = ""; return; }
     if (!ws.length) { box.innerHTML = `<p class="wc-dim wc-empty">${esc(tr("wc.empty", "Add a weapon above, or pick one in the ranking below."))}</p>`; return; }
+    const n = ws.length;
+
+    let h = `<table class="ranks-table wc-table${st.full ? "" : " wc-simple"}" aria-label="${esc(tr("wc.h.stats", "Weapon stats"))}" style="--n:${n}"><colgroup><col class="wc-lab-col" />${ws.map(() => "<col />").join("")}</colgroup><thead><tr><th class="wc-lab" scope="col">${esc(tr("wc.deep.weapon", "Weapon"))} · ${n} / ${MAX_WEAPONS}</th>`;
+    h += ws.map((w, i) => {
+      const mode = tr("wc.mode." + w.p.mode, MODE_EN[w.p.mode] || w.p.mode) + (w.p.pellets > 1 ? " · " + tr("wc.pellets", "{n} pellets", { n: nf(w.p.pellets) }) : "");
+      const tip = tr("wc.remove", "Click to remove {name}", { name: w.name });
+      return `<th scope="col" class="wc-wh" style="--c:${color(i)}"><div class="wc-whead"><img src="assets/weapons/${esc(w.img)}.webp" alt="" width="48" height="24" loading="lazy" onerror="this.style.visibility='hidden'" />`
+        + `<span class="wc-wname" title="${esc(w.name)}">${esc(w.name)}</span><span class="wc-wmeta" title="${esc(`${FACTION[w.fac] ?? ""} · ${w.cat} · ${mode}`)}">${esc(FACTION[w.fac] ?? "")}<span class="wc-kind"> · ${esc(w.cat)} · ${esc(mode)}</span></span>`
+        + (!st.full && chosenAtt(w.id).length ? `<span class="wc-wmeta">${esc(chosenAtt(w.id).join(", "))}</span>` : "") + "</div>"
+        + `<button type="button" class="wc-rm" data-rm="${w.id}" title="${esc(tip)}" aria-label="${esc(tip)}">✕</button></th>`;
+    }).join("") + "</tr></thead>";
+
+    if (!st.full) {
+      box.innerHTML = h + quickRows(ws, med, calc.dists) + "</table>";
+      return;
+    }
     const vals = ws.map((w) => statValues({ p: w.p, rec: loadoutRec(recoilOf(w.id), effectsOf(w), hipAim()), range: st.range, hp: st.hp, aim: simState.aim, att: effectsOf(w) }));
     const stock = ws.map((w) => (chosenAtt(w.id).length ? statValues({ p: w.base, rec: recoilOf(w.id), range: st.range, hp: st.hp, aim: simState.aim, att: [] }) : null));
     const chosenBest = {};
@@ -574,17 +724,6 @@ async function boot() {
     const td = (cls, inner, tip, extra = "") => `<td class="${cls}"${tip ? ` title="${esc(tip)}"` : ""}${extra}>${inner}</td>`;
     const row = (lab, cells, cls = "", tip = "") => `<tr class="${cls}"><th scope="row" class="wc-lab"${tip ? ` title="${esc(tip)}"` : ""}>${lab}</th>${cells}</tr>`;
     const val = (b, small = "") => `<b>${esc(b)}</b>${small ? `<small>${esc(small)}</small>` : ""}`;
-    const n = ws.length;
-
-    let h = `<table class="ranks-table wc-table" style="--n:${n}"><colgroup><col class="wc-lab-col" />${ws.map(() => "<col />").join("")}</colgroup><thead><tr><th class="wc-lab"></th>`;
-    h += ws.map((w, i) => {
-      const mode = tr("wc.mode." + w.p.mode, MODE_EN[w.p.mode] || w.p.mode) + (w.p.pellets > 1 ? " · " + tr("wc.pellets", "{n} pellets", { n: nf(w.p.pellets) }) : "");
-      const tip = tr("wc.remove", "Click to remove {name}", { name: w.name });
-      return `<th scope="col" class="wc-wh" style="--c:${color(i)}"><div class="wc-whead"><img src="assets/weapons/${esc(w.img)}.webp" alt="" width="48" height="24" loading="lazy" onerror="this.style.visibility='hidden'" />`
-        + `<span class="wc-wname" title="${esc(w.name)}">${esc(w.name)}</span><span class="wc-wmeta" title="${esc(`${FACTION[w.fac] ?? ""} · ${w.cat} · ${mode}`)}">${esc(FACTION[w.fac] ?? "")} · ${esc(w.cat)} · ${esc(mode)}</span></div>`
-        + `<button type="button" class="wc-rm" data-rm="${w.id}" title="${esc(tip)}" aria-label="${esc(tip)}">✕</button></th>`;
-    }).join("") + "</tr></thead>";
-
     // the verdict: how fast it kills here (exact, then with recoil), how much of the range it wins (against the
     // chosen weapons, then against its whole class), and how it wants to be fired (moving, hip-fire, jumping)
     h += `<tbody class="wc-top">`;
@@ -594,7 +733,7 @@ async function boot() {
       const cmp = med[i] == null || best == null || !slower ? "" : "+" + nf(slower, slower < 10 ? 1 : 0) + "%";
       return td(rank(med[i], -1, best, null), val(fmtMs(med[i]), cmp), cmp ? tr("wc.slower", "{pct}% slower", { pct: nf(slower, slower < 10 ? 1 : 0) }) : "");
     }).join(""), "wc-v", tr("wc.medExact", "Median kill at {m} m, no recoil", { m: nf(st.range) }));
-    h += row(`${ICON.sim} ${esc(tr("wc.v.sim", "With recoil"))}`, ws.map((w, i) => `<td class="wc-link" data-sim="${i}" data-tool="sim"><b>…</b></td>`).join(""), "wc-v", tr("wc.simTip", "The recoil simulator's best firing style, with cone, bloom and recoil. Click to open it."));
+    h += row(`${ICON.sim} ${esc(tr("wc.v.sim", "With recoil"))}`, ws.map((w, i) => `<td class="wc-link" tabindex="0" role="button" data-sim="${i}" data-tool="sim"><b>…</b></td>`).join(""), "wc-v", tr("wc.simTip", "The recoil simulator's best firing style, with cone, bloom and recoil. Click to open it."));
     if (n > 1) {
       const sh = calc.shares, shBest = Math.max(...sh);
       h += row(`${ICON.wins} ${esc(tr("wc.rangeWin", "Fastest at 0–{max} m", { max: nf(calc.maxR) }))}`, ws.map((w, i) => td(sh[i] === shBest && shBest > 0 ? "good" : "",
@@ -668,7 +807,7 @@ async function boot() {
               tip = tr("wc.modTip", "Changed by the attachments. Without them: {v}", { v: fmtUnit(m.unit, s0[m.key], s0[m.key + ":max"]) }) + (tip ? " · " + tip : "");
             }
             // the free-shot counts open the ADAD calculator on that weapon
-            const adad = m.group === "strafe" ? ` data-tool="adad" data-w="${w.id}"` : "";
+            const adad = m.group === "strafe" ? ` tabindex="0" role="button" data-tool="adad" data-w="${w.id}"` : "";
             if (adad) { cls += " wc-link"; tip = (tip ? tip + " · " : "") + tr("wc.adadTip", "Click for the ADAD calculator"); }
             return td(cls, esc(fmtUnit(m.unit, v[m.key], v[m.key + ":max"])) + (m.key === "windup" && w.p.delayHand ? " ✍️" : ""), tip, adad);
           }).join(""));
@@ -679,6 +818,20 @@ async function boot() {
     box.innerHTML = h + "</table>";
   }
   // the table's own controls: ✕, attachment menus, group chips, the "same rows" box, the cells that open a tool
+  document.addEventListener("keydown", (e) => {
+    if ((e.key === "Enter" || e.key === " ") && e.target.matches("#wcTable [data-tool], #wcClass th[data-sort]")) {
+      e.preventDefault();
+      e.target.click();
+    }
+    const group = e.target.closest('.wc-seg[role="radiogroup"], .wc-seg[role="tablist"]');
+    if (!group || !["ArrowLeft", "ArrowRight", "Home", "End"].includes(e.key)) return;
+    e.preventDefault();
+    const buttons = [...group.querySelectorAll("button")];
+    const delta = e.key === "ArrowLeft" ? -1 : 1;
+    const i = e.key === "Home" ? 0 : e.key === "End" ? buttons.length - 1 : (buttons.indexOf(e.target) + delta + buttons.length) % buttons.length;
+    buttons[i].click();
+    group.querySelectorAll("button")[i].focus();
+  });
   $("wcTable").addEventListener("click", (e) => {
     const rm = e.target.closest("button[data-rm]");
     if (rm) { removeId(+rm.dataset.rm); return; }
@@ -851,8 +1004,8 @@ async function boot() {
     table.classList.toggle("wc-types", !classCat); // All types: the name is the first column, no # before it
     if (!classCat) { typesTable(table); return; }
     const r = raceOf(classCat);
-    const k = nearestIndex(r.xs, Math.min(st.range, r.max));
-    const killAt = r.xs[k];
+    const killAt = st.range;
+    const k = r.xs.indexOf(killAt);
     $("wcClassNote").textContent = tr("wc.class.note", "Stock, all body hits, 1,000 health. Click a name to compare it.");
     // one row per set of identical twins, named by a chosen one or the shortest name
     const sets = new Map();
@@ -861,7 +1014,8 @@ async function boot() {
     let rows = [...sets.values()].map((g) => {
       const w = g.find((x) => chosen.has(x.id)) || [...g].sort((a, b) => a.name.length - b.name.length)[0];
       const i = r.ws.indexOf(w), s = r.stand.get(w.id), t = stockTraits(w);
-      return { w, g, name: w.name, s, best: s.best, near: s.near, band: s.band ? r.xs[s.band.from] : null, kill: r.curves[i][k],
+      return { w, g, name: w.name, s, best: s.best, near: s.near, band: s.band ? r.xs[s.band.from] : null, kill: k >= 0 ? r.curves[i][k] :
+          ttkCurve(fpsP(w.p), [killAt], { ...RACE, ...coneFor(w.id, []) })[0],
         move: t && t.ads ? t.moveX : null, strafeFree: !!(t && t.strafeFree), free: stockFree(w), hip: t ? t.hipM : null };
     });
     rows = rankClassRows(rows);
@@ -878,10 +1032,11 @@ async function boot() {
       });
     }
     const killBest = Math.min(...rows.map((x) => x.kill).filter((v) => v != null));
+    const focusedSort = document.activeElement.dataset.sort;
     const head = CLASS_COLS.map(([key, k]) => {
       const text = key === "rank" ? "#" : tr(k, COL_EN[k], { m: nf(killAt) });
       const sort = classSort && classSort.key === key ? ` aria-sort="${classSort.dir > 0 ? "ascending" : "descending"}"` : "";
-      return `<th scope="col" data-sort="${key}"${sort}>${esc(text)}</th>`;
+      return `<th scope="col" tabindex="0" data-sort="${key}"${sort}>${esc(text)}</th>`;
     }).join("");
     table.innerHTML = `<thead><tr>${head}</tr></thead><tbody>` + rows.map((x) => {
       const others = x.g.filter((y) => y !== x.w).map((y) => y.name);
@@ -893,11 +1048,12 @@ async function boot() {
         + `<td class="${x.kill != null && x.kill === killBest ? "gold" : ""}">${esc(fmtMs(x.kill))}</td><td class="${x.best > 0 && x.best >= r.top - 1e-9 ? "gold" : ""}">${pct(x.best)}%</td><td>${pct(x.near)}%</td>`
         + `<td>${esc(bandText(r, x.s))}</td><td>${esc(move)}</td><td>${esc(free)}</td><td>${esc(fmtReach(x.hip))}</td></tr>`;
     }).join("") + `</tbody>`;
+    if (focusedSort) table.querySelector(`th[data-sort="${focusedSort}"]`)?.focus({ preventScroll: true });
   }
   // every type: how it wants to be fired (the old guide's front table); a row opens that type
   function typesTable(table) {
     $("wcClassNote").textContent = tr("wc.class.typesNote", "Medians of every weapon of the type. Click a type to rank its weapons.");
-    const med = (xs) => { const s = xs.filter((x) => x != null && Number.isFinite(x)).sort((a, b) => a - b); return s.length ? s[s.length >> 1] : null; };
+    const med = medianReach;
     const th = (k, en) => `<th scope="col">${esc(tr(k, en))}</th>`;
     table.innerHTML = `<thead><tr>${th("wg.col.type", "Type")}${th("wg.col.n", "Weapons")}${th("wg.col.free", "Strafe-free aim")}${th("wg.col.adsMove", "Aim moving")}${th("wg.col.hip", "Hip moving")}${th("wg.col.air", "Jumping")}</tr></thead><tbody>`
       + cats.map((c) => {
@@ -907,7 +1063,7 @@ async function boot() {
           + `<td>${esc(fmtReach(med(t.map((x) => x && x.hipM))))}</td><td>${esc(fmtReach(med(t.map((x) => x && x.airM))))}</td></tr>`;
       }).join("") + `</tbody>`;
   }
-  $("wcClassBox").addEventListener("toggle", () => { if ($("wcClassBox").open) invalidate("class"); });
+  $("wcClassBox").addEventListener("toggle", () => invalidate("class"));
   $("wcClassCat").addEventListener("change", () => { classCat = $("wcClassCat").value; classPicked = true; classSort = null; invalidate("class"); });
   $("wcClass").addEventListener("click", (e) => {
     const a = e.target.closest("a[data-add], a[data-cat]");
@@ -954,7 +1110,10 @@ async function boot() {
   }
   for (const [btn, k] of TABS) $(btn).addEventListener("click", () => { tools.tab = k; invalidate("tools"); });
   $("wcToolW").addEventListener("change", () => { tools.w = +$("wcToolW").value; invalidate("tools"); });
-  $("wcTools").addEventListener("toggle", () => invalidate("tools"));
+  $("wcTools").addEventListener("toggle", () => {
+    if ($("wcTools").open && !st.full) setView(true);
+    invalidate("tools");
+  });
   if (location.hash === "#adad") { tools.tab = "adad"; $("wcTools").open = true; }
   // an old guide link to a type (?c=) opens the class ranking on it and scrolls there, as the guide showed it first
   if (classCat) { $("wcClassBox").open = true; setTimeout(() => $("wcClassBox").scrollIntoView({ block: "start" }), 300); }
@@ -966,7 +1125,7 @@ async function boot() {
   function updateAdad() {
     if (!toolsOpen("adad")) return;
     if (!adadMod) {
-      adadLoad ||= import("./weapon-adad.mjs?v=20261217-sec1").then((m) => { adadMod = m; invalidate("tools"); })
+      adadLoad ||= import("./weapon-adad.mjs?v=20261219-quick1").then((m) => { adadMod = m; invalidate("tools"); })
         .catch(() => { $("wcToolNote").textContent = tr("wc.loadFail", "Weapon data could not be loaded."); });
       return;
     }
@@ -982,7 +1141,7 @@ async function boot() {
   // ------------------------------------------------------ recoil simulator --
   // One aim rule (owner 2026-11-08): each shot is aimed at the head with the headshot rate, else at the chest; it
   // lands on that point with the accuracy, else it misses clearly; cone, bloom and recoil come on top.
-  const simState = { aim: "ads", stance: "crouchStill", comp: 100, compX: 100, seed: newSeed() };
+  const simState = { aim: st.aim, stance: "crouchStill", comp: 100, compX: 100, seed: newSeed() };
   const settingsKey = () => [simState.aim, simState.stance, simState.comp, simState.compX, st.acc, st.hsr, st.range, st.hp, st.fpsOn ? st.fps : 0].join("|");
   const simOpts = () => ({ stance: simState.stance, aim: simState.aim, comp: simState.comp / 100, compX: simState.compX / 100, acc: st.acc / 100, hsr: st.hsr / 100 });
   const paramsOf = (w, att) => {
@@ -1003,20 +1162,25 @@ async function boot() {
   const simCache = new Map(), classSim = new Map(), deepCache = new Map();   // burst tables: "burst|<key>" and "ranges|<key>"
   const lastShown = new Map();     // weapon id -> last result drawn (kept on screen, dimmed, while a new one is computed)
   let gen = 0, worker = null, posted = new Set();
-  try {
-    worker = new Worker(new URL("weapon-sim-worker.mjs?v=20261217-sec1", import.meta.url), { type: "module" });
-    worker.onmessage = (e) => {
-      const { key, kind, result } = e.data || {};
-      (kind === "class" ? classSim : kind === "burst" || kind === "ranges" ? deepCache : simCache).set(key, result);
-      if (simCache.size > 300) simCache.clear();
-      invalidate("sim");
-    };
-    worker.onerror = () => { worker = null; posted = new Set(); invalidate("sim"); };
-  } catch { worker = null; }
+  let workerFailed = false;
+  function startWorker() {
+    if (worker || workerFailed) return;
+    try {
+      worker = new Worker(new URL("weapon-sim-worker.mjs?v=20261219-quick1", import.meta.url), { type: "module" });
+      worker.onmessage = (e) => {
+        const { key, kind, result } = e.data || {};
+        (kind === "class" ? classSim : kind === "burst" || kind === "ranges" ? deepCache : simCache).set(key, result);
+        if (simCache.size > 300) simCache.clear();
+        invalidate("sim");
+      };
+      worker.onerror = () => { workerFailed = true; worker = null; posted.clear(); invalidate("sim"); };
+    } catch { workerFailed = true; worker = null; }
+  }
   // send the jobs one draw needs, all in one message, and only when something new is needed (the worker keeps the
   // latest message's jobs and drops older ones, so the full list goes every time)
   function postJobs(jobs) {
     if (!jobs.length || jobs.every((j) => posted.has(j.key))) return;
+    startWorker();
     posted = new Set(jobs.map((j) => j.key));
     gen++;
     if (worker) { worker.postMessage({ gen, jobs }); return; }
@@ -1050,7 +1214,7 @@ async function boot() {
   // the simulator always runs for the table's "with recoil" row; its cards are drawn only while its tab is open
   function drawSim() {
     const el = $("wcSim");
-    if (!calc || !calc.ws.length) { el.innerHTML = ""; return []; }
+    if (!calc || !calc.ws.length || (!st.full && !toolsOpen("sim"))) { el.innerHTML = ""; return []; }
     if (!recoil) { el.innerHTML = `<p class="wc-dim">${esc(tr("wc.sim.wait", "Loading recoil data…"))}</p>`; return []; }
     const sk = settingsKey(), jobs = [];
     const res = calc.ws.map((w) => {
@@ -1318,7 +1482,7 @@ async function boot() {
   // aim (hip / ADS) changes the cones, the hip-only attachments and the class race, so it redraws everything; the
   // stance is the simulator's and the ADAD calculator's
   const SEGS = [
-    ["wcSimAim", [["ads", "Aiming down sights", "wc.sim.ads"], ["hip", "Hip fire", "wc.sim.hip"]], () => simState.aim, (k) => { simState.aim = k; }, ["all"]],
+    ["wcSimAim", [["ads", "Aiming down sights", "wc.sim.ads"], ["hip", "Hip fire", "wc.sim.hip"]], () => simState.aim, (k) => { st.aim = simState.aim = k; }, ["all"]],
     ["wcSimStance", STANCES.map((k) => [k, STANCE_EN[k], "wc.sim.st." + k]), () => simState.stance, (k) => { simState.stance = k; }, ["sim"]],
   ];
   function paintSeg() {
@@ -1328,16 +1492,40 @@ async function boot() {
       if (box.innerHTML !== html) box.innerHTML = html;
     }
   }
-  for (const [id, , , set, what] of SEGS) $(id).addEventListener("click", (e) => { const b = e.target.closest("button[data-k]"); if (!b) return; set(b.dataset.k); paintSeg(); for (const x of what) invalidate(x); });
+  for (const [id, , , set, what] of SEGS) $(id).addEventListener("click", (e) => { const b = e.target.closest("button[data-k]"); if (!b) return; set(b.dataset.k); paintSeg(); $(id).querySelector('[aria-checked="true"]').focus({ preventScroll: true }); for (const x of what) invalidate(x); });
   const cp = $("wcSimComp");
   cp.addEventListener("input", () => { simState.comp = +cp.value; $("wcSimCompV").textContent = nf(simState.comp) + "%"; paintRange(cp); invalidate("sim"); });
   const cpx = $("wcSimCompX");
   cpx.addEventListener("input", () => { simState.compX = +cpx.value; $("wcSimCompXV").textContent = nf(simState.compX) + "%"; paintRange(cpx); invalidate("sim"); });
 
+  async function loadRecoil() {
+    if (recoilLoading || recoilFailed) return;
+    recoilLoading = true;
+    const status = $("wcDataStatus");
+    status.classList.remove("err");
+    status.textContent = tr("wc.sim.wait", "Loading recoil data…");
+    try {
+      const response = await fetch("assets/weapons/recoil.json");
+      const data = response.ok && await response.json();
+      if (!data?.weapons || !data.atts || !data.fm2 || !data.groups) throw new Error("recoil");
+      recoil = data;
+      pruneAtt();
+      invalidate("all");
+    } catch {
+      recoilFailed = true;
+      status.classList.add("err");
+      status.textContent = tr("wc.loadFail", "Weapon data could not be loaded.");
+      const retry = document.createElement("button");
+      retry.type = "button";
+      retry.className = "wc-btn";
+      retry.textContent = tr("wc.retry", "Retry");
+      retry.onclick = () => { recoilFailed = false; loadRecoil(); };
+      status.append(" ", retry);
+    } finally {
+      recoilLoading = false;
+    }
+  }
+
   paintLabels(); paintSeg(); paintTtkTab();
-  invalidate("all");
-  // recoil data after the first draw (it is the biggest file); cones, attachments and the simulator fill in when it lands
-  fetch("assets/weapons/recoil.json").then((r) => (r.ok ? r.json() : null)).then((j) => {
-    if (j && j.weapons && j.atts) { recoil = j; pruneAtt(); classCache.clear(); stockCache.clear(); invalidate("all"); }
-  }).catch(() => {});
+  setView(st.full);
 }

@@ -632,10 +632,10 @@ export function initRankings(host) {
     // tier toggle. The name column's width lives in CSS (media queries).
     const colEls = [
       `<col style="width:1.6rem">`,
-      `<col style="width:2.6rem">`,
+      `<col style="width:3.25rem">`,
       `<col class="rk-name-col">`,
     ];
-    for (const c of cols) colEls.push(`<col style="width:${COL_W[c.id] || 10}ch">`);
+    for (const c of cols) colEls.push(`<col style="width:var(--rk-metric-width, ${COL_W[c.id] || 10}ch)">`);
     $("ranksCols").innerHTML = colEls.join("");
     // t483u: width the number columns take (pick + # + each col; fixed-layout
     // col widths already include cell padding) — styles.css lets the name
@@ -646,7 +646,8 @@ export function initRankings(host) {
     // to "TexasOuTla…", the debug columns off-screen right anyway).
     const fitIds = new Set(visibleCols().map((c) => c.id));
     const fixedCh = cols.filter((c) => fitIds.has(c.id)).reduce((s, c) => s + (COL_W[c.id] || 10), 0);
-    $("ranksTable").style.setProperty("--rk-fixed", `calc(4.2rem + ${fixedCh}ch + 1px)`);
+    $("ranksTable").style.setProperty("--rk-fixed", `calc(4.85rem + ${fixedCh}ch + 1px)`);
+    $("ranksTable").style.setProperty("--rk-count", String(fitIds.size));
     const cells = [
       `<th class="rk-pick" scope="col" title="${tr("rk.pickMax", "Pick up to {n} to Compare", { n: maxNames() })}"></th>`,
       `<th class="rk-num" scope="col" title="${tr("rk.rankTitle", "Rank under the current sort")}">#</th>`,
@@ -665,6 +666,10 @@ export function initRankings(host) {
       );
     }
     $("ranksHead").innerHTML = `<tr>${cells.join("")}</tr>`;
+    for (const th of $("ranksHead").querySelectorAll("th.sortable")) {
+      th.tabIndex = 0;
+      if (th.dataset.key === sortKey) th.setAttribute("aria-sort", sortDir === "asc" ? "ascending" : "descending");
+    }
   }
 
   /** 🤝 Assists per kill (t382u): raw value, percentile (among players with ≥100 session kills. */
@@ -1129,7 +1134,7 @@ export function initRankings(host) {
       // sit below it, not under it (nav z-index 60 > header z-index 3).
       const navEl = document.querySelector(".site-nav");
       const navH = navEl ? Math.ceil(navEl.getBoundingClientRect().height) : 0;
-      if (r.top < 0 && r.bottom > headH) off = Math.min(-r.top + navH, Math.max(0, wrap.clientHeight - headH));
+      if (r.top < navH && r.bottom > headH + navH) off = Math.min(navH - r.top, Math.max(0, wrap.clientHeight - headH));
       off = Math.round(off);
       if (off !== lastOff) { lastOff = off; table.style.setProperty("--rk-head-top", off + "px"); }
     };
@@ -1223,10 +1228,10 @@ export function initRankings(host) {
       return `<tr><td class="rk-pos-num" style="color:${paletteColor(i, light)}">${i + 1}.</td><th scope="row" class="rk-pos-name"><a href="#" class="rk-pos-jump" data-q="${esc(r.query)}" style="color:${paletteColor(i, light)}" title="${tr("rk.showTable", "Show {name} in the table", { name: esc(r.name) })}"><span class="nm" data-full="${esc(r.name)}">${esc(r.name)}</span></a>${r.freshAt ? `<span class="sample-fresh" title="${esc(freshTip(r.freshAt, r.localOnly))}">${FRESH_MARK}</span>` : ""}${r.mark ? `<span class="pad-mark mark-${["padding","adjusted"].includes(r.markKind) ? r.markKind : ""}" title="${esc(r.markTip)}">${r.mark}</span>` : ""}${poopHtml(r)}${srvTag}</th>${cells}</tr>`;
     }).join("");
     const miss = missing.length ? `<p class="rk-pos-hint">${tr("rk.posHint", "Not in the Rankings (new, hidden or not cached yet):")} ${missing.map((n) => `<strong>${esc(n)}</strong>`).join(", ")}</p>` : "";
-    box.innerHTML = (rows.length ? `<div class="rk-pos-wrap"><table class="rk-pos-table" aria-label="${tr("rk.posAria", "Rank of the selected players among {n} cached players", { n: data.count.toLocaleString() })}"><thead>${head}</thead><tbody>${tableRows(false)}</tbody></table></div>` : "") + miss;
+    box.innerHTML = (rows.length ? `<div class="rk-pos-wrap" tabindex="0"><table class="rk-pos-table" aria-label="${tr("rk.posAria", "Rank of the selected players among {n} cached players", { n: data.count.toLocaleString() })}"><thead>${head}</thead><tbody>${tableRows(false)}</tbody></table></div>` : "") + miss;
     if (sbox) {
       const srvNames = serversOfRoom(ROOM === "ps").map((k) => SERVER_LABEL[k]).join(" / ");
-      sbox.innerHTML = (rows.length ? `<div class="rk-pos-wrap"><table class="rk-pos-table rk-srv-table" aria-label="${esc(tr("rk.srvAria", "Rank of the selected players on their own server ({servers})", { servers: srvNames }))}"><thead>${head}</thead><tbody>${tableRows(true)}</tbody></table></div>` : "") + miss;
+      sbox.innerHTML = (rows.length ? `<div class="rk-pos-wrap" tabindex="0"><table class="rk-pos-table rk-srv-table" aria-label="${esc(tr("rk.srvAria", "Rank of the selected players on their own server ({servers})", { servers: srvNames }))}"><thead>${head}</thead><tbody>${tableRows(true)}</tbody></table></div>` : "") + miss;
     }
     // 🪦 suppression (live-online): position-box rows can carry grave slots too.
     refreshGraveOnline();
@@ -2088,6 +2093,12 @@ export function initRankings(host) {
     if (e.key === "Enter" && !e.isComposing) applyFilter(); // no wait on Enter
   });
 
+  $("ranksHead").addEventListener("keydown", (e) => {
+    if (e.target.matches("th.sortable") && (e.key === "Enter" || e.key === " ")) {
+      e.preventDefault();
+      e.target.click();
+    }
+  });
   $("ranksHead").addEventListener("click", (e) => {
     const th = e.target.closest("th.sortable");
     if (!th) return;
@@ -2108,6 +2119,7 @@ export function initRankings(host) {
     // t329u: keep the sorted column in view horizontally (wrapper only).
     const newTh = [...$("ranksHead").querySelectorAll("th.sortable")].find((h) => h.getAttribute("data-key") === key);
     if (newTh) keepSortedColumnVisible(newTh.closest(".ranks-table-wrap"), newTh, prevLeft);
+    if (newTh && e.detail === 0) newTh.focus({ preventScroll: true });
     locatePlayer(); // t648u: Locate player on → the row stays in view after every sort
     // Phones have no hover: show the column's description for 5 s after a tap.
     if (newTh && isTouchUi()) showHeadTip(newTh.getAttribute("title"), newTh);

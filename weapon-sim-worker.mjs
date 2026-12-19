@@ -10,7 +10,7 @@
 //   ranges -> [{ range, best: { median, burst } | null }]
 //
 // A newer `gen` makes every older job stale: stale jobs are dropped, and a long class/ranges job stops between slices.
-import { compareBursts, burstAnalysis } from "./weapon-sim.mjs?v=20261217-sec1";
+import { compareBursts, burstAnalysis } from "./weapon-sim.mjs?v=20261219-quick1";
 
 let latest = 0;
 const queue = [];

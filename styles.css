@@ -2270,6 +2270,8 @@ td .twin-name + br + .pct { margin-left: 0; }
   body.main-page, body.site-page {
     --desk-w: calc(var(--page-w) - 2 * var(--page-gutter));
     max-width: var(--page-w);
+    /* A short, wide window should still have room for the controls and columns. */
+    min-width: min(100%, 72rem);
   }
   body.main-page .chart-wrap { max-width: none; }
 }
@@ -2471,12 +2473,12 @@ html[data-theme="light"] .rk-filter-row input#ranksSearch { color-scheme: light;
   box-shadow: none;
 }
 .ranks-table th.rk-num, .ranks-table td.rk-num {
-  position: sticky; left: 1.6rem; z-index: 1; width: 2.6rem;
+  position: sticky; left: 1.6rem; z-index: 1; width: 3.25rem;
   text-align: center; color: var(--dim); font-weight: 600;
   padding-left: 0.2rem; padding-right: 0.4rem;
 }
 .ranks-table th.rk-name, .ranks-table td.rk-name {
-  position: sticky; left: 4.2rem; z-index: 1; font-weight: 600;
+  position: sticky; left: 4.85rem; z-index: 1; font-weight: 600;
   box-shadow: 4px 0 8px -4px var(--shadow);
 }
 /* Phones (Dayset 2026-10-22): only the rank # stays pinned — the checkbox and
@@ -3068,8 +3070,8 @@ html[data-theme="light"] .dist-pill:hover { opacity: 1; }
   :is(.stats-carousel, .stats-panel-public) .stats-table td:not(.stats-name),
   .stats-carousel .rk-pos-table th:not(.rk-pos-name),
   .stats-carousel .rk-pos-table td:not(.rk-pos-name) { text-align: center; }
-  :is(.stats-carousel, .stats-panel-public) .stats-table td:not(.stats-name),
-  .stats-carousel .rk-pos-table td:not(.rk-pos-name) { position: relative; padding-left: 1.15em; padding-right: 1.15em; }
+  :is(.stats-carousel, .stats-panel-public) .stats-table td:not(.stats-name, .stats-num),
+  .stats-carousel .rk-pos-table td:not(.rk-pos-name, .rk-pos-num) { position: relative; padding-left: 1.15em; padding-right: 1.15em; }
   /* t490u: side padding 1.9em → 1.15em so long names + all columns fit on PC. The grey
    * tag may spill into the next cell's left padding (the next number is centered,
    * so that padding is always empty); the last column keeps the old 1.9em on both sides (room for its tag, number still centered). */
@@ -3498,3 +3500,59 @@ td.luck-cell, td.luck-few { white-space: nowrap; }
 }
 .st-back { position: absolute; top: 10px; left: 12px; }
 .st-back:hover, .wc-back:hover, .arc-back:hover { border-color: var(--accent); }
+
+/* Comparison tables use the available panel width, including in short desktop
+   windows. Keep each secondary figure with its value and let long labels wrap. */
+body.main-page, body:has(.wc-wrap) { --dim: #a6abb3; }
+html[data-theme="light"] :is(body.main-page, body:has(.wc-wrap)) { --dim: #595246; --accent: #205b78; }
+.main-page :is(.controls, .rankings, .stats-carousel, .stats-panel-public, .site-nav) :focus-visible,
+.main-page #ranksScroll:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.main-page .rk-filter-row { gap: .5rem; }
+.main-page .rk-filter-row .rk-search-box { flex: 1 1 15rem; min-width: 0; max-width: none; }
+.main-page .rk-filter-row :is(.rk-find-btn, .rk-server-btn, .age-cut-ctl) { min-height: 2.6rem; }
+.main-page .rk-filter-row .age-step { min-width: 1.9rem; min-height: 2rem; }
+.main-page .rk-filter-row .age-input { width: 3ch; padding-inline: 0; }
+.main-page #ranksScroll { max-height: max(12rem, calc(100dvh - 8rem)); }
+.main-page #ranksSkeleton { height: max(12rem, calc(100dvh - 8rem)); }
+.main-page #ranksTable thead th { vertical-align: middle; white-space: normal; overflow-wrap: anywhere; line-height: 1.25; min-height: 1.75rem; }
+.main-page #ranksTable .rk-num { padding-inline: .15rem; }
+.main-page #ranksTable tbody tr[data-q] > td { vertical-align: top; line-height: 1.4; }
+.main-page :is(.stats-table, .rk-pos-table) :is(.stats-num, .rk-pos-num) { position: sticky; left: 0; min-width: 2.6rem; padding-inline: .2rem; opacity: 1; }
+.main-page :is(.stats-table-wrap, .rk-pos-wrap) { container-type: inline-size; }
+.main-page :is(.stats-table, .rk-pos-table) tbody > tr > :is(th, td) { vertical-align: top; line-height: 1.4; }
+@container (max-width: 70rem) {
+  /* Below the full-size table width, reserve space for the name, then
+     divide the rest among the standard visible metrics. Extra columns scroll. */
+  #ranksTable {
+    --rk-metric-width: clamp(8ch, calc((100cqw - 4.85rem - 18ch) / var(--rk-count, 12)), 10ch);
+  }
+  #ranksTable col.rk-name-col { width: clamp(18ch, calc(100cqw - 4.85rem - var(--rk-count, 12) * var(--rk-metric-width)), 32ch); }
+  #ranksTable :is(th, td):not(.rk-name, .rk-pick, .rk-num) { padding-inline: .18rem; }
+  #ranksTable .sort-ind:not(.active) { display: none; }
+  #ranksTable td .pct, .main-page :is(.stats-carousel, .stats-panel-public) :is(.stats-table, .rk-pos-table) td .pct {
+    position: static; display: block; margin: .12em 0 0; font-size: .8em; line-height: 1.15;
+  }
+  .main-page :is(.stats-carousel, .stats-panel-public) :is(.stats-table, .rk-pos-table) td:not(.stats-name, .rk-pos-name, .stats-num, .rk-pos-num) {
+    padding-inline: .5rem;
+  }
+  .main-page .stats-carousel .sgn-pre { position: static; }
+}
+@media (max-width: 760px) {
+  .main-page .rk-filter-row .rk-search-box { flex-basis: 100%; }
+  .main-page .rk-filter-row { justify-content: space-between; gap: .35rem; }
+  .main-page .rk-filter-row :is(.rk-find-btn, .rk-server-btn) { padding-inline: .45rem; }
+  .main-page .rk-filter-row .rk-max-age { gap: .2rem; }
+  .main-page .rk-filter-row .age-cut-ctl { gap: 0; padding-inline: 0; }
+  .main-page .fresh-row { align-items: center; gap: .4rem .7rem; }
+  .main-page .fresh-row .fresh-left { position: static; transform: none; flex: 0 1 auto; }
+  .main-page .fresh-cols-link { white-space: normal; font-size: .93rem; }
+  .main-page .fresh-row .fresh-cols-link[href="columns.html"] { flex: 1 1 7rem; text-align: center; }
+  /* Short links fit in two lines on most phones. Let them wrap at text zoom. */
+  :is(.main-page, body:has(.wc-wrap)) .site-nav { padding-inline: .15rem; justify-content: center; }
+  :is(.main-page, body:has(.wc-wrap)) .site-nav a { padding: .65rem .38rem; }
+  :is(.main-page, body:has(.wc-wrap)) .site-nav .sn-brand { display: none; }
+}
+@media (max-width: 380px) {
+  .main-page .rk-filter-row .rk-server-switch { flex: 1 0 100%; }
+  .main-page .rk-filter-row .rk-server-btn { flex: 1 1 0; }
+}

@@ -32,8 +32,8 @@ describe("Rankings server switch (static wiring)", () => {
       assert.match(html, /<button type="button" class="rk-server-btn" data-server="all" aria-pressed="true"[^>]*data-i18n="ranks\.serverAll"[^>]*>All<\/button>/, `${page}: All pressed by default`);
       assert.match(html, /<button type="button" class="rk-server-btn" data-server="osprey" aria-pressed="false"[^>]*><span class="srv-full">Osprey<\/span><span class="srv-short">O<\/span><\/button>/, `${page}: Osprey full + short`);
       assert.match(html, /<button type="button" class="rk-server-btn" data-server="wainwright" aria-pressed="false"[^>]*><span class="srv-full">Wainwright<\/span><span class="srv-short">W<\/span><\/button>/, `${page}: Wainwright full + short`);
-      assert.ok(html.includes("styles.css?v=20261215-nav1"), `${page}: styles pin bumped`);
-      assert.ok(html.includes("app.js?v=20261217-twins2"), `${page}: app pin bumped`);
+      assert.ok(html.includes("styles.css?v=20261219-fit1"), `${page}: styles pin bumped`);
+      assert.ok(html.includes("app.js?v=20261219-fit1"), `${page}: app pin bumped`);
     }
   });
 

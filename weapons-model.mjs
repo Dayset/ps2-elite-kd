@@ -114,6 +114,9 @@ function magPeriod(p) {
   return shotInMag(p, p.mag - 1) + (p.burstN > 1 ? p.refireMs : 60000 / p.rpm) + p.reloadMs;
 }
 export const MAX_SHOTS = 400;
+// Accumulating 9 × (1000 / 9) can land just below 1000. Only forgive
+// floating-point noise at the kill threshold, never round individual hits.
+export const DAMAGE_EPS = 1e-9;
 
 /**
  * The target the pellet geometry aims at, in metres, y up, aim point = chest
@@ -305,7 +308,7 @@ function shotOutcomes(pellets, body, head, acc, hsr) {
  * old path exactly. Legs are a fourth outcome here (0.9x damage, or the
  * KCAP value): the old path never saw them, because without a disc a pellet
  * aimed at the chest cannot land on a leg.
- * Returns { cdf, ms, shotsMedian, ... } where cdf[i] is the probability the
+ * Returns { cdf, ms, ... } where cdf[i] is the probability the
  * target is dead by shot i + 1 and ms[i] the time of that shot.
  */
 export function ttkDistribution(p, opts = {}) {
@@ -322,6 +325,37 @@ export function ttkDistribution(p, opts = {}) {
     const pHead = acc * ((1 - hsr) * g.head + hsr * gh.head);
     const pBody = acc * ((1 - hsr) * g.body + hsr * gh.body);
     const pLeg = acc * ((1 - hsr) * g.leg + hsr * gh.leg);
+    // For the catalog's pellet multipliers the state is an exact number
+    // of tenths of a body hit. Convolve each pellet in place, avoiding a
+    // large multinomial and duplicate floating-point totals in the map.
+    // Keep the general path for other multipliers and extreme custom HP.
+    const h = 10 * head / body, l = 10 * leg / body;
+    const limit = Math.ceil((hp - DAMAGE_EPS) * 10 / body);
+    if (limit <= 4096 && Math.abs(h - Math.round(h)) < 1e-12 && Math.abs(l - Math.round(l)) < 1e-12) {
+      const alive = new Float64Array(limit);
+      alive[0] = 1;
+      const headStep = Math.round(h), legStep = Math.round(l);
+      const miss = Math.max(0, 1 - pBody - pHead - pLeg);
+      const cdf = [], ms = [];
+      let dead = 0;
+      for (let k = 1; k <= MAX_SHOTS; k++) {
+        for (let i = 0; i < p.pellets; i++) {
+          // Descending order prevents counting a pellet twice.
+          for (let d = limit - 1; d >= 0; d--) {
+            const mass = alive[d];
+            if (!mass) continue;
+            alive[d] = mass * miss;
+            if (d + 10 >= limit) dead += mass * pBody; else alive[d + 10] += mass * pBody;
+            if (d + headStep >= limit) dead += mass * pHead; else alive[d + headStep] += mass * pHead;
+            if (d + legStep >= limit) dead += mass * pLeg; else alive[d + legStep] += mass * pLeg;
+          }
+        }
+        cdf.push(Math.min(1, dead));
+        ms.push(timeOfShot(p, k));
+        if (dead >= 0.9999 || acc === 0) break;
+      }
+      return { cdf, ms, body, head, hp };
+    }
     outcomes = shotOutcomesGeo(p.pellets, body, head, leg, pHead, pBody, pLeg);
   } else {
     outcomes = shotOutcomes(p.pellets, body, head, acc, hsr);
@@ -337,7 +371,7 @@ export function ttkDistribution(p, opts = {}) {
     for (const [d, pd] of alive) {
       for (const [dmg, pr] of outcomes) {
         const nd = d + dmg;
-        if (nd >= hp) newlyDead += pd * pr; else next.set(nd, (next.get(nd) || 0) + pd * pr);
+        if (nd >= hp - DAMAGE_EPS) newlyDead += pd * pr; else next.set(nd, (next.get(nd) || 0) + pd * pr);
       }
     }
     dead += newlyDead;
@@ -366,7 +400,7 @@ export function chanceByMs(dist, t) {
 /** Fewest shots that can kill if every pellet hits (body, or head) - the ideal case. */
 export function minShots(p, { range = 0, hp = 500, head = false } = {}) {
   const h = hitDamage(p, range);
-  return Math.ceil(hp / ((head ? h.head : h.body) * p.pellets));
+  return Math.ceil((hp - DAMAGE_EPS) / ((head ? h.head : h.body) * p.pellets));
 }
 
 /** Ideal TTK in ms (every pellet hits): body-only or head-only. Deliberately
@@ -493,14 +527,16 @@ export function winnerStrip(curves, tol = 0.005) {
   const n = curves.length ? curves[0].length : 0;
   const out = [];
   for (let i = 0; i < n; i++) {
-    let best = -1, bestV = Infinity, tie = false;
+    // Compare the runner-up to the actual minimum. Three close times
+    // could previously make the winner depend on the column order.
+    let best = -1, bestV = Infinity, second = Infinity;
     curves.forEach((c, w) => {
       const v = c[i];
       if (v == null) return;
-      if (v < bestV * (1 - tol)) { best = w; bestV = v; tie = false; }
-      else if (Math.abs(v - bestV) <= bestV * tol) tie = true;
+      if (v < bestV) { second = bestV; bestV = v; best = w; }
+      else if (v < second) second = v;
     });
-    out.push(tie || best < 0 ? -1 : best);
+    out.push(second <= bestV * (1 + tol) ? -1 : best);
   }
   return out;
 }
