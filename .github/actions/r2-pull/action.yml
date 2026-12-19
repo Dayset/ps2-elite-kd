@@ -32,7 +32,8 @@ runs:
         node scripts/r2-sync.mjs --pull ${{ inputs.paths }}
     - shell: bash
       run: |
-        git add -A -- ${{ inputs.paths }}
+        # A path that isn't on R2 yet (a job's first run) has nothing to stage; git add would stop on it.
+        for p in ${{ inputs.paths }}; do [ ! -e "$p" ] || git add -A -- "$p"; done
         git -c user.name=bot -c user.email=bot@localhost commit -q --no-verify --allow-empty -m "R2 snapshot (local only)"
     # Save a fresh copy only when it saved a lot of downloads, so caches don't churn on every run.
     - if: inputs.cache == 'true' && fromJSON(steps.pull.outputs.downloaded || '0') > 100
