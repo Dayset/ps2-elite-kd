@@ -25,7 +25,7 @@ import { handleAuth, CHALLENGE_KEEP_S, ensureAuthTables } from "./auth.js";
 import { handleVote, settleStatements } from "./vote.js";
 import { handleVotelog, votelogTick } from "./votelog.js";
 import { handlePrivacy } from "./privacy.js";
-import { namePlayers } from "./players.js";
+import { namePlayers, viaCache, SITE, DATA_TTL_MS } from "./players.js";
 import { cutAwareSnap } from "./cut.js";
 import { facilityState, evenWin, usualWin, AERIAL_USUAL } from "./facility.js";
 import { focusPlan } from "./focus.js";
@@ -745,6 +745,15 @@ const FAC_NAME = { 1: "VS", 2: "NC", 3: "TR" };
  */
 export const AHEAD_CLOCK_MIN = 4;
 
+/** 🏰 data/base-sides.json "bases" (Base sides job, base-sides.mjs) for the live capture chance, read at most every DATA_TTL_MS; null when unreachable. */
+let sides = null, sidesAt = 0;
+async function baseSidesOf(env, now = Date.now()) {
+  if (now - sidesAt < DATA_TTL_MS) return sides;
+  sidesAt = now;
+  try { const r = await viaCache(env)(SITE + "base-sides.json", { signal: AbortSignal.timeout(3000) }); if (r.ok) sides = (await r.json()).bases || null; } catch {}
+  return sides;
+}
+
 export async function commanderFor(env, key, nowMs = Date.now()) {
   const db = env.DB;
   const now = Math.floor(nowMs / 1000);
@@ -798,7 +807,8 @@ export async function commanderFor(env, key, nowMs = Date.now()) {
     const tNow = Math.max(0, (now - a.start_ts) / 60);
     const fightsList = a.fights ? JSON.parse(a.fights) : null;
     const fightsFresh = !!a.fights_live && Number.isFinite(+a.fights_at) && now - +a.fights_at <= 300;
-    const capLive = meltdown ? null : liveChances({ model: CAPTURE_LIVE, own, lattice, flips, nowTs: Math.trunc(now), t: tNow, dur: a.dur, pf, fights: fightsList, fightsLive: fightsFresh });
+    const history = meltdown || !CAPTURE_LIVE.basemap ? null : await baseSidesOf(env);
+    const capLive = meltdown ? null : liveChances({ model: CAPTURE_LIVE, own, lattice, flips, nowTs: Math.trunc(now), t: tNow, dur: a.dur, pf, fights: fightsList, fightsLive: fightsFresh, history });
     cmd.capture_live = capLive ? { variant: capLive.variant, fitted: CAPTURE_LIVE.fitted || null, pairs: capLive.p.size } : null;
     const focusArgs = {
       own, lattice, getBin: binGetter(a.zone), t: tNow, dur: a.dur,

@@ -32,12 +32,12 @@
  *     node oracle-worker/history/fights-backtest.mjs --out oracle/backend/fights_backtest.json
  * Pure parts are exported for tests.
  */
-import { writeFileSync, readFileSync, existsSync } from "node:fs";
+import { writeFileSync } from "node:fs";
 import { forecast, brier, FACS, MELTDOWN, territory } from "../src/engine.js";
 import { binGetter, hasTree, regionMap, latticeFor, captureModel } from "../src/models.js";
 import { cutAwareSnap } from "../src/cut.js";
 import { focusPlan } from "../src/focus.js";
-import { capP, capturePairs, pairFeatures, vectorOf, predict } from "../src/capture-live.js";
+import { capP, capturePairs, pairFeatures, vectorOf, predict, baseHistory, NO_HISTORY } from "../src/capture-live.js";
 import { rosterSides } from "../../base-sides.mjs";
 
 const FN = { 1: "VS", 2: "NC", 3: "TR" };
@@ -225,7 +225,7 @@ export const VARIANTS = {
   map: (s) => vectorOf("map", s.X), crowd: (s) => vectorOf("crowd", s.X), point: (s) => vectorOf("point", s.X),
   both: (s) => vectorOf("both", s.X), noisy: (s) => vectorOf("both", s.Xn),
   spawn: (s) => vectorOf("spawn", s.X), skill: (s) => vectorOf("skill", s.X),
-  basemap: (s) => [...vectorOf("map", s.X), ...s.P], base: (s) => [...vectorOf("both", s.X), ...s.P],
+  basemap: (s) => vectorOf("basemap", s.X), base: (s) => vectorOf("base", s.X),
 };
 export const BASE_VARIANTS = ["map", "crowd", "point", "both", "noisy"];
 /** 🚐 / 👥 variants only once enough alerts carry the data (rows from 2026-10-31 on). */
@@ -462,31 +462,37 @@ export function fitLiveModel(samples, keys) {
   const pack = (m) => ({ w: m.w.map((v) => +v.toFixed(6)), mu: m.mu.map((v) => +v.toFixed(6)), sd: m.sd.map((v) => +v.toFixed(6)) });
   const y = tr.map((s) => s.y[15]);
   return { horizon: 15, alerts: keys.length, pairs: tr.length, rate: +(y.reduce((a, v) => a + v, 0) / y.length).toFixed(4),
-    map: pack(fitLogit(tr.map(VARIANTS.map), y)), both: pack(fitLogit(tr.map(VARIANTS.both), y)) };
+    map: pack(fitLogit(tr.map(VARIANTS.map), y)), both: pack(fitLogit(tr.map(VARIANTS.both), y)),
+    ...(tr.some((s) => s.P && s.P[4]) ? { basemap: pack(fitLogit(tr.map(VARIANTS.basemap), y)), base: pack(fitLogit(tr.map(VARIANTS.base), y)) } : {}) };
 }
 
 // ---------- part E: base history (rosters) ----------
 /**
- * Roster rows → (fid, ts) → [logit of the base's capture share, log attackers / defenders per
- * fight, log players per fight, 1], from the rows strictly before ts only (no look-ahead);
- * [0, 0, 0, 0] when the base has no earlier row.
+ * Roster rows → (fid, ts) → src/capture-live.js baseHistory() of the base, from the rows strictly
+ * before ts only (no look-ahead); [0, 0, 0, 0] when the base has no earlier row.
  */
-export function basePrior(rows) {
+export function basePrior(rows, iviOf = () => null) {
   const by = new Map();
+  const side = (ps) => { const iv = ps.filter((v) => v != null); return [ps.length, iv.reduce((s, v) => s + v, 0), iv.length]; };
   for (const r of rows || []) {
-    const s = rosterSides(r, () => null);
+    const s = rosterSides(r, iviOf);
     if (!s) continue;
     const k = String(r.f);
-    (by.get(k) || by.set(k, []).get(k)).push([+r.t, r.r === "cap" ? 1 : 0, s.att.length, s.def.length]);
+    (by.get(k) || by.set(k, []).get(k)).push([+r.t, r.r === "cap" ? 1 : 0, side(s.att), side(s.def)]);
   }
-  for (const [k, a] of by) { a.sort((x, y) => x[0] - y[0]); let c = 0, at = 0, df = 0; by.set(k, a.map(([t, cp, na, nd]) => [t, (c += cp), (at += na), (df += nd)])); }
+  const add = (x, y) => x.map((v, i) => v + y[i]);
+  for (const [k, a] of by) {
+    a.sort((x, y) => x[0] - y[0]);
+    let c = 0, at = [0, 0, 0], df = [0, 0, 0];
+    by.set(k, a.map(([t, cp, sa, sd]) => [t, (c += cp), (at = add(at, sa)), (df = add(df, sd))]));
+  }
   return (fid, ts) => {
     const a = by.get(String(fid)) || [];
     let lo = 0, hi = a.length;
     while (lo < hi) { const mid = (lo + hi) >> 1; if (a[mid][0] < ts) lo = mid + 1; else hi = mid; }
-    if (!lo) return [0, 0, 0, 0];
-    const [, c, at, df] = a[lo - 1], sh = (c + 1) / (lo + 4);
-    return [Math.log(sh / (1 - sh)), Math.log((at + 1) / (df + 1)), Math.log1p((at + df) / lo), 1];
+    if (!lo) return [...NO_HISTORY];
+    const [, c, at, df] = a[lo - 1];
+    return baseHistory({ cap: c, def: lo - c, a: at, d: df });
   };
 }
 
@@ -494,7 +500,7 @@ export function basePrior(rows) {
 export function scoreBase(samples, preds, H) {
   const g = { n: 0, pos: 0, map: 0, basemap: 0, both: 0, base: 0 }, per = new Map();
   samples.forEach((s, i) => {
-    if (s.y[H] == null || !s.P[3] || ["map", "basemap", "both", "base"].some((v) => Number.isNaN(preds[v][i]))) return;
+    if (s.y[H] == null || !s.P[4] || ["map", "basemap", "both", "base"].some((v) => Number.isNaN(preds[v][i]))) return;
     g.n++; g.pos += s.y[H];
     const q = per.get(s.key) || per.set(s.key, { n: 0, map: 0, basemap: 0, both: 0, base: 0 }).get(s.key);
     q.n++;
@@ -514,7 +520,7 @@ export function runAll(bundles, { fit = false, prior = null } = {}) {
   const keys = alerts.map((a) => a.key);
   const samples = alerts.flatMap((a) => samplesFor(a));
   const startOf = new Map(alerts.map((a) => [a.key, a.start]));
-  if (prior) for (const s of samples) s.P = prior(s.fid, startOf.get(s.key) + s.m * 60);
+  if (prior) for (const s of samples) s.X.base = s.P = prior(s.fid, startOf.get(s.key) + s.m * 60);
   const report = { alerts: alerts.length, skipped, minutes: alerts.reduce((s, a) => s + a.fights.length, 0), pairs: samples.length,
     durations: alerts.reduce((m, a) => ((m[a.dur] = (m[a.dur] || 0) + 1), m), {}), flips: {} };
   const preds = {};
@@ -602,24 +608,31 @@ async function main() {
       s = j.rows[j.rows.length - 1].t + 1;
     }
   } else rostersError = "no proxy key";
-  const rep = { generated: new Date().toISOString(), listed: list.length, ...runAll(bundles, { fit: !!fitOut, prior: rows.length ? basePrior(rows) : null }) };
+  // ⚔️ iVi for parts D and E: the site's own files, from R2 through the cache Worker (key read).
+  let idx = null;
+  if (rows.length) {
+    const C = process.env.CACHE_URL || "https://ps2-elite-kd-cache.dayset.workers.dev";
+    const data = async (f) => { try { const r = await fetch(`${C}/data/${f}`, { headers: { "X-Proxy-Key": process.env.CENSUS_PROXY_KEY } }); return r.ok ? r.json() : null; } catch { return null; } };
+    const [names, lite] = await Promise.all([data("cid-names.json"), data("ranks-lite.json")]);
+    if (names && lite) idx = iviIndex(names, lite);
+  }
+  const rep = { generated: new Date().toISOString(), listed: list.length, ...runAll(bundles, { fit: !!fitOut, prior: rows.length ? basePrior(rows, idx ? idx.of : undefined) : null }) };
   const liveModel = rep.live_model;
   delete rep.live_model;
   if (rostersError) rep.rosters_error = rostersError;
-  {
-    const dataDir = new URL("../../data/", import.meta.url);
-    if (rows.length && existsSync(new URL("cid-names.json", dataDir))) {
-      const idx = iviIndex(JSON.parse(readFileSync(new URL("cid-names.json", dataDir))), JSON.parse(readFileSync(new URL("ranks-lite.json", dataDir))));
-      rep.rosters = scoreRosters(rows.map((r) => rosterSample(r, idx)).filter(Boolean));
-      rep.rosters.rows = rows.length;
-    }
+  if (idx) {
+    rep.rosters = scoreRosters(rows.map((r) => rosterSample(r, idx)).filter(Boolean));
+    rep.rosters.rows = rows.length;
   }
   rep.verdict = verdict(rep);
   // 🎯 New coefficients only while fights still beat the map model on base captures (the weekly run refits on its own).
   if (fitOut && liveModel && rep.verdict.keep_flips) {
     const lm = { fitted: rep.generated.slice(0, 10), ...liveModel };
+    // 🏰 The base-history models ship only while part E shows a clear gain at 15 min (the Worker then uses them).
+    const e15 = rep.base && rep.base[15];
+    if (!(e15 && e15.delta_base_vs_both && e15.delta_base_vs_both.hi < 0 && e15.delta_basemap_vs_map && e15.delta_basemap_vs_map.hi < 0)) { delete lm.base; delete lm.basemap; }
     writeFileSync(fitOut, `// GENERATED by oracle-worker/history/fights-backtest.mjs --fit (#87) — do not edit.\n// 🎯 Live capture chance (src/capture-live.js): logistic models, P(captured within ${lm.horizon} min).\nexport const CAPTURE_LIVE = ${JSON.stringify(lm)};\n`);
-    console.log(`::notice title=live model::fitted on ${lm.alerts} alerts, ${lm.pairs} pairs, rate ${lm.rate} → ${fitOut}`);
+    console.log(`::notice title=live model::fitted on ${lm.alerts} alerts, ${lm.pairs} pairs, rate ${lm.rate}${lm.base ? ", with base history" : ""} → ${fitOut}`);
   } else if (fitOut) console.log(`::notice title=live model::not refitted (${liveModel ? "verdict: fights no longer beat the map model" : "too little data"}); the shipped model stays`);
   const out = arg("--out");
   if (out) writeFileSync(out, JSON.stringify(rep, null, 1) + "\n");

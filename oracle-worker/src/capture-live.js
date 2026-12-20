@@ -65,10 +65,25 @@ export function rowFromBase(b) {
 }
 
 /**
- * Feature groups for one pair (same order the backtest fitted). row: rowFromBase() of the base
- * when it is among the fights (else undefined). t: alert minute, dur: alert length.
+ * 🏰 Base history (owner 2026-12-20: "build it"): one data/base-sides.json entry (base-sides.mjs)
+ * → [logit of its capture share, log attackers / defenders per fight, log players per fight,
+ * (defenders' − attackers' average ⚔️ iVi) / 100 (0 when either is unknown), 1]; zeros when the
+ * base has none. The backtest builds the same from the rosters before each minute.
  */
-export function pairFeatures({ pair, lattice, flips = [], nowTs, t, dur, pf, row }) {
+export const NO_HISTORY = Object.freeze([0, 0, 0, 0, 0]);
+export function baseHistory(e) {
+  const n = e ? (e.cap || 0) + (e.def || 0) : 0;
+  if (!n) return [...NO_HISTORY];
+  const a = e.a || [0, 0, 0], d = e.d || [0, 0, 0], sh = ((e.cap || 0) + 1) / (n + 4);
+  const gap = a[2] && d[2] ? (d[1] / d[2] - a[1] / a[2]) / 100 : 0;
+  return [Math.log(sh / (1 - sh)), Math.log((a[0] + 1) / (d[0] + 1)), l1p((a[0] + d[0]) / n), gap, 1];
+}
+
+/**
+ * Feature groups for one pair (same order the backtest fitted). row: rowFromBase() of the base
+ * when it is among the fights (else undefined). t: alert minute, dur: alert length. hist: baseHistory().
+ */
+export function pairFeatures({ pair, lattice, flips = [], nowTs, t, dur, pf, row, hist = null }) {
   const { fid, A, B } = pair;
   const past = flips.filter((x) => x[0] <= nowTs);
   let last = null; for (const x of past) if (String(x[3]) === fid && (last == null || x[0] > last)) last = x[0];
@@ -84,13 +99,14 @@ export function pairFeatures({ pair, lattice, flips = [], nowTs, t, dur, pf, row
   const sp = r && r.sp ? r.sp : null, iv = r && r.iv ? r.iv : null;
   const spawn = [sp ? 1 : 0, l1p(sp ? sp[B - 1] : 0), l1p(sp ? sp[A - 1] : 0), l1p(sp ? sp[B + 2] : 0), l1p(sp ? sp[A + 2] : 0)];
   const skill = [iv ? 1 : 0, (iv ? iv[B - 1] : 0) / 100, (iv ? iv[A - 1] : 0) / 100];
-  return { map, crowd, point, spawn, skill };
+  return { map, crowd, point, spawn, skill, base: hist || [...NO_HISTORY] };
 }
 
 /** Feature vector of a variant (the groups it was fitted on). */
 export const VARIANT_GROUPS = {
   map: ["map"], crowd: ["map", "crowd"], point: ["map", "point"], both: ["map", "crowd", "point"],
   spawn: ["map", "crowd", "point", "spawn"], skill: ["map", "crowd", "point", "skill"],
+  basemap: ["map", "base"], base: ["map", "crowd", "point", "base"],
 };
 export const vectorOf = (variant, X) => VARIANT_GROUPS[variant].flatMap((g) => X[g]);
 
@@ -106,17 +122,20 @@ export function predict(m, x) {
  * was used. model: capture-live.gen.js CAPTURE_LIVE ({map, both}); without it → null (callers keep
  * the fixed chance). fights: state.fights (≤ 8 bases) or null; fightsLive: the stream is on —
  * the "both" model reads a missing base as "no fight there", so it is only used when it is.
+ * history: data/base-sides.json "bases" or null; with it and a fitted "basemap" / "base" model,
+ * the base's history is added (🏰, the backtest's part E).
  */
-export function liveChances({ model, own, lattice, flips = [], nowTs, t, dur, pf, fights = null, fightsLive = false }) {
+export function liveChances({ model, own, lattice, flips = [], nowTs, t, dur, pf, fights = null, fightsLive = false, history = null }) {
   if (!model || !model.map) return null;
   const useFights = !!(fightsLive && model.both && Array.isArray(fights));
   const rows = new Map();
   if (useFights) for (const b of fights) if (b && b.fid != null) rows.set(String(b.fid), rowFromBase(b));
-  const variant = useFights ? "both" : "map";
+  const useHist = !!(history && (useFights ? model.base : model.basemap));
+  const variant = useHist ? (useFights ? "base" : "basemap") : useFights ? "both" : "map";
   const m = model[variant];
   const out = new Map();
   for (const pair of capturePairs({ own, lattice, flips, nowTs })) {
-    const X = pairFeatures({ pair, lattice, flips, nowTs, t, dur, pf, row: rows.get(pair.fid) });
+    const X = pairFeatures({ pair, lattice, flips, nowTs, t, dur, pf, row: rows.get(pair.fid), hist: useHist ? baseHistory(history[pair.fid]) : null });
     out.set(`${pair.fid}|${pair.B}`, predict(m, vectorOf(variant, X)));
   }
   return { variant, p: out };

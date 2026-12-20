@@ -4,7 +4,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { capturePairs, pairFeatures, liveChances, livePf, rowFromBase, vectorOf, predict, capP } from "../oracle-worker/src/capture-live.js";
+import { capturePairs, pairFeatures, liveChances, livePf, rowFromBase, vectorOf, predict, capP, baseHistory } from "../oracle-worker/src/capture-live.js";
 import { CAPTURE_LIVE } from "../oracle-worker/src/capture-live.gen.js";
 import { spawnMapOf, aliveSpawns, PUBLIC_SPAWNS } from "../oracle-worker/src/fights.js";
 import { focusPlan } from "../oracle-worker/src/focus.js";
@@ -206,4 +206,27 @@ test("commander: live capture chance from fights, Solo attacks only where we hav
   const cmd2 = JSON.parse(DB.raw.prepare("SELECT commander FROM alert WHERE key='1-4-601'").get().commander);
   assert.equal(cmd2.capture_live.variant, "map");
   assert.equal(cmd2.focus_solo, undefined);
+});
+
+test("🏰 base history: features from a base-sides entry; used only with a fitted history model", () => {
+  assert.deepEqual(baseHistory(null), [0, 0, 0, 0, 0]);
+  const h = baseHistory({ cap: 1, def: 3, a: [12, 3000, 8], d: [8, 3200, 8] });
+  assert.ok(Math.abs(h[0] - Math.log(0.25 / 0.75)) < 1e-9, "smoothed capture share");
+  assert.ok(Math.abs(h[1] - Math.log(13 / 9)) < 1e-9, "attackers vs defenders");
+  assert.ok(Math.abs(h[2] - Math.log1p(20 / 4)) < 1e-9, "players per fight");
+  assert.ok(Math.abs(h[3] - (400 - 375) / 100) < 1e-9, "defenders' iVi edge");
+  assert.equal(h[4], 1);
+  assert.equal(baseHistory({ cap: 1, def: 0, a: [3, 0, 0], d: [0, 0, 0] })[3], 0, "unknown iVi → 0");
+  const own = indarOwn(), pf = captureModel(ZONE);
+  const pair = capturePairs({ own, lattice: L, flips: [], nowTs: NOW })[0];
+  const args = { own, lattice: L, flips: [], nowTs: NOW, t: 40, dur: 90, pf };
+  const history = { [pair.fid]: { cap: 9, def: 1, a: [90, 0, 0], d: [10, 0, 0] } };
+  assert.equal(liveChances({ ...args, model: { map: CAPTURE_LIVE.map }, history }).variant, "map", "no history model → unchanged");
+  const n = 6 + 5, basemap = { w: [0, ...Array(6).fill(0), 1, 0, 0, 0, 0], mu: Array(n).fill(0), sd: Array(n).fill(1) };
+  const withH = liveChances({ ...args, model: { map: CAPTURE_LIVE.map, basemap }, history });
+  assert.equal(withH.variant, "basemap");
+  const k = `${pair.fid}|${pair.B}`;
+  const held = liveChances({ ...args, model: { map: CAPTURE_LIVE.map, basemap }, history: { [pair.fid]: { cap: 1, def: 9, a: [10, 0, 0], d: [90, 0, 0] } } });
+  assert.ok(withH.p.get(k) > 0.5 && withH.p.get(k) > held.p.get(k), "a base that falls 9 times in 10 reads likelier to fall than one held 9 times in 10");
+  assert.equal(liveChances({ ...args, model: { map: CAPTURE_LIVE.map, basemap }, history: null }).variant, "map");
 });
