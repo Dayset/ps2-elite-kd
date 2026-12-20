@@ -5,7 +5,7 @@
  * Shared table look: .ranks-table (zebra, pinned header and # / name, sort indicators, centered numbers).
  */
 import { t as tr, ready, currentLang } from "./i18n.mjs";
-import { readOutfitRows, sortOutfits } from "./outfit-stats.mjs?v=20261101-of1";
+import { readOutfitRows, sortOutfits } from "./outfit-stats.mjs?v=20261220-ofzerg1";
 import { keepSortedColumnVisible } from "./sort-scroll.mjs?v=20261020-wide1";
 import { FACTION_LABEL, FACTION_COLOR } from "./faction-rating.mjs?v=20261031-fr1";
 import { SERVER_LABEL } from "./server-rating.mjs?v=20261031-sr1";
@@ -21,6 +21,7 @@ const COLS = [
   { id: "srv", k: "of.thServer", en: "Server", sort: null },
   { id: "members", k: "of.thMembers", en: "Members", sort: "members", dir: "desc", tip: ["of.thMembersTip", "Known of total: members with a ⚔️ iVi in our rankings, of all members in Census. The fewer are known, the rougher the estimate."] },
   { id: "med", k: "of.thMedian", en: "Median ⚔️ iVi", sort: "med", dir: "desc", tip: ["of.thMedianTip", "Estimated median ⚔️ iVi: the middle known member (even count: mean of the two middle ones)."] },
+  { id: "medZerg", k: "of.thMedianZerg", en: "Median 🪳 Zerg", sort: "medZerg", dir: "desc", tip: ["of.thMedianZergTip", "Median 🪳 Zerg of known members with a Zerg score: how much the middle member fights in crowds."] },
   { id: "top", k: "of.thTop", en: "Top 10% avg", sort: "top", dir: "desc", tip: ["of.thTopTip", "Estimated mean ⚔️ iVi of the best 10% of known members (at least one)."] },
 ];
 
@@ -55,7 +56,7 @@ function rowHtml(r, i) {
   const pct = r.total ? Math.round((100 * r.known) / r.total) : null;
   const memTip = tr("of.membersTip", "{k} of {t} members have a ⚔️ iVi in our rankings ({p}%)", { k: int(r.known), t: int(r.total), p: pct == null ? "—" : pct.toLocaleString(lang()) });
   const members = `<span title="${esc(memTip)}">${esc(tr("of.knownOf", "{k} of {t}", { k: int(r.known), t: int(r.total) }))}</span>`;
-  return `<tr><td class="rk-num">${(i + 1).toLocaleString(lang())}</td><td class="rk-name">${name}</td><td>${fac}</td><td>${srv}</td><td>${members}</td><td>${n0(r.med)}</td><td>${n0(r.top)}</td></tr>`;
+  return `<tr><td class="rk-num">${(i + 1).toLocaleString(lang())}</td><td class="rk-name">${name}</td><td>${fac}</td><td>${srv}</td><td>${members}</td><td>${n0(r.med)}</td><td>${n0(r.medZerg)}</td><td>${n0(r.top)}</td></tr>`;
 }
 
 function visibleRows() {

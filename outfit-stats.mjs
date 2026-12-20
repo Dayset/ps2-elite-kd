@@ -18,7 +18,7 @@ export const OUTFIT_FLOOR = 5;
 /** Share of known members averaged for "Top 10% avg". */
 export const TOP_SHARE = 0.1;
 /** data/outfits.json row layout. */
-export const OUTFIT_COLS = Object.freeze(["id", "tag", "name", "fac", "srv", "known", "total", "med", "top"]);
+export const OUTFIT_COLS = Object.freeze(["id", "tag", "name", "fac", "srv", "known", "total", "med", "top", "medZerg"]);
 
 const fin = (x) => typeof x === "number" && Number.isFinite(x);
 const r1 = (x) => (fin(x) ? Math.round(x * 10) / 10 : null);
@@ -91,6 +91,7 @@ export function outfitStats(outfit, members, { floor = OUTFIT_FLOOR, share = TOP
     total: cov.total,
     med: r1(median(scores)),
     top: r1(topShareMean(scores, share)),
+    medZerg: r1(median(known.map((m) => m.zerg))), // 🪳 median Zerg of known members with a score
   };
 }
 
@@ -121,7 +122,7 @@ export function buildOutfitRows(players, membership, outfits, opts = {}) {
 }
 
 /** Sort keys the page offers; "members" sorts by total members (then known). */
-export const SORT_KEYS = Object.freeze(["med", "top", "members", "known", "tag"]);
+export const SORT_KEYS = Object.freeze(["med", "top", "medZerg", "members", "known", "tag"]);
 
 /** Stable sort of outfit rows by a key; nulls always last. Returns a new array. */
 export function sortOutfits(rows, key = "med", dir = "desc") {
@@ -149,8 +150,8 @@ export function readOutfitRows(json) {
   const cols = json && Array.isArray(json.cols) ? json.cols : null;
   if (!cols || !Array.isArray(json.rows)) return [];
   const ix = OUTFIT_COLS.map((c) => cols.indexOf(c));
-  if (ix.some((i) => i < 0)) return [];
-  return json.rows.map((r) => Object.fromEntries(OUTFIT_COLS.map((c, j) => [c, r[ix[j]]])));
+  if (ix.some((i, j) => i < 0 && OUTFIT_COLS[j] !== "medZerg")) return []; // medZerg optional: older data reads dash
+  return json.rows.map((r) => Object.fromEntries(OUTFIT_COLS.map((c, j) => [c, ix[j] < 0 ? null : r[ix[j]]])));
 }
 
 /** Objects → rows in OUTFIT_COLS order (for writing data/outfits.json). */

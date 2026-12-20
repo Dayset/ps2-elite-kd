@@ -27,6 +27,7 @@ import { buildOutfitRows, toOutfitArrays, OUTFIT_COLS, OUTFIT_FLOOR, TOP_SHARE }
 import { slugKey, bareName } from "../rank-row.mjs";
 import { confirmedPadders } from "../padding.mjs";
 import { removedList } from "../opt-out.mjs";
+import { traitPools, zergScore } from "../trait-scores.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const arg = (k, d) => { const i = process.argv.indexOf(k); return i > 0 && process.argv[i + 1] ? process.argv[i + 1] : d; };
@@ -57,6 +58,8 @@ const notice = (kind, msg) => console.log(process.env.GITHUB_ACTIONS ? `::${kind
 export function rankedPlayers({ ranks, cidNames, reviewed, optOut }) {
   const c = (ranks && ranks.cols) || [];
   const iName = c.indexOf("name"), iSlug = c.indexOf("slug"), iAdjs = c.indexOf("adjs"), iSrv = c.indexOf("srv");
+  const iInf = c.indexOf("inflation"), iApk = c.indexOf("apk"), iRvp = c.indexOf("rvp"), iCrp = c.indexOf("crp"), iIvi = c.indexOf("ivi");
+  const tp = traitPools({ adjs: (ranks.rows || []).map((r) => r[iAdjs]), ivi: (ranks.rows || []).map((r) => r[iIvi]), inflation: (ranks.rows || []).map((r) => r[iInf]), apk: (ranks.rows || []).map((r) => r[iApk]) });
   if (iName < 0 || iAdjs < 0) throw new Error("ranks.json has no name / adjs column");
   const bySlug = new Map(), dup = new Set();
   for (const [cid, v] of Object.entries(cidNames || {})) {
@@ -79,7 +82,8 @@ export function rankedPlayers({ ranks, cidNames, reviewed, optOut }) {
     if (dup.has(k)) continue;
     const hit = bySlug.get(k);
     if (!hit || removed.match({ cid: hit.cid, name: bareName(r[iName]) })) continue;
-    out.push({ cid: hit.cid, slug, adjs, fac: hit.fac, srv: iSrv >= 0 ? r[iSrv] || null : null });
+    const z = zergScore(tp, r[iInf], r[iApk], r[iRvp], r[iCrp]);
+    out.push({ cid: hit.cid, slug, adjs, zerg: z ? z.score : null, fac: hit.fac, srv: iSrv >= 0 ? r[iSrv] || null : null });
   }
   return out;
 }

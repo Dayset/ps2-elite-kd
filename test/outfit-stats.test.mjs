@@ -11,7 +11,7 @@ import {
 test("constants match the issue", () => {
   assert.equal(OUTFIT_FLOOR, 5);
   assert.equal(TOP_SHARE, 0.1);
-  assert.deepEqual([...OUTFIT_COLS], ["id", "tag", "name", "fac", "srv", "known", "total", "med", "top"]);
+  assert.deepEqual([...OUTFIT_COLS], ["id", "tag", "name", "fac", "srv", "known", "total", "med", "top", "medZerg"]);
 });
 
 test("median: odd count = middle value, even count = mean of the two middle values", () => {
@@ -69,7 +69,7 @@ const mk = (vals, extra = {}) => vals.map((v, i) => ({ cid: String(i), adjs: v, 
 test("outfitStats: below the floor → null; at the floor → full row", () => {
   assert.equal(outfitStats({ id: "1", total: 50 }, mk([1, 2, 3, 4])), null);
   const s = outfitStats({ id: "7", tag: "ABC", name: "Alpha", total: 48 }, mk([100, 200, 300, 400, 500, 600]));
-  assert.deepEqual(s, { id: "7", tag: "ABC", name: "Alpha", fac: "vs", srv: "osprey", known: 6, total: 48, med: 350, top: 600 });
+  assert.deepEqual(s, { id: "7", tag: "ABC", name: "Alpha", fac: "vs", srv: "osprey", known: 6, total: 48, med: 350, top: 600, medZerg: null });
 });
 
 test("outfitStats: members without a score are left out of every stat and of the known count", () => {
@@ -127,7 +127,7 @@ test("sortOutfits: by key and direction, nulls last, members = total then known"
 });
 
 test("readOutfitRows / toOutfitArrays round-trip; a foreign layout reads as empty", () => {
-  const objs = [{ id: "9", tag: "X", name: "Xray", fac: "vs", srv: "osprey", known: 5, total: 7, med: 1.5, top: 3 }];
+  const objs = [{ id: "9", tag: "X", name: "Xray", fac: "vs", srv: "osprey", known: 5, total: 7, med: 1.5, top: 3, medZerg: 27 }];
   const json = { cols: [...OUTFIT_COLS], rows: toOutfitArrays(objs) };
   assert.deepEqual(readOutfitRows(json), objs);
   assert.deepEqual(readOutfitRows({ cols: ["id"], rows: [["1"]] }), []);
