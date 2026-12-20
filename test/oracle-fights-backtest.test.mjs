@@ -162,3 +162,23 @@ test("🚐 / 👥 variants switch on once rows carry spawns and iVi", () => {
   assert.equal(plain.flips[3].buckets.all.spawn, undefined);
   assert.equal(typeof verdict(rep).keep_projection, "boolean");
 });
+
+test("base history: only rosters before the minute count, per base", async () => {
+  const { basePrior } = await import("../oracle-worker/history/fights-backtest.mjs");
+  const row = (t, r, att, def) => ({ t, f: 300, r, old: "VS", pl: [...Array(att)].map((_, i) => [`a${i}`, "NC", 0, 0, 0]).concat([...Array(def)].map((_, i) => [`d${i}`, "VS", 0, 0, 0])) });
+  const P = basePrior([row(100, "cap", 3, 1), row(200, "def", 1, 3)]);
+  assert.deepEqual(P(300, 100), [0, 0, 0, 0], "a roster at the same second is not yet known");
+  assert.deepEqual(P(999, 500), [0, 0, 0, 0], "another base has no history");
+  const one = P(300, 150);
+  assert.equal(one[3], 1);
+  assert.ok(Math.abs(one[0] - Math.log(0.4 / 0.6)) < 1e-9, "smoothed capture share (1+1)/(1+4)");
+  assert.ok(Math.abs(one[1] - Math.log(4 / 2)) < 1e-9, "attackers vs defenders");
+  assert.ok(Math.abs(P(300, 300)[1]) < 1e-9, "4 vs 4 after both rows");
+});
+
+test("base history rides along without changing part A", () => {
+  const plain = runAll([1, 2, 3, 4, 5, 6, 7].map((s) => synthAlert(s, true)));
+  const rep = runAll([1, 2, 3, 4, 5, 6, 7].map((s) => synthAlert(s, true)), { prior: () => [0.5, 0.2, 2, 1] });
+  assert.deepEqual(rep.flips, plain.flips, "part A's report is the same");
+  assert.ok(rep.base[3].n > 0 && rep.base[3].base != null);
+});
