@@ -28,7 +28,7 @@ test("sums add up across runs, each row once (upTo < t ≤ until)", () => {
   assert.equal(e.cap, 1); assert.equal(e.def, 1);
   assert.deepEqual(e.a, [3, 700, 3, 80, 2]);
   assert.deepEqual(e.d, [3, 400, 2, 40, 2]);
-  assert.deepEqual(baseAvg(e), { caps: 1, defs: 1, att: { n: 3, ivi: 233, zerg: 40 }, def: { n: 3, ivi: 200, zerg: 20 } });
+  assert.deepEqual(baseAvg(e), { caps: 1, defs: 1, att: { n: 3, per: 1.5, ivi: 233, zerg: 40 }, def: { n: 3, per: 1.5, ivi: 200, zerg: 20 } });
 });
 
 test("values come from the site's ranks-lite by name (cid-names)", () => {
@@ -42,7 +42,7 @@ test("values come from the site's ranks-lite by name (cid-names)", () => {
 test("map Oracle line: attackers vs defenders, nothing when the base has no data", () => {
   const data = { bases: { 300: addRosters(null, [cap], look, 150).bases["300"] } };
   const html = sidesLine(300, data);
-  assert.match(html, /Att ⚔️200 🪳40 · Def ⚔️200 🪳20/);
+  assert.match(html, /Att 👥2 ⚔️200 🪳40 · Def 👥2 ⚔️200 🪳20/);
   assert.equal(sidesLine(999, data), "");
   assert.equal(sidesLine(300, null), "");
 });
