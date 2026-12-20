@@ -21,6 +21,9 @@
  *     out-of-fold): how often the order changes, and how well each order's chance came true.
  *  D. Player skill (rosters): at a base that was captured or held, does the iVi of the people
  *     there predict the result beyond the head counts?
+ *  E. Base history (rosters, base-sides.mjs): does the base's own past (how often it fell, how
+ *     many attackers vs defenders it drew per fight), taken only from rosters before each
+ *     minute, add to part A's models? Reported, not part of the verdict.
  *
  * Pre-registered bar (#87): keep fights only if Brier improves in every bucket (not one
  * alert, not one bucket) AND the gain survives the noise test.
@@ -35,6 +38,7 @@ import { binGetter, hasTree, regionMap, latticeFor, captureModel } from "../src/
 import { cutAwareSnap } from "../src/cut.js";
 import { focusPlan } from "../src/focus.js";
 import { capP, capturePairs, pairFeatures, vectorOf, predict } from "../src/capture-live.js";
+import { rosterSides } from "../../base-sides.mjs";
 
 const FN = { 1: "VS", 2: "NC", 3: "TR" };
 const FI = { VS: 1, NC: 2, TR: 3 };
@@ -221,6 +225,7 @@ export const VARIANTS = {
   map: (s) => vectorOf("map", s.X), crowd: (s) => vectorOf("crowd", s.X), point: (s) => vectorOf("point", s.X),
   both: (s) => vectorOf("both", s.X), noisy: (s) => vectorOf("both", s.Xn),
   spawn: (s) => vectorOf("spawn", s.X), skill: (s) => vectorOf("skill", s.X),
+  basemap: (s) => [...vectorOf("map", s.X), ...s.P], base: (s) => [...vectorOf("both", s.X), ...s.P],
 };
 export const BASE_VARIANTS = ["map", "crowd", "point", "both", "noisy"];
 /** 🚐 / 👥 variants only once enough alerts carry the data (rows from 2026-10-31 on). */
@@ -460,12 +465,56 @@ export function fitLiveModel(samples, keys) {
     map: pack(fitLogit(tr.map(VARIANTS.map), y)), both: pack(fitLogit(tr.map(VARIANTS.both), y)) };
 }
 
-export function runAll(bundles, { fit = false } = {}) {
+// ---------- part E: base history (rosters) ----------
+/**
+ * Roster rows → (fid, ts) → [logit of the base's capture share, log attackers / defenders per
+ * fight, log players per fight, 1], from the rows strictly before ts only (no look-ahead);
+ * [0, 0, 0, 0] when the base has no earlier row.
+ */
+export function basePrior(rows) {
+  const by = new Map();
+  for (const r of rows || []) {
+    const s = rosterSides(r, () => null);
+    if (!s) continue;
+    const k = String(r.f);
+    (by.get(k) || by.set(k, []).get(k)).push([+r.t, r.r === "cap" ? 1 : 0, s.att.length, s.def.length]);
+  }
+  for (const [k, a] of by) { a.sort((x, y) => x[0] - y[0]); let c = 0, at = 0, df = 0; by.set(k, a.map(([t, cp, na, nd]) => [t, (c += cp), (at += na), (df += nd)])); }
+  return (fid, ts) => {
+    const a = by.get(String(fid)) || [];
+    let lo = 0, hi = a.length;
+    while (lo < hi) { const mid = (lo + hi) >> 1; if (a[mid][0] < ts) lo = mid + 1; else hi = mid; }
+    if (!lo) return [0, 0, 0, 0];
+    const [, c, at, df] = a[lo - 1], sh = (c + 1) / (lo + 4);
+    return [Math.log(sh / (1 - sh)), Math.log((at + 1) / (df + 1)), Math.log1p((at + df) / lo), 1];
+  };
+}
+
+/** Part E: Brier on the minutes whose base has history, and per-alert deltas (negative = history helps). */
+export function scoreBase(samples, preds, H) {
+  const g = { n: 0, pos: 0, map: 0, basemap: 0, both: 0, base: 0 }, per = new Map();
+  samples.forEach((s, i) => {
+    if (s.y[H] == null || !s.P[3] || ["map", "basemap", "both", "base"].some((v) => Number.isNaN(preds[v][i]))) return;
+    g.n++; g.pos += s.y[H];
+    const q = per.get(s.key) || per.set(s.key, { n: 0, map: 0, basemap: 0, both: 0, base: 0 }).get(s.key);
+    q.n++;
+    for (const v of ["map", "basemap", "both", "base"]) { const b = brier1(preds[v][i], s.y[H]); g[v] += b; q[v] += b; }
+  });
+  if (!g.n) return { n: 0 };
+  const d = (x, y) => bootMean([...per.values()].map((q) => (q[x] - q[y]) / q.n));
+  return { n: g.n, rate: +(g.pos / g.n).toFixed(4), alerts: per.size,
+    map: +(g.map / g.n).toFixed(5), basemap: +(g.basemap / g.n).toFixed(5), both: +(g.both / g.n).toFixed(5), base: +(g.base / g.n).toFixed(5),
+    delta_basemap_vs_map: d("basemap", "map"), delta_base_vs_both: d("base", "both") };
+}
+
+export function runAll(bundles, { fit = false, prior = null } = {}) {
   const prepped = bundles.map(prepAlert);
   const alerts = prepped.filter((a) => !a.skip);
   const skipped = prepped.filter((a) => a.skip).reduce((m, a) => ((m[a.skip] = (m[a.skip] || 0) + 1), m), {});
   const keys = alerts.map((a) => a.key);
   const samples = alerts.flatMap((a) => samplesFor(a));
+  const startOf = new Map(alerts.map((a) => [a.key, a.start]));
+  if (prior) for (const s of samples) s.P = prior(s.fid, startOf.get(s.key) + s.m * 60);
   const report = { alerts: alerts.length, skipped, minutes: alerts.reduce((s, a) => s + a.fights.length, 0), pairs: samples.length,
     durations: alerts.reduce((m, a) => ((m[a.dur] = (m[a.dur] || 0) + 1), m), {}), flips: {} };
   const preds = {};
@@ -473,7 +522,14 @@ export function runAll(bundles, { fit = false } = {}) {
   report.extra_variants = extra;
   report.with_spawns = new Set(samples.filter((s) => s.hasSp).map((s) => s.key)).size;
   report.with_ivi = new Set(samples.filter((s) => s.hasIv).map((s) => s.key)).size;
-  for (const H of HORIZONS) { preds[H] = crossFit(samples, H, keys, [...BASE_VARIANTS, ...extra]); report.flips[H] = scoreFlips(samples, preds[H], H); }
+  const baseV = prior ? ["basemap", "base"] : [];
+  if (prior) report.base = {};
+  for (const H of HORIZONS) {
+    preds[H] = crossFit(samples, H, keys, [...BASE_VARIANTS, ...extra, ...baseV]);
+    if (prior) report.base[H] = scoreBase(samples, preds[H], H);
+    for (const v of baseV) delete preds[H][v]; // part A's report stays as it was
+    report.flips[H] = scoreFlips(samples, preds[H], H);
+  }
   const idx = (v) => { const m = new Map(); samples.forEach((s, i) => { const p = preds[LAG_MIN][v][i]; if (!Number.isNaN(p)) m.set(`${s.key}|${s.m}|${s.fid}|${s.B}`, p); }); return m; };
   const pMap = idx("map"), pF = idx("both");
   const live15 = new Map(); samples.forEach((s, i) => { const p = preds[15].both[i]; if (!Number.isNaN(p)) live15.set(`${s.key}|${s.m}|${s.fid}|${s.B}`, p); });
@@ -531,29 +587,33 @@ async function main() {
   const bundles = [];
   for (let i = 0; i < list.length; i += 6) bundles.push(...(await Promise.all(list.slice(i, i + 6).map((x) => get(`/archive?key=${x.key}`)))).filter(Boolean));
   const fitOut = arg("--fit");
-  const rep = { generated: new Date().toISOString(), listed: list.length, ...runAll(bundles, { fit: !!fitOut }) };
-  const liveModel = rep.live_model;
-  delete rep.live_model;
-  // Part D: rosters (internal, proxy key). Aggregates only: no ids or names leave this run.
+  // Parts D and E: rosters (internal, proxy key). Aggregates only: no ids or names leave this run.
+  const rows = [];
+  let rostersError = null;
   if (process.env.CENSUS_PROXY_KEY) {
     const C = process.env.CACHE_URL || "https://ps2-elite-kd-cache.dayset.workers.dev";
-    const rows = [];
     let s = Math.floor(Date.now() / 1000 - 30 * 86400);
     for (let i = 0; i < 50; i++) {
       let j = null;
-      try { const r = await fetch(`${C}/live/rosters?since=${s}&limit=2000`, { headers: { "X-Proxy-Key": process.env.CENSUS_PROXY_KEY } }); if (r.ok) j = await r.json(); else rep.rosters_error = `rosters ${r.status}`; } catch (e) { rep.rosters_error = String(e && e.message).slice(0, 80); }
+      try { const r = await fetch(`${C}/live/rosters?since=${s}&limit=2000`, { headers: { "X-Proxy-Key": process.env.CENSUS_PROXY_KEY } }); if (r.ok) j = await r.json(); else rostersError = `rosters ${r.status}`; } catch (e) { rostersError = String(e && e.message).slice(0, 80); }
       if (!j || !Array.isArray(j.rows) || !j.rows.length) break;
       rows.push(...j.rows);
       if (j.rows.length < 2000) break;
       s = j.rows[j.rows.length - 1].t + 1;
     }
+  } else rostersError = "no proxy key";
+  const rep = { generated: new Date().toISOString(), listed: list.length, ...runAll(bundles, { fit: !!fitOut, prior: rows.length ? basePrior(rows) : null }) };
+  const liveModel = rep.live_model;
+  delete rep.live_model;
+  if (rostersError) rep.rosters_error = rostersError;
+  {
     const dataDir = new URL("../../data/", import.meta.url);
     if (rows.length && existsSync(new URL("cid-names.json", dataDir))) {
       const idx = iviIndex(JSON.parse(readFileSync(new URL("cid-names.json", dataDir))), JSON.parse(readFileSync(new URL("ranks-lite.json", dataDir))));
       rep.rosters = scoreRosters(rows.map((r) => rosterSample(r, idx)).filter(Boolean));
       rep.rosters.rows = rows.length;
     }
-  } else rep.rosters_error = "no proxy key";
+  }
   rep.verdict = verdict(rep);
   // 🎯 New coefficients only while fights still beat the map model on base captures (the weekly run refits on its own).
   if (fitOut && liveModel && rep.verdict.keep_flips) {
@@ -571,6 +631,7 @@ async function main() {
   if (w) console.log(`::notice title=win chance::n ${w.n} prod ${w.prod} fresh ${w.fresh} projMap ${w.projMap} projFights ${w.projFights} | projMap vs prod: better ${rep.win.alerts_projmap_better_than_prod}/${rep.win.alerts} Δ ${JSON.stringify(rep.win.delta_projmap_vs_prod)} | fights vs projMap: better ${rep.win.alerts_better_than_projmap}/${rep.win.alerts} Δ ${JSON.stringify(rep.win.delta_fights_vs_projmap)}`);
   const c = rep.commander;
   console.log(`::notice title=commander::orders ${c.orders}, changed ${n(c.share_changed)}; fixed ${JSON.stringify(c.fixed)}; live ${JSON.stringify(c.live)}`);
+  if (rep.base) for (const H of HORIZONS) console.log(`::notice title=base history ${H} min::${JSON.stringify(rep.base[H])}`);
   if (rep.rosters) console.log(`::notice title=rosters::${JSON.stringify(rep.rosters).slice(0, 900)}`);
   else console.log(`::notice title=rosters::${n(rep.rosters_error)}`);
   console.log(`::notice title=verdict::${JSON.stringify(rep.verdict).slice(0, 900)}`);
