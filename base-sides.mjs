@@ -52,9 +52,10 @@ export function addRosters(store, rows, valueOf, until) {
 }
 
 const avg = (s, i) => (s && s[i + 1] ? Math.round(s[i] / s[i + 1]) : null);
-/** One base's averages → { cap, def, att: { n, ivi, zerg }, def: … }, or null (no entry). */
+/** One base's averages → { caps, defs, att: { n, per, ivi, zerg }, def: … }, or null (no entry). per = players on that side per fight. */
 export function baseAvg(e) {
   if (!e) return null;
-  const side = (s) => ({ n: s ? s[0] : 0, ivi: avg(s, 1), zerg: avg(s, 3) });
+  const fights = (e.cap || 0) + (e.def || 0);
+  const side = (s) => ({ n: s ? s[0] : 0, per: s && fights ? Math.round((10 * s[0]) / fights) / 10 : null, ivi: avg(s, 1), zerg: avg(s, 3) });
   return { caps: e.cap || 0, defs: e.def || 0, att: side(e.a), def: side(e.d) };
 }

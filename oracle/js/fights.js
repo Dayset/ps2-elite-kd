@@ -6,7 +6,7 @@
 import { FACS, COLOR, esc } from "./state.js?v=20261018-scrub2";
 import { t as tr } from "../../i18n.mjs";
 import { spawnLine } from "../../forward-spawns.mjs?v=20261030-sp3";
-import { baseAvg } from "../../base-sides.mjs?v=20261218-bs1";
+import { baseAvg } from "../../base-sides.mjs?v=20261220-bs2";
 
 export const FIGHTS_SHOWN = 3; // top 3 only (owner 2026-10-30): less to read
 export const CAPS_SHOWN = 5;
@@ -104,8 +104,8 @@ export function sidesLine(fid, data = baseSides()) {
   const a = baseAvg(data && data.bases && data.bases[String(fid)]);
   if (!a || (a.att.ivi == null && a.def.ivi == null && a.att.zerg == null && a.def.zerg == null)) return "";
   const v = (x) => (x == null ? "–" : String(x));
-  const tip = tr("or.f.sidesTip", "Average ⚔️ iVi and 🪳 Zerg of the players seen at this base when it was captured ({c}) or held ({d}): attackers vs defenders (defenders = the owner before the flip). From the site's stored base rosters and stats; – when unknown. Not used in the win chances.", { c: a.caps, d: a.defs });
-  return `<div class="fsides note" title="${esc(tip)}">${tr("or.f.sides", "🏰 Att ⚔️{ai} 🪳{az} · Def ⚔️{di} 🪳{dz}", { ai: v(a.att.ivi), az: v(a.att.zerg), di: v(a.def.ivi), dz: v(a.def.zerg) })}</div>`;
+  const tip = tr("or.f.sidesTip", "Average 👥 players per fight, ⚔️ iVi and 🪳 Zerg of the players seen at this base when it was captured ({c}) or held ({d}): attackers vs defenders (defenders = the owner before the flip). From the site's stored base rosters and stats; – when unknown. Not used in the win chances.", { c: a.caps, d: a.defs });
+  return `<div class="fsides note" title="${esc(tip)}">${tr("or.f.sides", "🏰 Att 👥{an} ⚔️{ai} 🪳{az} · Def 👥{dn} ⚔️{di} 🪳{dz}", { an: v(a.att.per), ai: v(a.att.ivi), az: v(a.att.zerg), dn: v(a.def.per), di: v(a.def.ivi), dz: v(a.def.zerg) })}</div>`;
 }
 
 export function fightsCard(s, fac = null, nowS = Math.floor(Date.now() / 1000), ctfNames = null) {

@@ -6,7 +6,7 @@
 import { get } from "./api.js?v=20261217-sec1";
 import { esc } from "./state.js?v=20261018-scrub2";
 import { t as tr } from "../../i18n.mjs";
-import { highlightBase } from "./map.js?v=20261218-bs1";
+import { highlightBase } from "./map.js?v=20261220-bs2";
 
 export const LOCATE_NAME_RE = /^[A-Za-z0-9]{3,32}$/;
 export const WORLD_NAMES = { 1: "Osprey", 10: "Wainwright", 40: "SolTech", 1000: "Genudine", 2000: "Ceres" };
