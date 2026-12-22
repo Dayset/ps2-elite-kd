@@ -565,6 +565,7 @@ export function liveRowFromPlayer(player, name) {
     o[c.id] = typeof v === "number" && Number.isFinite(v) ? v : null;
   }
   // 🚜 cut on ⚔️ iVi (same fields as ranks.json vcut / infVeh / infMax).
+  o.ownKpm = Number.isFinite(m.ownKpm) ? m.ownKpm : null; // session Brave slope (live-session.mjs)
   o.vcut = m.vehCut > 0 ? Math.round(m.vehCut * 1000) / 10 : null;
   o.infVeh = Number.isFinite(m.vehOnly) ? m.vehOnly * 100 : null;
   o.infMax = Number.isFinite(m.maxShare) ? m.maxShare * 100 : null;

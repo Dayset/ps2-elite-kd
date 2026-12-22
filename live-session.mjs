@@ -21,15 +21,24 @@
 //   session (1 = even fights, above 1 = easy fights lifting your K/D).
 //   No revive data exists for a session, so rvp / crp are null — the score
 //   is the lower of the two percentiles, never raised by the crowd check.
-// - G: the same (1 − K/D rank) × (1 − Brave rank) × 100, with the session
-//   K/D and the session Brave ranked in the population pools. Session
-//   Brave = session kills per minute ÷ the fastest enemies' Activity —
-//   the 90th percentile of the Activity of the enemies met this session
-//   ("your Activity, checked against the fastest-killing enemies you meet").
+// - G: the same (1 - K/D rank) x (1 - Brave rank) x 100 as the lifetime
+//   G (g-score.mjs), with the session K/D and the session Brave ranked in
+//   the population pools. High Brave lowers G, in the session exactly as
+//   in the lifetime score (owner 2026-12-22: the session factor was
+//   inverted since 2026-11-08, and session Brave was a different quantity
+//   ranked in the lifetime Brave pool). Session Brave is now the lifetime
+//   Brave formula on session fights: pressureVolume(session Activity,
+//   session slope), session Activity = session K/D x session kills/min,
+//   session slope = curveSlope over the per-opponent session rows
+//   (opponent own KPM, kills and deaths against them), the same
+//   math.mjs helpers the data pipeline uses. No slope yet (no death
+//   against a known-KPM enemy) means no session Brave and no session G:
+//   the caller holds the lifetime G instead of decaying toward 0.
 //
 // Floor: no number until SESS_MIN_KILLS session kills (same 10 as the
 // 🎲 luck) — a K/D from two kills is noise, not a value.
 import { zergScore } from "./trait-scores.mjs?v=20261027-z79";
+import { pressureVolume, curveSlope } from "./math.mjs?v=20261114-ysc1";
 
 export const SESS_MIN_KILLS = 10;
 
@@ -164,19 +173,39 @@ export function quantile(sorted, q) {
 }
 
 /**
- * Session 🦁 Brave: session kills per minute ÷ the fastest enemies'
- * Activity (90th percentile of the Activity values of the enemies met).
- * Null with no session minutes or no known opponent Activity.
+ * Per-opponent session rows for curveSlope, in the lifetime rows shape
+ * ({ kpm, kills, deaths }, kpm = the opponent's own KPM): fights are
+ * { cid, kpm, won }, aggregated by opponent. Fights against an opponent
+ * with no known own KPM join no row, never a guessed KPM.
  */
-export function sessionBrave(kills, minutes, oppActs) {
+export function sessionBraveRows(fights) {
+  const byOpp = new Map();
+  for (const f of Array.isArray(fights) ? fights : []) {
+    if (!f || f.cid == null || !Number.isFinite(f.kpm) || f.kpm <= 0) continue;
+    let r = byOpp.get(f.cid);
+    if (!r) { r = { kpm: f.kpm, kills: 0, deaths: 0 }; byOpp.set(f.cid, r); }
+    if (f.won) r.kills++; else r.deaths++;
+  }
+  return [...byOpp.values()];
+}
+
+/**
+ * Session 🦁 Brave, like-for-like with the lifetime Brave (owner
+ * 2026-12-22): pressureVolume(session Activity, session slope) with the
+ * same math.mjs helpers as the data pipeline. Session Activity =
+ * session K/D x session kills/min (the lifetime act = rkd x own KPM on
+ * session numbers); session slope = curveSlope over the per-opponent
+ * session rows. Null with no kills, no deaths (K/D not finite yet), no
+ * session minutes, or no slope yet.
+ */
+export function sessionBrave(kills, deaths, minutes, fights) {
   if (!Number.isFinite(kills) || kills <= 0) return null;
+  if (!Number.isFinite(deaths) || deaths <= 0) return null;
   if (!Number.isFinite(minutes) || minutes <= 0) return null;
-  if (!Array.isArray(oppActs)) return null;
-  const acts = oppActs.filter((v) => Number.isFinite(v) && v > 0).sort((a, b) => a - b);
-  if (!acts.length) return null;
-  const fast = quantile(acts, 0.9);
-  if (!fast || fast <= 0) return null;
-  return kills / minutes / fast;
+  const slope = curveSlope({ rows: sessionBraveRows(fights) });
+  if (!Number.isFinite(slope)) return null;
+  const brave = pressureVolume((kills / deaths) * (kills / minutes), slope);
+  return Number.isFinite(brave) ? brave : null;
 }
 
 /**
@@ -192,16 +221,32 @@ export function sessionZerg(tp, inflation, apk) {
 }
 
 /**
- * Session 🌈 G: (share beaten on K/D) × (share beaten on Brave) × 100 —
- * the same product as the lifetime 🌈 G (columns.html: "each factor is the
- * share of players you beat on that one dimension"). kdPct / bravePct are
- * those shares, 0..1 (the caller ranks the session values in the population
- * pools via percentileOf(pool, v) / 100).
+ * Session 🌈 G: (share beaten on K/D) x (share beaten on low Brave) x 100,
+ * the same product as the lifetime 🌈 G (g-score.mjs: (1 - rkdRank/N) x
+ * (1 - braveRank/N) x 100, Brave rank ascending, so high Brave lowers G).
+ * kdPct / bravePct are the shares of the population pool strictly below
+ * the session K/D / session Brave, 0..1 (the caller ranks the session
+ * values in the population pools via percentileOf(pool, v) / 100), so the
+ * Brave factor is (1 - bravePct): the share with Brave at or above yours.
+ * Owner 2026-12-22: this factor was bravePct before, exactly inverted.
  */
 export function sessionG(kdPct, bravePct) {
   if (!Number.isFinite(kdPct) || !Number.isFinite(bravePct)) return null;
   if (kdPct < 0 || kdPct > 1 || bravePct < 0 || bravePct > 1) return null;
-  return kdPct * bravePct * 100;
+  return kdPct * (1 - bravePct) * 100;
+}
+
+/**
+ * Anchored 🌈 G for display and for the 🧼 Pure rank: the exact lifetime
+ * G (gExact, the All players value) nudged by the session G, W=100 like
+ * the other session values. Before the first kill, and whenever the
+ * session G is null (no slope yet), it holds the lifetime G exactly,
+ * never decaying toward 0. Null only with no lifetime G.
+ */
+export function anchoredG(lifeG, sessG, kills) {
+  if (!Number.isFinite(lifeG)) return null;
+  if (!Number.isFinite(sessG) || !Number.isFinite(kills) || kills < 1) return lifeG;
+  return anchorValue(lifeG, sessG * kills, kills);
 }
 
 /** Raw display text: the JS shortest-round-trip string, no rounding; ∞ stays ∞. */

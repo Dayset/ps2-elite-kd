@@ -130,9 +130,9 @@ test("pin chain: g-score at 20261108-g2f1, neg2 chains, rankings/app chain at 20
   assert.match(read("index.html"), /app\.js\?v=20261219-fit1/);
   assert.match(read("columns.html"), /columns-example\.mjs\?v=20261215-r2/); // pin chain bumped 2026-12-12 (hutassist2)
   assert.match(read("live.html"), /app\.js\?v=20261219-fit1/);
-  assert.match(read("live.mjs"), /live-model\.mjs\?v=20261213-statue1/);
-  assert.match(read("live.html"), /live\.mjs\?v=20261222-purerank1/);
-  assert.match(read("scripts/build-live.mjs"), /live\.mjs\?v=20261222-purerank1/);
+  assert.match(read("live.mjs"), /live-model\.mjs\?v=20261222-sessiong1/);
+  assert.match(read("live.html"), /live\.mjs\?v=20261222-sessiong1/);
+  assert.match(read("scripts/build-live.mjs"), /live\.mjs\?v=20261222-sessiong1/);
 });
 
 test("rankings + positions tables: lone-value cells (Luck, Zerg, G, Infantry) sit on the value line", () => {

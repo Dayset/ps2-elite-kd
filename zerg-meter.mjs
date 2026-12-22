@@ -22,7 +22,7 @@
 // Default (no ?odo) is two wheels (owner 2026-11-14).
 // The switch exists because the hundreds wheel never moves: it sits at 0
 // for every value 0–99 and only ever reads 1 at exactly 100.
-import { classifyDeath, cidNameEntry, slugKey } from "./live-model.mjs?v=20261213-statue1";
+import { classifyDeath, cidNameEntry, slugKey } from "./live-model.mjs?v=20261222-sessiong1";
 import { CENSUS_SERVICE_ID } from "./config.mjs?v=20261010-sav1";
 import { traitPools, zergScore } from "./trait-scores.mjs?v=20261027-z79";
 import { METER, valueToY, createMotion, meterValue, parseLastEventRow, createFightQueue, fightTitle, shouldFadeDown, hasArrived, odoDigits, odoLayout, odoStep, DECAY_MS, stripeGradient } from "./zerg-meter-motion.mjs?v=20261218-zm13";

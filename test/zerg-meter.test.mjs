@@ -332,7 +332,7 @@ describe("page: meter only, and shared pins match live.mjs", () => {
       };
       assert.equal(pin(meter), pin(live), `${mod} pin`);
     }
-    assert.match(read("zerg-meter.html"), /zerg-meter\.mjs\?v=20261218-med1/);
+    assert.match(read("zerg-meter.html"), /zerg-meter\.mjs\?v=20261222-sessiong1/);
     assert.match(meter, /zerg-meter-motion\.mjs\?v=20261218-zm13/); // motion module changed this round (stripe colours on the median)
   });
 

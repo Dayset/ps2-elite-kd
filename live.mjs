@@ -19,11 +19,11 @@ await i18nReady;
  *     fetch in the background (one at a time, newest first, #32) and upgrade in place.
  * Pure helpers are exported for tests; the DOM part runs only in a browser.
  */
-export * from "./live-model.mjs?v=20261213-statue1"; // #66: the pure part (tests import it from here)
-import { VICTIM_LINES, classifyDeath, censusStats, LIVE_COLS, tipText, FILL_DIM, HOLLOW_PX, HOLLOW_INK, goodPct, fillDriver, emojiFill, unknownFill, infUnit, OUTLINE_PX, unitGlow, LIVE_GLOWS, LIVE_FPS, liveFps, HALO_KEY, haloOn, easeFill, glowIn, BEAT, TIER_MOTION, haloAt, SHINE, shineFrame, beatSleep, weaponIcon, glowTier, eventAt, overlayPush, overlayRows, nextBgFetch, liveRowFromPlayer, ME_REFRESH_MS, median, mergeFresh, SHARE_MAX, shareDelay, cellText, slugKey, bountyNext, dpsNow, DPS_HP, DPS_ASSIST, DPS_ASSIST_XP, assistShare, xpMultAt, KILL_BASE_XP, cashTotals, cashFormula, combatHoldMs, holdGaps, combatRuns, spawnRunHoldMs, timeToCombatMs, timerBarPct, easeInQuad, tierLabel, tierVoiceLine, TIER_VOICE_LINES, cidNameEntry } from "./live-model.mjs?v=20261213-statue1";
+export * from "./live-model.mjs?v=20261222-sessiong1"; // #66: the pure part (tests import it from here)
+import { VICTIM_LINES, classifyDeath, censusStats, LIVE_COLS, tipText, FILL_DIM, HOLLOW_PX, HOLLOW_INK, goodPct, fillDriver, emojiFill, unknownFill, infUnit, OUTLINE_PX, unitGlow, LIVE_GLOWS, LIVE_FPS, liveFps, HALO_KEY, haloOn, easeFill, glowIn, BEAT, TIER_MOTION, haloAt, SHINE, shineFrame, beatSleep, weaponIcon, glowTier, eventAt, overlayPush, overlayRows, nextBgFetch, liveRowFromPlayer, ME_REFRESH_MS, median, mergeFresh, SHARE_MAX, shareDelay, cellText, slugKey, bountyNext, dpsNow, DPS_HP, DPS_ASSIST, DPS_ASSIST_XP, assistShare, xpMultAt, KILL_BASE_XP, cashTotals, cashFormula, combatHoldMs, holdGaps, combatRuns, spawnRunHoldMs, timeToCombatMs, timerBarPct, easeInQuad, tierLabel, tierVoiceLine, TIER_VOICE_LINES, cidNameEntry } from "./live-model.mjs?v=20261222-sessiong1";
 import { CENSUS_SERVICE_ID } from "./config.mjs?v=20261010-sav1";
 import { liveLuck, liveLuckRaw, luckPush, luckFill, luckText, anchorGap, luckChips, LIVE_LUCK_MIN } from "./live-luck.mjs?v=20261108-chip1";
-import { SESS_MIN_KILLS, SESS_ANCHOR_W, sessionReady, sessionKd, sessionInf, sessionApk, sessionInflation, sessionBrave, sessionZerg, sessionG, sessText, anchorValue } from "./live-session.mjs?v=20261108-anch1";
+import { SESS_MIN_KILLS, SESS_ANCHOR_W, sessionReady, sessionKd, sessionInf, sessionApk, sessionInflation, sessionBrave, sessionZerg, sessionG, anchoredG, sessText, anchorValue } from "./live-session.mjs?v=20261222-sessiong1";
 import { DUEL_FIT_V1, duelFitKind, playerLuck } from "./duels.mjs?v=20261102-luck5";
 import { isPenalizedPadder, POOP_MARK, POOP_TIP } from "./padding.mjs?v=20261023-short1";
 import { percentileOf } from "./dist.mjs?v=20261117-sqrt1";
@@ -126,7 +126,7 @@ function start() {
   let luckEvents = [], luckDirty = true, lastLuck = null;
   // Live session values (owner 2026-11-08): raw, no rounding — ☠️ K/D, 🪖 Infantry,
   // 🤝 Assists, 🪳 Zerg, 🌈 G over this session. sessFights = every fight
-  // {cid, iv, act, won} (never reset — cashKills resets per run); sessWeapons =
+  // {cid, iv, act, kpm, won} (kpm = opponent own KPM for the session Brave slope; never reset, cashKills resets per run); sessWeapons =
   // one weapon id per session kill. sessTp = the traitPools for the session 🪳.
   let sessAssists = 0, sessWeapons = [], sessFights = [], sessDirty = true, sessTp = null;
   let pureFields = null; // 🧼 Pure rank fields by server (live-pure-rank.mjs), built in loadRanksOnce
@@ -150,7 +150,7 @@ function start() {
       const j = await getJson("data/ranks.json");
       const ci = (c) => j.cols.indexOf(c);
       const iS = ci("slug"), iN = ci("name");
-      const idx = LIVE_COLS.map((c) => [c.id, ci(c.id)]).concat([["vcut", ci("vcut")], ["infVeh", ci("infVeh")], ["infMax", ci("infMax")], ["apk", ci("apk")], ["adjs0", ci("adjs0")], ["srv", ci("srv")]]); // apk: the session 🤝 anchor; adjs0 + srv: the 🧼 Pure rank
+      const idx = LIVE_COLS.map((c) => [c.id, ci(c.id)]).concat([["vcut", ci("vcut")], ["infVeh", ci("infVeh")], ["infMax", ci("infMax")], ["apk", ci("apk")], ["adjs0", ci("adjs0")], ["srv", ci("srv")], ["ownKpm", ci("ownKpm")]]); // ownKpm: the session Brave slope // apk: the session 🤝 anchor; adjs0 + srv: the 🧼 Pure rank
       ranks = new Map(j.rows.map((r) => {
         const o = { name: r[iN] };
         for (const [id, i] of idx) o[id] = i >= 0 ? r[i] : null;
@@ -1070,13 +1070,15 @@ function start() {
     const lifeInf = c && Number.isFinite(c.inf) ? c.inf / 100 : null;
     const lifeApk = c && Number.isFinite(c.apk) ? c.apk : null;
     const lifeZerg = c && Number.isFinite(c.zerg) ? c.zerg : null;
-    const lifeG = (c && Number.isFinite(c.rkd) && Number.isFinite(c.pvs) && pools.rkd && pools.pvs)
-      ? sessionG(percentileOf(pools.rkd, c.rkd) / 100, percentileOf(pools.pvs, c.pvs) / 100) : null;
+    // G anchor (owner 2026-12-22): the exact All players G (gExact), the
+    // same value the Pure rank anchors on, not a floored-percentile read
+    // of the lifetime numbers (that read 92.15 for a stored 4.12).
+    const lifeG = c && Number.isFinite(c.gExact) ? c.gExact : null;
     const kd = sessionKd(sKills, sessionDeaths);
     const inf = sessionInf(sessWeapons, catalog);
     const apk = sessionApk(sessAssists, sKills);
     const infl = sessionInflation(myIvi, sessFights);
-    const brave = sessionBrave(sKills, mins, sessFights.map((f) => f.act));
+    const brave = sessionBrave(sKills, sessionDeaths, mins, sessFights);
     const zerg = sessionZerg(sessTp, infl, apk);
     const kdPct = kd != null && pools.rkd ? percentileOf(pools.rkd, kd) / 100 : null;
     const bravePct = brave != null && pools.pvs ? percentileOf(pools.pvs, brave) / 100 : null;
@@ -1088,16 +1090,17 @@ function start() {
     const aInf = started && lifeInf != null ? anchorValue(lifeInf, inf ? inf.foot : 0, inf ? inf.total : 0) : null;
     const aApk = started && lifeApk != null ? anchorValue(lifeApk, sessAssists, sKills) : null;
     const aZerg = started && lifeZerg != null ? anchorValue(lifeZerg, zerg != null ? zerg * sKills : 0, sKills) : null;
-    const aG = started && lifeG != null ? anchorValue(lifeG, g != null ? g * sKills : 0, sKills) : null;
-    // 🧼 Pure rank (owner 2026-12-22): live Pure from the lifetime iVi base
-    // with the anchored 🪳 and the anchored exact 🌈 G (gExact, the All
-    // players G; the 🌈 session value above anchors on its floored-percentile
-    // lifetime read, unchanged). Before the first kill the live Pure is the
-    // stored Pure, so the two ranks read exactly as the All players table
-    // sorted by Pure on his server; each kill nudges Zerg and G and the
-    // ranks cross the stored field. Other players stay at stored Pure.
-    const aGExact = started && c && Number.isFinite(c.gExact) ? anchorValue(c.gExact, g != null ? g * sKills : 0, sKills) : null;
-    const pureLive = c ? livePure(Number.isFinite(c.adjs0) ? c.adjs0 : c.adjs, aZerg != null ? aZerg : lifeZerg, aGExact != null ? aGExact : (Number.isFinite(c.gExact) ? c.gExact : null)) : null;
+    // G holds the lifetime value at rest and while the session G is
+    // null (no slope yet), never decaying toward 0 (anchoredG).
+    const aG = anchoredG(lifeG, g, sKills);
+    // Pure rank (owner 2026-12-22): live Pure from the lifetime iVi base
+    // with the anchored Zerg and the anchored G above (aG, exact lifetime
+    // G nudged by the like-for-like session G). Before the first kill the
+    // live Pure is the stored Pure, so the two ranks read exactly as the
+    // All players table sorted by Pure on his server; each kill nudges
+    // Zerg and G and the ranks cross the stored field. Other players stay
+    // at stored Pure.
+    const pureLive = c ? livePure(Number.isFinite(c.adjs0) ? c.adjs0 : c.adjs, aZerg != null ? aZerg : lifeZerg, aG) : null;
     const pureField = pureFields && c && c.srv ? pureFields.get(c.srv) : null;
     const pureSlug = me && me.name ? slugKey(me.name) : null;
     const srvRank = pureField ? pureRankIn(pureField.all, pureLive, me.name, pureSlug) : null;
@@ -1109,8 +1112,8 @@ function start() {
       inf: { v: aInf != null ? aInf : (ready && inf ? inf.share : null), anchored: aInf != null, tip: aInf != null ? tr("live.sessInfTip", "Lifetime Infantry {life}%, nudged by this session ({foot} foot of {total} classified kills). Vehicle seats, MANA turrets and Glaive are not foot. Anchored — each fight moves it a little. Raw, no rounding.", { life: sessText(lifeInf * 100), foot: inf ? inf.foot : 0, total: inf ? inf.total : 0 }) : ready ? tr("live.sessInfTipPlain", "Foot kills ÷ classified kills this session: {foot} of {total}. Vehicle seats, MANA turrets and Glaive are not foot. Raw, no rounding.", { foot: inf ? inf.foot : 0, total: inf ? inf.total : 0 }) : few },
       apk: { v: aApk != null ? aApk : (ready ? apk : null), anchored: aApk != null, tip: aApk != null ? tr("live.sessApkTip", "Lifetime Assists {life}, nudged by this session ({assists} assists ÷ {kills} kills). Same assist XP ids as 🤝 Assists. Anchored — each fight moves it a little. Raw, no rounding.", { life: sessText(lifeApk), assists: sessAssists, kills: sKills }) : ready ? tr("live.sessApkTipPlain", "Assists ÷ kills this session: {assists} ÷ {kills}. Same assist XP ids as 🤝 Assists. Raw, no rounding.", { assists: sessAssists, kills: sKills }) : few },
       zerg: { v: aZerg != null ? aZerg : (ready ? zerg : null), anchored: aZerg != null, tip: aZerg != null ? tr("live.sessZergTip", "Lifetime 🪳 Zerg {life}, nudged by this session's 🪳 Zerg. Session Zerg is the lower of session Inflation (your iVi ÷ the mean iVi of the enemies you met) and session Assists, ranked in the population pools. No revive data this session. Anchored — each fight moves it a little. Raw, no rounding.", { life: sessText(lifeZerg) }) : ready ? tr("live.sessZergTipPlain", "Session 🪳 Zerg: the lower of session Inflation (your iVi ÷ the mean iVi of the enemies you met) and session Assists, ranked in the population pools. No revive data this session. Raw, no rounding.") : few },
-      pure: { v: srvRank, text: srvRank == null ? null : `#${srvRank}` + (facRank != null ? ` · ${String(c.faction).toUpperCase()} #${facRank}` : ""), tip: srvRank == null ? tr("live.sessPureTipNone", "No 🧼 Pure rank: the stored Pure needs a known 🪳 Zerg and a server on file.") : tr("live.sessPureTip", "🧼 Pure {pure}: #{srv} on your server{fac}. Live Pure is your lifetime iVi with the anchored 🪳 Zerg and 🌈 G, so each kill moves it a little; everyone else stays at their stored Pure from the All players table.", { pure: sessText(pureLive), srv: srvRank, fac: facRank != null ? `, #${facRank} in your faction` : "" }) },
-      g: { v: aG != null ? aG : (ready ? g : null), anchored: aG != null, tip: aG != null ? tr("live.sessGTip", "Lifetime 🌈 G {life}, nudged by this session's 🌈 G. Session G is (share beaten on K/D) × (share beaten on Brave) × 100, session K/D and session Brave ranked in the population pools. Brave = session kills/min ÷ the fastest enemies' Activity. Anchored — each fight moves it a little. Raw, no rounding.", { life: sessText(lifeG) }) : ready ? tr("live.sessGTipPlain", "Session 🌈 G: (share beaten on K/D) × (share beaten on Brave) × 100, session K/D and session Brave ranked in the population pools. Brave = session kills/min ÷ the fastest enemies' Activity. Raw, no rounding.") : few },
+      pure: { v: srvRank, text: srvRank == null ? null : `#${srvRank}` + (facRank != null ? ` · ${String(c.faction).toUpperCase()} #${facRank}` : ""), tip: srvRank == null ? tr("live.sessPureTipNone", "No 🧼 Pure rank: the stored Pure needs a known 🪳 Zerg and a server on file.") : tr("live.sessPureTip", "🧼 Pure {pure}: #{srv} on your server{fac}. Live Pure is your lifetime iVi with the anchored 🪳 Zerg and the anchored 🌈 G (the All players G, nudged by this session; high Brave lowers G), so each kill moves it a little. Everyone else stays at their stored Pure from the All players table.", { pure: sessText(pureLive), srv: srvRank, fac: facRank != null ? `, #${facRank} in your faction` : "" }) },
+      g: { v: aG != null ? aG : (ready ? g : null), anchored: aG != null, tip: aG != null ? tr("live.sessGTip", "Lifetime 🌈 G {life} (the All players value), nudged by this session's 🌈 G. Session G is (share beaten on K/D) x (share beaten on low Brave) x 100, the lifetime formula on session numbers: high Brave lowers G. Session Brave is the lifetime Brave formula on this session's fights. Anchored, each fight moves it a little. Raw, no rounding.", { life: sessText(lifeG) }) : ready ? tr("live.sessGTipPlain", "Session 🌈 G: (share beaten on K/D) x (share beaten on low Brave) x 100, the lifetime formula on session numbers: high Brave lowers G. Session Brave is the lifetime Brave formula on this session's fights. Raw, no rounding.") : few },
     };
     for (const id of ["kd", "inf", "apk", "zerg", "g", "pure"]) {
       const el = sessValEls[id];
@@ -1341,6 +1344,7 @@ function start() {
         if (luckFill(luckEvents, cid, rawAdjs(p))) luckDirty = true; // 🎲 same late iVi, same window
         if (luckFill(sessFights, cid, rawAdjs(p))) sessDirty = true; // session values: same late iVi, same fights
         maybeFireObsClip(); // late iVi can push the run over the OBS clip threshold
+        for (const f of sessFights) if (String(f.cid) === String(cid) && !Number.isFinite(f.kpm) && Number.isFinite(p.cached.ownKpm)) { f.kpm = p.cached.ownKpm; sessDirty = true; } // late own KPM joins the session Brave slope
         render();
         drainPendingSpeech(); // and a queued tier line speaks now, if its tier is known
         if (typeof onBgFetched === "function") onBgFetched(p.name, player);
@@ -1490,7 +1494,7 @@ function start() {
       // exactly the old clear plus the new run's early lines.
       if (wasStreak === 0) st = { ...st, victims: st.victims.filter((r) => r.seq === seq || pendingSeq.has(r.seq)) };
       // DPM at the event's own time: a commit deferred behind a slow lookup doesn't shift the decay
-      const iv = cashIv(p); cashKills.push({ cid: ev.opp, iv, w: ev.weapon }); luckEvents = luckPush(luckEvents, { cid: ev.opp, iv: rawAdjs(p), won: true }); sessWeapons.push(ev.weapon); sessFights.push({ cid: ev.opp, iv: rawAdjs(p), act: p && p.cached && Number.isFinite(p.cached.act) ? p.cached.act : null, won: true }); luckDirty = true; sessDirty = true; maybeFireObsClip(); dpsTick(); sfx("victory", { event: true }); if (iv > 0) sfx("chaChing", { event: true }); speakTier(p);
+      const iv = cashIv(p); cashKills.push({ cid: ev.opp, iv, w: ev.weapon }); luckEvents = luckPush(luckEvents, { cid: ev.opp, iv: rawAdjs(p), won: true }); sessWeapons.push(ev.weapon); sessFights.push({ cid: ev.opp, iv: rawAdjs(p), act: p && p.cached && Number.isFinite(p.cached.act) ? p.cached.act : null, kpm: p && p.cached && Number.isFinite(p.cached.ownKpm) ? p.cached.ownKpm : null, won: true }); luckDirty = true; sessDirty = true; maybeFireObsClip(); dpsTick(); sfx("victory", { event: true }); if (iv > 0) sfx("chaChing", { event: true }); speakTier(p);
     }
     // Owner 2026-10-25: ANY death dims the killed list and the observed
     // player's own name to 50% — you are dead, the feed shows it — until
@@ -1509,7 +1513,7 @@ function start() {
     // re-stamps it and the bar refills over a fresh median. DPM/DPH
     // untouched: the spike list and freeze clock are not touched here.
     if (ev.kind === "death") { sessionDeaths++; lastSpikeEff = null; liftFreeze(ev.at); deathTimes.push(ev.at); freezeStart = ev.at; freezeFor = spawnRunHoldMs(deathTimes, spikeTimes()); }
-    if (ev.kind === "death") { luckEvents = luckPush(luckEvents, { cid: ev.opp, iv: rawAdjs(p), won: false }); sessFights.push({ cid: ev.opp, iv: rawAdjs(p), act: p && p.cached && Number.isFinite(p.cached.act) ? p.cached.act : null, won: false }); luckDirty = true; sessDirty = true; }
+    if (ev.kind === "death") { luckEvents = luckPush(luckEvents, { cid: ev.opp, iv: rawAdjs(p), won: false }); sessFights.push({ cid: ev.opp, iv: rawAdjs(p), act: p && p.cached && Number.isFinite(p.cached.act) ? p.cached.act : null, kpm: p && p.cached && Number.isFinite(p.cached.ownKpm) ? p.cached.ownKpm : null, won: false }); luckDirty = true; sessDirty = true; }
     if (ev.kind === "death" && wasStreak > 0 && bountyStreak === 0) {
       // Owner 2026-10-25: the death that ends a run banks it and resets
       // the pot for the new run — the pot shows 0 until the next kill.

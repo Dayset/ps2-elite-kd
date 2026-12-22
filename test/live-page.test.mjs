@@ -723,7 +723,7 @@ test("tau locked (owner 2026-10-26): τ is 60s, adjuster hidden", () => {
 test("bounty (owner 2026-10-26): one ⚰️×streak, then one 💰×lives, weapon under the centre name", () => {
   const js = liveSrc();
   const css = cssSrc();
-  assert.match(js, /bountyNext[^}]*\} from "\.\/live-model\.mjs\?v=20261213-statue1"/);
+  assert.match(js, /bountyNext[^}]*\} from "\.\/live-model\.mjs\?v=20261222-sessiong1"/);
   assert.match(js, /const b = bountyNext\(\{ streak: bountyStreak, lives: bountyLives \}, ev\.kind === "kill"\);/);
   assert.match(js, /if \(bountyLives > 0\) return `<span class="lv-em">💰×\$\{bountyLives\}<\/span>`;/); // one bag + count, not one per life
   assert.match(js, /if \(bountyStreak > 0\) return `<span class="lv-em">⚰️×\$\{bountyStreak\}<\/span>`;/); // one coffin + count
@@ -811,7 +811,7 @@ test("hold meter (owner 2026-10-25): decay freezes on death, lifts on a spike or
   assert.ok(js.includes('killXpRefs.push([Date.now(), amt / kbase])'), "owner 2026-10-26: kill XP ratios feed the multiplier");
   assert.ok(js.includes('const share = assistShare(amt, xid, xpMultAt(killXpRefs, Date.now()));'), "owner 2026-10-26: assist share from amount / multiplier / base");
   assert.ok(js.includes('const dmg = share == null ? DPS_ASSIST : Math.round(1000 * share);'), "owner 2026-10-26: scaled spike, flat 500 fallback for spawn/invalid");
-  assert.match(js, /combatHoldMs, holdGaps, combatRuns, spawnRunHoldMs, timeToCombatMs, timerBarPct, easeInQuad, tierLabel, tierVoiceLine, TIER_VOICE_LINES, cidNameEntry \} from "\.\/live-model\.mjs\?v=20261213-statue1"/);
+  assert.match(js, /combatHoldMs, holdGaps, combatRuns, spawnRunHoldMs, timeToCombatMs, timerBarPct, easeInQuad, tierLabel, tierVoiceLine, TIER_VOICE_LINES, cidNameEntry \} from "\.\/live-model\.mjs\?v=20261222-sessiong1"/);
 });
 
 test("warm-up (owner 2026-10-25): the meter waits for its 3rd chunk — first two spikes only bump the count", () => {
@@ -926,7 +926,7 @@ test("scroll (owner 2026-10-25): gas-counter queue — one 700 ms ease-in scroll
   assert.match(js, /if \(scrollQ\.length\) startScroll\(\);/);
   assert.match(js, /if \(Math\.abs\(trueDpm - shownDps\) < 0\.05\) shownDps = trueDpm;/);
   assert.match(js, /shownDps \+= \(trueDpm - shownDps\) \* 0\.35;/);
-  assert.match(js, /easeInQuad, tierLabel, tierVoiceLine, TIER_VOICE_LINES, cidNameEntry \} from "\.\/live-model\.mjs\?v=20261213-statue1"/);
+  assert.match(js, /easeInQuad, tierLabel, tierVoiceLine, TIER_VOICE_LINES, cidNameEntry \} from "\.\/live-model\.mjs\?v=20261222-sessiong1"/);
 });
 
 test("past cashouts background (owner 2026-10-25): the history sits on the theme panel, not transparent", () => {
@@ -1269,8 +1269,8 @@ test("obs clip wiring (build-live + live.html): the OBS block is generated, thre
     assert.match(src, /<input id="liveObsClipPassword" type="password"/);
     assert.match(src, /<span id="liveObsClipStatus" class="live-obs-clip-status"/);
   }
-  assert.match(swap, /export const LIVE_JS = "live\.mjs\?v=20261222-purerank1";/);
-  assert.match(html, /<script type="module" src="live\.mjs\?v=20261222-purerank1"><\/script>/);
+  assert.match(swap, /export const LIVE_JS = "live\.mjs\?v=20261222-sessiong1";/);
+  assert.match(html, /<script type="module" src="live\.mjs\?v=20261222-sessiong1"><\/script>/);
 });
 
 test("live luck wiring (owner 2026-11-08): raw 🎲 value in the feed row, same Duels model", () => {
@@ -1292,7 +1292,7 @@ test("live session values wiring (owner 2026-11-08): raw ☠️🪖🤝🪳🌈 
   const swap = readFileSync(new URL("scripts/build-live.mjs", root), "utf8");
   const html = readFileSync(new URL("live.html", root), "utf8");
   const en = JSON.parse(readFileSync(new URL("i18n/en.json", root), "utf8"));
-  assert.match(js, /from "\.\/live-session\.mjs\?v=20261108-anch1"/);
+  assert.match(js, /from "\.\/live-session\.mjs\?v=20261222-sessiong1"/);
   assert.match(js, /sessWeapons\.push\(ev\.weapon\)/);
   assert.match(js, /sessFights\.push\(\{ cid: ev\.opp, iv: rawAdjs\(p\), act:/);
   assert.match(js, /sessAssists\+\+/);

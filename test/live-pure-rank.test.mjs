@@ -94,8 +94,8 @@ test("live wiring: Pure rank in the session row + picker, pin chain bumped", () 
   for (const src of [swap, html]) {
     assert.match(src, /<input type="checkbox" data-sess="pure" checked>/);
   }
-  assert.match(swap, /export const LIVE_JS = "live\.mjs\?v=20261222-purerank1";/);
-  assert.match(html, /<script type="module" src="live\.mjs\?v=20261222-purerank1"><\/script>/);
+  assert.match(swap, /export const LIVE_JS = "live\.mjs\?v=20261222-sessiong1";/);
+  assert.match(html, /<script type="module" src="live\.mjs\?v=20261222-sessiong1"><\/script>/);
   for (const k of ["live.sessPure", "live.sessPureTip", "live.sessPureTipNone"]) {
     assert.equal(typeof en[k], "string", `${k} is in en.json`);
   }
