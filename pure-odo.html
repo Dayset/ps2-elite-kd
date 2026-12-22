@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
+  <script src="data-cdn.js?v=20261215-r2"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>🧼 Pure rank</title>
+<style>
+  /* Pure rank only (owner 2026-12-22). Separate page like the 🪳 Zerg
+     meter: no nav, no links, no header/footer, transparent page so it
+     sits on a stream as a browser-source overlay. Two odometer numbers,
+     server rank and faction rank, nothing else. White digits with a
+     black outline read on any background, full black and full white. */
+  html, body { margin: 0; padding: 0; background: transparent; height: 100%; }
+  body { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2vh; overflow: hidden;
+    font-family: system-ui, sans-serif; }
+  .po-name { font-size: calc(clamp(18px, 5vw, 34px) * var(--po-scale, 1)); font-weight: 700; color: #fff; text-align: center;
+    -webkit-text-stroke: 3px #000; paint-order: stroke fill; min-height: 1.2em; }
+  /* Faction on top, aligned by the first number (owner 2026-12-22): both
+     rows share one grid, label / # / digits columns, so the first digit
+     of each number starts at the same x whatever the label length or
+     digit count. ?size= scales the font, ?gap= sets the row spacing in
+     vh (pure-odo.mjs parses both, invalid values fall back). */
+  .po-rows { display: grid; grid-template-columns: auto auto auto; column-gap: 0.35em;
+    row-gap: calc(var(--po-gap, 2) * 1vh); align-items: center;
+    font-size: calc(clamp(52px, 17vw, 140px) * var(--po-scale, 1)); line-height: 1; }
+  .po-row { display: contents; }
+  .po-label { font-size: 0.32em; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: #fff;
+    -webkit-text-stroke: 0.09em #000; paint-order: stroke fill; text-align: right; }
+  .po-hash { color: #fff; font: 800 0.72em/1 Arial, "Helvetica Neue", Helvetica, sans-serif;
+    -webkit-text-stroke: 0.07em #000; paint-order: stroke fill; }
+  /* Odometer wheels, the 🪳 Zerg meter's: each wheel is a 0-9 strip
+     repeated 5 times sliding under a clipped window. The roll is driven
+     by JS timers (pure-odo.mjs), not a CSS transition, so it rolls even
+     with animations disabled; with reduced motion the wheels snap
+     straight to the final digits. data-value on the row carries the
+     reading for the test harness. */
+  .po-odo { display: flex; gap: 0.06em; align-items: center; }
+  .po-digit { position: relative; width: 0.62em; height: var(--po-h, 1.1em); overflow: clip; overflow-clip-margin: 0.05em; }
+  .po-strip { display: flex; flex-direction: column; will-change: transform; }
+  .po-strip span { height: var(--po-h, 1.1em); display: flex; align-items: center; justify-content: center; color: #fff;
+    font: 800 1em/1 Arial, "Helvetica Neue", Helvetica, sans-serif; -webkit-text-stroke: 0.066em #000; paint-order: stroke fill; }
+</style>
+</head>
+<body>
+  <div class="po-name" id="poName" aria-hidden="true"></div>
+  <div class="po-rows">
+    <div class="po-row" id="poFacRow" role="img" aria-label="Pure rank in faction">
+      <div class="po-label" id="poFacLabel">Faction</div>
+      <div class="po-hash" aria-hidden="true">#</div>
+      <div class="po-odo" id="poFac" aria-hidden="true"></div>
+    </div>
+    <div class="po-row" id="poSrvRow" role="img" aria-label="Pure rank on server">
+      <div class="po-label" id="poSrvLabel">Server</div>
+      <div class="po-hash" aria-hidden="true">#</div>
+      <div class="po-odo" id="poSrv" aria-hidden="true"></div>
+    </div>
+  </div>
+  <script type="module" src="pure-odo.mjs?v=20261222-pureodo2"></script>
+</body>
+</html>

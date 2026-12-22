@@ -90,7 +90,7 @@ test("archive markdown cannot mint a script link", async () => {
 });
 
 test("entry pages pin a referrer policy", () => {
-  for (const f of ["index.html", "live.html", "oracle/index.html", "privacy.html", "vote-check.html", "weapon-compare.html", "zerg-meter.html", "replay/index.html"])
+  for (const f of ["index.html", "live.html", "oracle/index.html", "privacy.html", "vote-check.html", "weapon-compare.html", "zerg-meter.html", "pure-odo.html", "replay/index.html"])
     assert.ok(read(f).includes('<meta name="referrer" content="strict-origin-when-cross-origin" />'), f);
 });
 
