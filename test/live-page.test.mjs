@@ -1269,8 +1269,8 @@ test("obs clip wiring (build-live + live.html): the OBS block is generated, thre
     assert.match(src, /<input id="liveObsClipPassword" type="password"/);
     assert.match(src, /<span id="liveObsClipStatus" class="live-obs-clip-status"/);
   }
-  assert.match(swap, /export const LIVE_JS = "live\.mjs\?v=20261217-sec1";/);
-  assert.match(html, /<script type="module" src="live\.mjs\?v=20261217-sec1"><\/script>/);
+  assert.match(swap, /export const LIVE_JS = "live\.mjs\?v=20261222-purerank1";/);
+  assert.match(html, /<script type="module" src="live\.mjs\?v=20261222-purerank1"><\/script>/);
 });
 
 test("live luck wiring (owner 2026-11-08): raw 🎲 value in the feed row, same Duels model", () => {

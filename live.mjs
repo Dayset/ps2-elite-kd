@@ -28,6 +28,8 @@ import { DUEL_FIT_V1, duelFitKind, playerLuck } from "./duels.mjs?v=20261102-luc
 import { isPenalizedPadder, POOP_MARK, POOP_TIP } from "./padding.mjs?v=20261023-short1";
 import { percentileOf } from "./dist.mjs?v=20261117-sqrt1";
 import { traitPools, zergScore } from "./trait-scores.mjs?v=20261027-z79";
+import { gScores } from "./g-score.mjs?v=20261108-g2f1";
+import { buildPureFields, pureRankIn, livePure } from "./live-pure-rank.mjs?v=20261222-purerank1";
 import { zergEstimate } from "./zerg-revive.mjs?v=20261024-crowd1";
 import { infMedian, tractorCuts, TRACTOR_EMOJI } from "./tractor.mjs?v=20261024-trac1";
 import { drawEmojiSprite, spriteCss } from "./live-sprites.mjs?v=20261024-beat1";
@@ -127,6 +129,7 @@ function start() {
   // {cid, iv, act, won} (never reset — cashKills resets per run); sessWeapons =
   // one weapon id per session kill. sessTp = the traitPools for the session 🪳.
   let sessAssists = 0, sessWeapons = [], sessFights = [], sessDirty = true, sessTp = null;
+  let pureFields = null; // 🧼 Pure rank fields by server (live-pure-rank.mjs), built in loadRanksOnce
   const rawAdjs = (p) => (p && p.cached && Number.isFinite(p.cached.adjs) ? p.cached.adjs : null);
   getJson("data/duel-ivi-fit.json").then((d) => { if (duelFitKind(d)) { duelFit = d; luckDirty = true; } }).catch(() => {});
   // 🎲 Live luck anchor (owner 2026-11-08): the lifetime luck gap, from the
@@ -147,7 +150,7 @@ function start() {
       const j = await getJson("data/ranks.json");
       const ci = (c) => j.cols.indexOf(c);
       const iS = ci("slug"), iN = ci("name");
-      const idx = LIVE_COLS.map((c) => [c.id, ci(c.id)]).concat([["vcut", ci("vcut")], ["infVeh", ci("infVeh")], ["infMax", ci("infMax")], ["apk", ci("apk")]]); // apk: the session 🤝 anchor
+      const idx = LIVE_COLS.map((c) => [c.id, ci(c.id)]).concat([["vcut", ci("vcut")], ["infVeh", ci("infVeh")], ["infMax", ci("infMax")], ["apk", ci("apk")], ["adjs0", ci("adjs0")], ["srv", ci("srv")]]); // apk: the session 🤝 anchor; adjs0 + srv: the 🧼 Pure rank
       ranks = new Map(j.rows.map((r) => {
         const o = { name: r[iN] };
         for (const [id, i] of idx) o[id] = i >= 0 ? r[i] : null;
@@ -164,6 +167,27 @@ function start() {
       j.rows.forEach((r, k) => { const o = ranks.get(r[iS]); if (o) o.zerg = zergCol[k]; });
       // 🪳 "~N" estimate (zerg-revive.mjs zergEstimate) where there is no Zerg: fill + hover only, never in the pool.
       j.rows.forEach((r, k) => { const o = ranks.get(r[iS]); if (o && zergCol[k] == null) o.zest = zergEstimate(iR >= 0 ? r[iR] : null, iC >= 0 ? r[iC] : null); });
+      // 🧼 Pure rank fields (owner 2026-12-22): every row's Pure exactly as
+      // the All players table computes it (pureIvI(adjs0, zerg) × (1 − G),
+      // G from gScores over the whole room), split by server and faction.
+      // Faction rides cid-names.json ([name, faction] by cid), the same map
+      // opponent names come from; a row with no faction joins its server
+      // field only. Unknown Zerg → no Pure → in no field, never counted.
+      {
+        const cidNames = await cidNamesP.catch(() => ({}));
+        const facBySlug = new Map();
+        for (const v of Object.values(cidNames || {})) if (Array.isArray(v) && v[1]) facBySlug.set(slugKey(v[0]), v[1]);
+        const objs = [...ranks.entries()].map(([slug, o]) => ({ slug, o, rkd: o.rkd, pvs: o.pvs, inf: o.inf }));
+        const gMap = gScores(objs);
+        for (const x of objs) {
+          const { slug, o } = x;
+          o.slug = slug;
+          o.faction = facBySlug.get(slug) || null;
+          o.gExact = gMap.get(x) ?? null;
+          o.pure = livePure(Number.isFinite(o.adjs0) ? o.adjs0 : o.adjs, Number.isFinite(o.zerg) ? o.zerg : null, o.gExact);
+        }
+        pureFields = buildPureFields(objs.map(({ slug, o }) => ({ name: o.name, slug, srv: o.srv, faction: o.faction, pure: o.pure })));
+      }
       for (const c of LIVE_COLS) {
         const vals = c.id === "zerg" ? zergCol : colOf(c.id);
         pools[c.id] = vals.filter(fin).sort((a, b) => a - b);
@@ -654,13 +678,13 @@ function start() {
   // picker (checkboxes, remembered on-device, all on by default — max
   // fidelity first, cut later). The 🎲 luck metric in the DPM row is picked here too.
   const SESS_PICK_KEY = "ps2elite_live_sess_pick";
-  const SESS_IDS = ["kd", "inf", "apk", "zerg", "g", "luck"];
+  const SESS_IDS = ["kd", "inf", "apk", "zerg", "g", "pure", "luck"];
   const SESS_LABELS = {
     kd: ["live.sessKd", "☠️ K/D"], inf: ["live.sessInf", "🪖 Infantry"],
-    apk: ["live.sessApk", "🤝 Assists"], zerg: ["live.sessZerg", "🪳 Zerg"], g: ["live.sessG", "🌈 G"],
+    apk: ["live.sessApk", "🤝 Assists"], zerg: ["live.sessZerg", "🪳 Zerg"], g: ["live.sessG", "🌈 G"], pure: ["live.sessPure", "🧼 Pure"],
   };
   const sessLabel = (id) => tr(SESS_LABELS[id][0], SESS_LABELS[id][1]);
-  let sessPick = { kd: true, inf: true, apk: true, zerg: true, g: true, luck: true };
+  let sessPick = { kd: true, inf: true, apk: true, zerg: true, g: true, pure: true, luck: true };
   try {
     const saved = JSON.parse(localStorage.getItem(SESS_PICK_KEY) || "null");
     if (saved && typeof saved === "object") for (const id of SESS_IDS) if (typeof saved[id] === "boolean") sessPick[id] = saved[id];
@@ -668,7 +692,7 @@ function start() {
   const sessValsEl = $("liveSessVals");
   const sessValEls = {};
   if (sessValsEl) {
-    for (const id of ["kd", "inf", "apk", "zerg", "g"]) {
+    for (const id of ["kd", "inf", "apk", "zerg", "g", "pure"]) {
       const s = document.createElement("span");
       s.className = "live-metric";
       s.dataset.sess = id;
@@ -678,13 +702,13 @@ function start() {
     }
   }
   function applySessPick() {
-    for (const id of ["kd", "inf", "apk", "zerg", "g"]) {
+    for (const id of ["kd", "inf", "apk", "zerg", "g", "pure"]) {
       const el = sessValEls[id];
       if (el) el.style.display = sessPick[id] ? "" : "none";
     }
     const luckMetric = luckEl && luckEl.closest ? luckEl.closest(".live-metric") : null;
     if (luckMetric) luckMetric.style.display = sessPick.luck ? "" : "none";
-    if (sessValsEl) sessValsEl.style.display = ["kd", "inf", "apk", "zerg", "g"].some((id) => sessPick[id]) ? "" : "none";
+    if (sessValsEl) sessValsEl.style.display = ["kd", "inf", "apk", "zerg", "g", "pure"].some((id) => sessPick[id]) ? "" : "none";
   }
   const pickEl = $("liveSessPick");
   if (pickEl) {
@@ -1065,19 +1089,34 @@ function start() {
     const aApk = started && lifeApk != null ? anchorValue(lifeApk, sessAssists, sKills) : null;
     const aZerg = started && lifeZerg != null ? anchorValue(lifeZerg, zerg != null ? zerg * sKills : 0, sKills) : null;
     const aG = started && lifeG != null ? anchorValue(lifeG, g != null ? g * sKills : 0, sKills) : null;
+    // 🧼 Pure rank (owner 2026-12-22): live Pure from the lifetime iVi base
+    // with the anchored 🪳 and the anchored exact 🌈 G (gExact, the All
+    // players G; the 🌈 session value above anchors on its floored-percentile
+    // lifetime read, unchanged). Before the first kill the live Pure is the
+    // stored Pure, so the two ranks read exactly as the All players table
+    // sorted by Pure on his server; each kill nudges Zerg and G and the
+    // ranks cross the stored field. Other players stay at stored Pure.
+    const aGExact = started && c && Number.isFinite(c.gExact) ? anchorValue(c.gExact, g != null ? g * sKills : 0, sKills) : null;
+    const pureLive = c ? livePure(Number.isFinite(c.adjs0) ? c.adjs0 : c.adjs, aZerg != null ? aZerg : lifeZerg, aGExact != null ? aGExact : (Number.isFinite(c.gExact) ? c.gExact : null)) : null;
+    const pureField = pureFields && c && c.srv ? pureFields.get(c.srv) : null;
+    const pureSlug = me && me.name ? slugKey(me.name) : null;
+    const srvRank = pureField ? pureRankIn(pureField.all, pureLive, me.name, pureSlug) : null;
+    const facField = pureField && c && c.faction ? pureField.byFaction.get(c.faction) : null;
+    const facRank = facField ? pureRankIn(facField, pureLive, me.name, pureSlug) : null;
     const few = tr("live.sessFew", "Too few session kills yet — the numbers show after {n} kills.", { n: SESS_MIN_KILLS });
     const vals = {
       kd: { v: aKd != null ? aKd : (ready ? kd : null), anchored: aKd != null, tip: aKd != null ? tr("live.sessKdTip", "Lifetime K/D {life}, nudged by this session ({kills} kills, {deaths} deaths). Anchored — each fight moves it a little. Raw, no rounding.", { life: sessText(lifeKd), kills: sKills, deaths: sessionDeaths }) : ready ? tr("live.sessKdTipPlain", "Kills ÷ deaths this session: {kills} ÷ {deaths}. Raw, no rounding.", { kills: sKills, deaths: sessionDeaths }) : few },
       inf: { v: aInf != null ? aInf : (ready && inf ? inf.share : null), anchored: aInf != null, tip: aInf != null ? tr("live.sessInfTip", "Lifetime Infantry {life}%, nudged by this session ({foot} foot of {total} classified kills). Vehicle seats, MANA turrets and Glaive are not foot. Anchored — each fight moves it a little. Raw, no rounding.", { life: sessText(lifeInf * 100), foot: inf ? inf.foot : 0, total: inf ? inf.total : 0 }) : ready ? tr("live.sessInfTipPlain", "Foot kills ÷ classified kills this session: {foot} of {total}. Vehicle seats, MANA turrets and Glaive are not foot. Raw, no rounding.", { foot: inf ? inf.foot : 0, total: inf ? inf.total : 0 }) : few },
       apk: { v: aApk != null ? aApk : (ready ? apk : null), anchored: aApk != null, tip: aApk != null ? tr("live.sessApkTip", "Lifetime Assists {life}, nudged by this session ({assists} assists ÷ {kills} kills). Same assist XP ids as 🤝 Assists. Anchored — each fight moves it a little. Raw, no rounding.", { life: sessText(lifeApk), assists: sessAssists, kills: sKills }) : ready ? tr("live.sessApkTipPlain", "Assists ÷ kills this session: {assists} ÷ {kills}. Same assist XP ids as 🤝 Assists. Raw, no rounding.", { assists: sessAssists, kills: sKills }) : few },
       zerg: { v: aZerg != null ? aZerg : (ready ? zerg : null), anchored: aZerg != null, tip: aZerg != null ? tr("live.sessZergTip", "Lifetime 🪳 Zerg {life}, nudged by this session's 🪳 Zerg. Session Zerg is the lower of session Inflation (your iVi ÷ the mean iVi of the enemies you met) and session Assists, ranked in the population pools. No revive data this session. Anchored — each fight moves it a little. Raw, no rounding.", { life: sessText(lifeZerg) }) : ready ? tr("live.sessZergTipPlain", "Session 🪳 Zerg: the lower of session Inflation (your iVi ÷ the mean iVi of the enemies you met) and session Assists, ranked in the population pools. No revive data this session. Raw, no rounding.") : few },
+      pure: { v: srvRank, text: srvRank == null ? null : `#${srvRank}` + (facRank != null ? ` · ${String(c.faction).toUpperCase()} #${facRank}` : ""), tip: srvRank == null ? tr("live.sessPureTipNone", "No 🧼 Pure rank: the stored Pure needs a known 🪳 Zerg and a server on file.") : tr("live.sessPureTip", "🧼 Pure {pure}: #{srv} on your server{fac}. Live Pure is your lifetime iVi with the anchored 🪳 Zerg and 🌈 G, so each kill moves it a little; everyone else stays at their stored Pure from the All players table.", { pure: sessText(pureLive), srv: srvRank, fac: facRank != null ? `, #${facRank} in your faction` : "" }) },
       g: { v: aG != null ? aG : (ready ? g : null), anchored: aG != null, tip: aG != null ? tr("live.sessGTip", "Lifetime 🌈 G {life}, nudged by this session's 🌈 G. Session G is (share beaten on K/D) × (share beaten on Brave) × 100, session K/D and session Brave ranked in the population pools. Brave = session kills/min ÷ the fastest enemies' Activity. Anchored — each fight moves it a little. Raw, no rounding.", { life: sessText(lifeG) }) : ready ? tr("live.sessGTipPlain", "Session 🌈 G: (share beaten on K/D) × (share beaten on Brave) × 100, session K/D and session Brave ranked in the population pools. Brave = session kills/min ÷ the fastest enemies' Activity. Raw, no rounding.") : few },
     };
-    for (const id of ["kd", "inf", "apk", "zerg", "g"]) {
+    for (const id of ["kd", "inf", "apk", "zerg", "g", "pure"]) {
       const el = sessValEls[id];
       if (!el) continue;
       const v = vals[id].v;
-      const text = id === "inf" ? `${sessLabel(id)} ${v != null ? sessText(v * 100) + "%" : "–"}` : `${sessLabel(id)} ${sessText(v)}`;
+      const text = id === "pure" ? `${sessLabel(id)} ${vals.pure.text != null ? vals.pure.text : "–"}` : id === "inf" ? `${sessLabel(id)} ${v != null ? sessText(v * 100) + "%" : "–"}` : `${sessLabel(id)} ${sessText(v)}`;
       if (el.textContent !== text) el.textContent = text;
       el.title = vals[id].tip;
     }
@@ -1599,6 +1638,7 @@ function start() {
       render();
       loadRanks().then(() => {
         me.cached = me.fresh ? mergeFresh(ranks.get(slugKey(me.name)), me.fresh) : ranks.get(slugKey(me.name)) || null;
+        sessDirty = true; // 🧼 Pure rank shows at rest once the field lands, before any kill
         if (!me.cached) refreshMe(); // not in the cache: fetch the centre player once right away (t586u)
       });
       connect();
