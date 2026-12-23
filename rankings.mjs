@@ -14,6 +14,7 @@ import { PADDING_MARK, PADDING_MARK_TIP, ADJUSTED_MARK, ADJUSTED_MARK_TIP, isPen
 import { HUT_DIFF_NOTE, hutMarkOf } from "./hut.mjs?v=20261213-statue1";
 import { STATUE_MARK, STATUE_TIP } from "./statue.mjs?v=20261213-statue1";
 import { SORE_MARK, SORE_TIP } from "./sore.mjs?v=20261215-sore1";
+import { CRUTCH_MARK, CRUTCH_TIP } from "./crutch.mjs?v=20261223-crutch1";
 import { mergeDebugCols } from "./debug-cols.mjs?v=20261217-twins2";
 import { paletteColor } from "./palette.mjs?v=20261010-sav1";
 import { keepSortedColumnVisible } from "./sort-scroll.mjs?v=20261020-wide1";
@@ -416,6 +417,7 @@ export function initRankings(host) {
         hutMk: idx.hutMk != null && (r[idx.hutMk] === 1 || r[idx.hutMk] === 2) ? r[idx.hutMk] : 0, // 1 = 🛖, 2 = ⛑️ (owner t781u)
         stm: idx.stm != null && r[idx.stm] === 1 ? 1 : 0, // 🗿 Statue (statue.mjs, owner 2026-12-13), stacks next to 🛖 / 🚜
         soreMk: idx.soreMk != null && r[idx.soreMk] === 1 ? 1 : 0, // 👿 Sore badge (sore.mjs, owner 2026-12-15): monthly top-100 snapshot
+        crm: idx.crm != null && r[idx.crm] === 1 ? 1 : 0, // 🩼 Crutch badge (crutch.mjs, owner 2026-12-23): Tier B crutch item in top 3 weapons
         // 🔀 vehicle damp factor on positive Diff (diff-vehicle.mjs; null = none) and 🪳 revive percentile (zerg-revive.mjs; null = no XP detail).
         vdf: idx.vdf != null && Number.isFinite(r[idx.vdf]) ? r[idx.vdf] : null,
         rvp: idx.rvp != null && Number.isFinite(r[idx.rvp]) ? r[idx.rvp] : null,
@@ -445,7 +447,7 @@ export function initRankings(host) {
       // recipe badges with no factor at all (owner 2026-12-12), so hutMk stands
       // even when hut is null. reviewed.json "hut": "cleared" is applied at
       // build time (scripts/build-ranks.mjs → null factor, no mark).
-      o.label = o.name + o.mark + (o.poop ? POOP_MARK : "") + (o.hutMk ? hutMarkOf(o.hutMk).mark : "") + (o.stm ? STATUE_MARK : "") + (o.soreMk ? SORE_MARK : "");
+      o.label = o.name + o.mark + (o.poop ? POOP_MARK : "") + (o.hutMk ? hutMarkOf(o.hutMk).mark : "") + (o.stm ? STATUE_MARK : "") + (o.soreMk ? SORE_MARK : "") + (o.crm ? CRUTCH_MARK : "");
       for (const id of Object.keys(pools)) {
         const v = r[idx[id]];
         o[id] = v;
@@ -798,7 +800,8 @@ export function initRankings(host) {
     const statue = r && r.stm ? `<span class="poop-mark statue-mark" title="${esc(STATUE_TIP)}" aria-label="${esc(STATUE_TIP)}">${STATUE_MARK}</span>` : "";
     // 👿 Sore badge stacks after 🗿 (owner 2026-12-15); 🚜 comes from autoMarksHtml after this.
     const sore = r && r.soreMk ? `<span class="poop-mark sore-mark" title="${esc(SORE_TIP)}" aria-label="${esc(SORE_TIP)}">${SORE_MARK}</span>` : "";
-    return hut + statue + sore;
+    const crutch = r && r.crm ? `<span class="poop-mark crutch-mark" title="${esc(CRUTCH_TIP)}" aria-label="${esc(CRUTCH_TIP)}">${CRUTCH_MARK}</span>` : "";
+    return hut + statue + sore + crutch;
   }
   /** PlayStation room: the player's server after the name ("Genudine" / "Ceres"). */
   // 🎬 Solo replay link hidden for now (owner 2026-11-07, whole replay system
@@ -1603,7 +1606,7 @@ export function initRankings(host) {
     const hlItems = [];
     hl.forEach((r, i) => {
       const x = xOf(r[distMetric]);
-      if (x != null) hlItems.push({ r, i, x, text: shortName(r.name) + r.mark + (r.poop ? POOP_MARK : "") + (r.hutMk ? hutMarkOf(r.hutMk).mark : "") + (r.stm ? STATUE_MARK : "") + (r.soreMk ? SORE_MARK : "") });
+      if (x != null) hlItems.push({ r, i, x, text: shortName(r.name) + r.mark + (r.poop ? POOP_MARK : "") + (r.hutMk ? hutMarkOf(r.hutMk).mark : "") + (r.stm ? STATUE_MARK : "") + (r.soreMk ? SORE_MARK : "") + (r.crm ? CRUTCH_MARK : "") });
     });
     const famly = getComputedStyle(svg).fontFamily || "sans-serif";
     const widthAt = (k, scale) => textWidth(hlItems[k].text, fs * scale, famly);
@@ -1722,7 +1725,7 @@ export function initRankings(host) {
       gm.appendChild(t);
       const shown = fin(v) ? (+v).toFixed(col.digits) : "—";
       const p = r.pcts[distMetric];
-      gm.appendChild(svgEl("title", {}, tr("dist.dotTip", "{label}{mark}{poop}: {col} {shown}{p} · rank #{rank} (current sort){fresh}", { label: r.label, mark: r.mark ? ` (${r.markTip})` : "", poop: (r.poop ? ` (${POOP_TIP})` : "") + (r.hutMk ? ` (${hutMarkOf(r.hutMk).tip})` : "") + (r.stm ? ` (${STATUE_TIP})` : "") + (r.soreMk ? ` (${SORE_TIP})` : ""), col: col.label, shown, p: p != null ? ` · p${p}` : "", rank: r.rank, fresh: r.freshAt ? tr("dist.freshTag", " · {mark} your fresh fetch", { mark: FRESH_MARK }) : "" })));
+      gm.appendChild(svgEl("title", {}, tr("dist.dotTip", "{label}{mark}{poop}: {col} {shown}{p} · rank #{rank} (current sort){fresh}", { label: r.label, mark: r.mark ? ` (${r.markTip})` : "", poop: (r.poop ? ` (${POOP_TIP})` : "") + (r.hutMk ? ` (${hutMarkOf(r.hutMk).tip})` : "") + (r.stm ? ` (${STATUE_TIP})` : "") + (r.soreMk ? ` (${SORE_TIP})` : "") + (r.crm ? ` (${CRUTCH_TIP})` : ""), col: col.label, shown, p: p != null ? ` · p${p}` : "", rank: r.rank, fresh: r.freshAt ? tr("dist.freshTag", " · {mark} your fresh fetch", { mark: FRESH_MARK }) : "" })));
       marks.appendChild(gm);
     });
     svg.appendChild(leaders);

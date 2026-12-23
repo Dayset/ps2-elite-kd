@@ -102,7 +102,7 @@ test("footer option on both pages, persisted by app.js, rests disabled without d
     assert.ok(html.includes('id="sortIviToggle"'), `${page}: checkbox`);
     assert.ok(html.indexOf('id="debugColsToggle"') < html.indexOf('id="sortIviToggle"'), `${page}: under the debug toggle`);
     assert.ok(html.includes('data-i18n="foot.sortIvi"'), `${page}: label is an i18n key`);
-    assert.match(html, /app\.js\?v=20261219-fit1/, `${page}: app pin bumped`);
+    assert.match(html, /app\.js\?v=20261223-crutch1/, `${page}: app pin bumped`);
   }
   const app = read("app.js");
   assert.ok(app.includes('sortIviToggle: document.getElementById("sortIviToggle")'), "els entry");

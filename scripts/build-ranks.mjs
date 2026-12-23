@@ -39,6 +39,7 @@ import { tracXpIds, tracSample, tractorCuts, tractorRule, tractorCleared, TRAC_I
 import { vehDiffStart, vehDiffFactor, vehDiffCleared } from "../diff-vehicle.mjs";
 import { statueMarked, statueCleared, STATUE_RATE_MAX, STATUE_HOURS_MIN } from "../statue.mjs";
 import { soreSnapshot, soreSnapshotStale, soreCleared, SORE_TOP_N, SORE_SNAPSHOT_DAYS } from "../sore.mjs";
+import { crutchTop3, crutchCleared } from "../crutch.mjs";
 import { chainScores, applyChainColumn, CHAIN_MIN_XP_KILLS } from "../chain.mjs";
 import { twinScores, applyTwinsColumns } from "../twins.mjs";
 import { percentileOf } from "../dist.mjs";
@@ -443,6 +444,9 @@ export function buildRanksWithGuard(dataDir, { known = KNOWN_EXTREMES, zergCharg
   const ownWorldByKey = new Map(); // 🌍 name key → OWN world (votes for opponents-only players; never an inferred one)
   const noWorld = new Map(); // 🌍 slug → { key, rows } of players with no own / outfit world yet
   const forensics = readForensics(dataDir);
+  const crutchBy = new Map(); // 🩼 slug → first crutch item in top 3 weapons (crutch.mjs, owner 2026-12-23)
+  const weaponItems = readWeaponCatalog();
+  const crutchExact = readCrutchTop(dataDir); // 🩼 exact Census positives by cid (data/crutch-top.json), wins over stored auraxium
   const farmFound = [];
   const ranks = buildRanks(dataDir, {
     hidden,
@@ -459,6 +463,8 @@ export function buildRanksWithGuard(dataDir, { known = KNOWN_EXTREMES, zergCharg
       const pl = raw.player || raw;
       playMin.set(row[2], playMinutes(pl.infantry && pl.infantry.kills, pl.global_kpm));
       if (pl.infantry && pl.infantry.v >= 3 && Number.isFinite(pl.infantry.safeShare)) safeBy.set(row[2], [pl.infantry.safeShare, pl.infantry.footKills]);
+      const crutch = crutchExact.get(String(pl.cid || "")) || crutchTop3(pl.weapons && pl.weapons.rows, weaponItems); // 🩼 Tier B top 3 (crutch.mjs), exact positives first
+      if (crutch) crutchBy.set(row[2], crutch);
       factionBy.set(row[2], factionOf(pl, facBackfill));
       // 🌍 Own world first (player file, then Census backfill); a world the file took from its outfit
       // (worldSource "outfit": deleted character, scripts/outfit-worlds.mjs) only when neither knows one.
@@ -541,6 +547,7 @@ export function buildRanksWithGuard(dataDir, { known = KNOWN_EXTREMES, zergCharg
   const reviewedJson = readReviewed(dataDir);
   const hut = applyHutColumn(ranks, reviewedJson, { playMin, hsSlugs: readHeavySupportSlugs(dataDir), safeBy, statueBy: readCaptureRate(dataDir) }); // 🛖 trailing "hut" column (damping factor on positive 🔀 Diff)
   const sore = applySoreColumn(ranks, reviewedJson, readSoreTop(dataDir)); // 👿 trailing "soreMk" column (monthly top-100 snapshot, sore.mjs)
+  const crutch = applyCrutchColumn(ranks, reviewedJson, crutchBy); // 🩼 trailing "crm" column (Tier B top 3, crutch.mjs)
   const chainScoreMap = chainScores(chainIn);
   const chain = applyChainColumn(ranks, chainScoreMap); // ⛓ trailing "chain" debug column (chain.mjs)
   const twinEntries = new Map();
@@ -562,6 +569,7 @@ export function buildRanksWithGuard(dataDir, { known = KNOWN_EXTREMES, zergCharg
     vehicleCut: vehicleCutStatus(players, ranks),
     hut,
     sore,
+    crutch,
     chain,
     twins,
     vehDiff,
@@ -747,6 +755,64 @@ export function applySoreColumn(ranks, reviewed, snapshot) {
     measured: snap.measured,
     top: SORE_TOP_N,
     rule: `👿 Sore badge: the top ${SORE_TOP_N} players by 👿 Sore % (revenge kills per kill, Revenge Kill XP tick) wear 👿 next to their name in Rankings, stacking with the other badges. Monthly snapshot in data/sore-top.json (everyone tied at the cut included, so the count can pass ${SORE_TOP_N}), recalculated by the ranks build once the snapshot is ${SORE_SNAPSHOT_DAYS} days old; scripts/build-sore-top.mjs forces one. PC only in practice: PlayStation has no measured revenge %, so nobody marks there. Badge only, no score change. Owner override: "sore": "cleared" on the data/reviewed.json entry.`,
+    players,
+  };
+}
+
+/** Weapon catalog items { itemId: [name, category, ...] } for 🩼 (crutch.mjs). Missing file → empty, nobody marks. */
+export function readWeaponCatalog() {
+  try {
+    const j = JSON.parse(fs.readFileSync(new URL("../assets/weapons/catalog.json", import.meta.url), "utf8"));
+    return (j && j.items) || {};
+  } catch { return {}; }
+}
+
+/**
+ * 🩼 trailing column "crm" = 1 where a Tier B broad non-bullet crutch item
+ * sits in the top 3 stored weapons by kills (crutch.mjs, owner 2026-12-23;
+ * badge only, stacks next to 🛖 / 🗿 / 👿). crutchBy: slug → {place, group,
+ * name, kills}. Returns the status.json "crutch" block for build-log.
+ */
+/**
+ * 🩼 Crutch exact positives (owner 2026-12-23, crutch.mjs):
+ * data/crutch-top.json { measured, marked, players: { cid: [place, group,
+ * weapon, kills] } }, positives only, written by
+ * scripts/build-crutch-top.mjs from unfiltered Census weapon kills.
+ * Absent cid = not marked exact; build-ranks falls back to the stored
+ * auraxium rule. Missing file → empty.
+ */
+export function readCrutchTop(dataDir) {
+  const out = new Map();
+  try {
+    const j = JSON.parse(fs.readFileSync(path.join(dataDir, "crutch-top.json"), "utf8"));
+    for (const [cid, v] of Object.entries((j && j.players) || {})) {
+      if (Array.isArray(v) && Number.isFinite(v[0]) && v[1] && v[2] && Number.isFinite(v[3])) {
+        out.set(String(cid), { place: v[0], group: v[1], name: v[2], kills: v[3] });
+      }
+    }
+    out.measured = Number.isFinite(j && j.measured) ? j.measured : out.size;
+    out.builtAt = (j && j.builtAt) || null;
+  } catch { out.measured = 0; out.builtAt = null; }
+  return out;
+}
+
+export function applyCrutchColumn(ranks, reviewed, crutchBy) {
+  const ix = Object.fromEntries(ranks.cols.map((c, i) => [c, i]));
+  const get = (r, k) => (ix[k] != null ? r[ix[k]] : null);
+  const by = crutchBy || new Map();
+  const players = [];
+  ranks.cols.push("crm"); // 🩼 Crutch badge (crutch.mjs, owner 2026-12-23)
+  for (const r of ranks.rows) {
+    const slug = get(r, "slug");
+    const hit = by.get(slug);
+    const mk = hit && !crutchCleared(reviewed, slug) ? 1 : null;
+    if (mk) players.push({ name: get(r, "name"), slug, place: hit.place, group: hit.group, weapon: hit.name, kills: hit.kills });
+    r.push(mk);
+  }
+  players.sort((a, b) => b.kills - a.kills || a.name.localeCompare(b.name));
+  return {
+    marked: players.length,
+    rule: `🩼 Crutch badge: a Tier B broad non-bullet crutch item in the top 3 weapons by kills wears 🩼 next to the name in Rankings, even at place 2 or 3, because it is not a weapon you shoot. C-4, mines, stationary turrets (MANA and Phalanx), Spitfire, Orbital Strike, Flail, Glaive, grenades, rocket launchers, knives, crossbows and MAX AV/AA arms count; vehicle weapons and bullet guns do not. Elite mocks, Honu and FISU list neutrally. Badge only, no score change; stacks next to 🛖 / 🗿 / 👿. Owner override: "crutch": "cleared" on the data/reviewed.json entry.`,
     players,
   };
 }
@@ -1483,8 +1549,8 @@ export function buildNames(index, { withFile = false } = {}) {
  * "inflation" rides along for 🪳 Zerg (owner 2026-10-21, trait-scores.mjs): the
  * lower of the 🎈 Inflation and 🤝 Assists percentiles needs the Inflation pool.
  */
-export const LITE_COLS = ["name", "slug", "adjs", "adjs0", "zat", "cons", "apk", "revk", "chain", "twin", "twinPct", "twinGroup", "inf", "infMax", "infVeh", "ivi", "inflation", "hut", "hutMk", "stm", "soreMk", "vdf", "rvp", "crp", "nbd", "nbh", "trc"];
-const LITE_DIGITS = { adjs: 1, adjs0: 1, zat: 0, cons: 4, apk: 3, revk: 1, chain: 2, twinPct: 1, twinGroup: 0, inf: 1, infMax: 1, infVeh: 1, ivi: 1, inflation: 2, hut: 3, hutMk: 0, stm: 0, soreMk: 0, vdf: 3, rvp: 0, crp: 0, nbd: 3, nbh: 1, trc: 0 };
+export const LITE_COLS = ["name", "slug", "adjs", "adjs0", "zat", "cons", "apk", "revk", "chain", "twin", "twinPct", "twinGroup", "inf", "infMax", "infVeh", "ivi", "inflation", "hut", "hutMk", "stm", "soreMk", "crm", "vdf", "rvp", "crp", "nbd", "nbh", "trc"];
+const LITE_DIGITS = { adjs: 1, adjs0: 1, zat: 0, cons: 4, apk: 3, revk: 1, chain: 2, twinPct: 1, twinGroup: 0, inf: 1, infMax: 1, infVeh: 1, ivi: 1, inflation: 2, hut: 3, hutMk: 0, stm: 0, soreMk: 0, crm: 0, vdf: 3, rvp: 0, crp: 0, nbd: 3, nbh: 1, trc: 0 };
 export function buildRanksLite(ranks) {
   const ix = LITE_COLS.map((k) => (ranks && Array.isArray(ranks.cols) ? ranks.cols.indexOf(k) : -1));
   if (ix.some((i) => i < 0) || !Array.isArray(ranks.rows)) return null;
@@ -1607,7 +1673,7 @@ if (isMain) {
     const marathonHidden = autoHideMarathonRampage(dataDir);
     if (marathonHidden.length) console.log(`auto-hide: ${marathonHidden.length} marathon rampage account(s) added to hidden.json: ${marathonHidden.map((a) => a.name).join(", ")}`);
   }
-  const { ranks: out, guard, hidden: hiddenInfo, bins, session, forensics: forensicsInfo, review, assistGroups: assistInfo, padderPenalty: padderInfo, vehicleCut: vehCutInfo, hut: hutInfo, sore: soreInfo, vehDiff: vehDiffInfo, zergRevive: zrevInfo, tractor: tracInfo, newbieDiff: nbdInfo, assistGap: gapInfo, factions: facInfo, serverInputs } = buildRanksWithGuard(dataDir, room === "ps" ? { known: {}, zergCharge: false } : undefined);
+  const { ranks: out, guard, hidden: hiddenInfo, bins, session, forensics: forensicsInfo, review, assistGroups: assistInfo, padderPenalty: padderInfo, vehicleCut: vehCutInfo, hut: hutInfo, sore: soreInfo, crutch: crutchInfo, vehDiff: vehDiffInfo, zergRevive: zrevInfo, tractor: tracInfo, newbieDiff: nbdInfo, assistGap: gapInfo, factions: facInfo, serverInputs } = buildRanksWithGuard(dataDir, room === "ps" ? { known: {}, zergCharge: false } : undefined);
   if (room === "ps") addServerColumn(out, JSON.parse(fs.readFileSync(path.join(dataDir, "index.json"), "utf8")));
   else addPcServerColumn(out, serverInputs && serverInputs.worldBy, serverInputs && serverInputs.worldByOutfit, serverInputs && serverInputs.worldByOpp);
   fs.writeFileSync(path.join(dataDir, "ranks.json"), JSON.stringify(out) + "\n");
@@ -1678,6 +1744,8 @@ if (isMain) {
   st.vehicleCut = vehCutInfo; // 🚜 build-log list (ranks.json already has the cut numbers)
   st.hut = hutInfo; // 🛖 build-log list (ranks.json "hut" column has the factors)
   st.sore = soreInfo; // 👿 build-log list (ranks.json "soreMk" column has the marks)
+  st.crutch = crutchInfo; // 🩼 build-log list (ranks.json "crm" column has the marks)
+  console.log(`🩼 Crutch badge: ${crutchInfo.marked} marked (Tier B crutch item in top 3 weapons, exact positives file first)`);
   console.log(`👿 Sore badge: ${soreInfo.marked} marked from the ${soreInfo.snapshotAt || "missing"} snapshot (cut ${soreInfo.cut}%, ${soreInfo.measured} measured)`);
   st.newbieDiff = nbdInfo; // 🐣 build-log list (ranks.json "nbd")
   console.log(`🐣 newbie softening: ${nbdInfo.loH} h → ${nbdInfo.hiH} h; ${nbdInfo.softened} negative Diffs softened, Impostors ${nbdInfo.impBefore} → ${nbdInfo.impAfter}, ${nbdInfo.cleared.length} cleared; new players < ${nbdInfo.newH} h: ${nbdInfo.newCount}; 🐣 shown: ${nbdInfo.marked}; 🐣 hidden by 🪦: ${nbdInfo.graveHiddenCount}`);
