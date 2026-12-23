@@ -25,7 +25,7 @@ test("👤 find-me button: markup, logic, 9-language hover, static", () => {
     const v = JSON.parse(read(`i18n/${l}.json`))["ranks.findMe"];
     assert.ok(v && v.startsWith("👤 ") && v.length <= 45 && !v.includes("\n"), `${l}: ${v}`);
   }
-  assert.match(read("shared-index.mjs"), /rankings\.mjs\?v=20261223-crutch1/);
+  assert.match(read("shared-index.mjs"), /rankings\.mjs\?v=20261223-aim1/);
 });
 
 test("Find player switches the view to include the picked player (owner 2026-11-22)", () => {

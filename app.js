@@ -37,12 +37,12 @@ import {
 import { formatClock, fmtNum, slugKey, bareName, parseNames, namesEqualIgnoreCase, namesSetKey, niceLinTicks, niceNum, niceLogTicks, formatTick, escapeHtml, makeAbortError, isAbortError, checkAborted, readJsonLS, writeJsonLS } from "./app-util.mjs?v=20261217-sec2";
 import { createAnalyze } from "./analyze.mjs?v=20261217-sec2";
 import { createShareAdd } from "./share-add.mjs?v=20261217-sec2";
-import { createSharedIndex } from "./shared-index.mjs?v=20261223-crutch1";
+import { createSharedIndex } from "./shared-index.mjs?v=20261223-aim1";
 import { createNamesField } from "./names-field.mjs?v=20261217-sec2";
 import { initFactionPanel } from "./faction-panel.mjs?v=20261217-sec2";
 import { initServerPanel } from "./server-panel.mjs?v=20261217-sec2";
 import { createOutfitRoster, canTakeName as canTakeNameRule, OUTFIT_MAX_NAMES } from "./outfit-tags.mjs?v=20261217-sec2";
-import { createStatsTable } from "./stats-table.mjs?v=20261223-crutch1";
+import { createStatsTable } from "./stats-table.mjs?v=20261223-aim1";
 import { createChartWave } from "./chart-wave.mjs?v=20261217-sec2";
 import { createChart } from "./chart.mjs?v=20261217-sec2";
 import { createLoader } from "./loader.mjs?v=20261217-sec2";
@@ -263,6 +263,8 @@ import {
       get statueMarked() { return statueMarked; },
       get soreMarked() { return soreMarked; },
       get crutchMarked() { return crutchMarked; },
+      get potatoMarked() { return potatoMarked; },
+      get vegetableMarked() { return vegetableMarked; },
       get IS_PS() { return IS_PS; },
       get isLightTheme() { return isLightTheme; },
       get lastAnalyzedNames() { return lastAnalyzedNames; }, set lastAnalyzedNames(v) { lastAnalyzedNames = v; },
@@ -1029,6 +1031,8 @@ import {
       get statueMarked() { return statueMarked; },
       get soreMarked() { return soreMarked; },
       get crutchMarked() { return crutchMarked; },
+      get potatoMarked() { return potatoMarked; },
+      get vegetableMarked() { return vegetableMarked; },
       get hutOf() { return hutOf; },
       get IS_PS() { return IS_PS; },
       get isSavedName() { return isSavedName; },
@@ -1301,6 +1305,8 @@ import {
   const statueMarked = (display) => !!(hutBySlug && display && hutBySlug.get(slugKey(display))?.stm); // 🗿 Statue (statue.mjs, owner 2026-12-13)
   const soreMarked = (display) => !!(hutBySlug && display && hutBySlug.get(slugKey(display))?.soreMk); // 👿 Sore badge (sore.mjs, owner 2026-12-15)
   const crutchMarked = (display) => !!(hutBySlug && display && hutBySlug.get(slugKey(display))?.crm); // 🩼 Crutch badge (crutch.mjs, owner 2026-12-23)
+  const potatoMarked = (display) => !!(hutBySlug && display && hutBySlug.get(slugKey(display))?.ptm); // 🥔 Potato (aim-marks.mjs, owner 2026-12-23)
+  const vegetableMarked = (display) => !!(hutBySlug && display && hutBySlug.get(slugKey(display))?.vgm); // 🥦 Vegetable (aim-marks.mjs, owner 2026-12-23)
   // 🔀 vehicle damp factor (diff-vehicle.mjs, ranks-lite "vdf") and 🪳 revive / crowd percentiles (zerg-revive.mjs, "rvp" / "crp") by slug; reviewed.json clearances applied at build time.
   // 🐣 newbie factor on a negative 🔀 Diff (newbie-diff.mjs, ranks-lite "nbd").
   // 🐣 "nbh" = new-player hours; liteSlugs = players in this build. A player fetched after

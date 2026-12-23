@@ -6,6 +6,7 @@ import { playMinutes, HUT_TIP, HUT_MARK, hutMarkOf } from "./hut.mjs?v=20261213-
 import { STATUE_MARK, STATUE_TIP } from "./statue.mjs?v=20261213-statue1";
 import { SORE_MARK, SORE_TIP } from "./sore.mjs?v=20261215-sore1";
 import { CRUTCH_MARK, CRUTCH_TIP } from "./crutch.mjs?v=20261223-crutch1";
+import { POTATO_MARK, POTATO_TIP, VEGETABLE_MARK, VEGETABLE_TIP } from "./aim-marks.mjs?v=20261223-aim1";
 import { mergeDebugCols } from "./debug-cols.mjs?v=20261217-twins2";
 import { slugKey, escapeHtml, fmtNum } from "./app-util.mjs?v=20261217-sec2";
 import { newbieFactor, newPlayerHours } from "./newbie-diff.mjs?v=20261023-nbh1";
@@ -332,7 +333,9 @@ export function createStatsTable($) {
           const sti = payload.cols.indexOf("stm"); // 🗿 Statue (statue.mjs, owner 2026-12-13)
           const soi = payload.cols.indexOf("soreMk"); // 👿 Sore badge (sore.mjs, owner 2026-12-15)
           const cri = payload.cols.indexOf("crm"); // 🩼 Crutch badge (crutch.mjs, owner 2026-12-23)
-          for (const row of payload.rows) { const mk = mi >= 0 && (row[mi] === 1 || row[mi] === 2) ? row[mi] : 0; const stm = sti >= 0 && row[sti] === 1 ? 1 : 0; const soreMk = soi >= 0 && row[soi] === 1 ? 1 : 0; const crm = cri >= 0 && row[cri] === 1 ? 1 : 0; if (isFiniteNum(row[hi]) || mk || stm || soreMk || crm) $.hutBySlug.set(row[si], { f: isFiniteNum(row[hi]) ? row[hi] : null, mk, stm, soreMk, crm }); } // 1 = 🛖, 2 = ⛑️ (owner t781u); assist-recipe 🛖 has no factor (2026-12-12)
+          const pti = payload.cols.indexOf("ptm"); // 🥔 Potato (aim-marks.mjs, owner 2026-12-23)
+          const vgi = payload.cols.indexOf("vgm"); // 🥦 Vegetable (aim-marks.mjs, owner 2026-12-23)
+          for (const row of payload.rows) { const mk = mi >= 0 && (row[mi] === 1 || row[mi] === 2) ? row[mi] : 0; const stm = sti >= 0 && row[sti] === 1 ? 1 : 0; const soreMk = soi >= 0 && row[soi] === 1 ? 1 : 0; const crm = cri >= 0 && row[cri] === 1 ? 1 : 0; const ptm = pti >= 0 && row[pti] === 1 ? 1 : 0; const vgm = vgi >= 0 && row[vgi] === 1 ? 1 : 0; if (isFiniteNum(row[hi]) || mk || stm || soreMk || crm || ptm || vgm) $.hutBySlug.set(row[si], { f: isFiniteNum(row[hi]) ? row[hi] : null, mk, stm, soreMk, crm, ptm, vgm }); } // 1 = 🛖, 2 = ⛑️ (owner t781u); assist-recipe 🛖 has no factor (2026-12-12)
         }
         if (si >= 0) $.liteSlugs = new Set(payload.rows.map((row) => row[si]));
         const nc = payload.nbdCuts;
@@ -989,7 +992,7 @@ export function createStatsTable($) {
   /** Mark after the name (tooltip explains); "" when the stats weren't altered. */
   function padMarkHtml(p) {
     const mk = playerMark(p);
-    const poop = (p && isPenalizedPadder(p.display) ? poopHtml() : "") + (p && $.hutMarked(p.display) ? hutHtml($.hutMarked(p.display)) : "") + (p && $.statueMarked && $.statueMarked(p.display) ? statueHtml() : "") + (p && $.soreMarked && $.soreMarked(p.display) ? soreHtml() : "") + (p && $.crutchMarked && $.crutchMarked(p.display) ? crutchHtml() : "");
+    const poop = (p && isPenalizedPadder(p.display) ? poopHtml() : "") + (p && $.hutMarked(p.display) ? hutHtml($.hutMarked(p.display)) : "") + (p && $.statueMarked && $.statueMarked(p.display) ? statueHtml() : "") + (p && $.soreMarked && $.soreMarked(p.display) ? soreHtml() : "") + (p && $.crutchMarked && $.crutchMarked(p.display) ? crutchHtml() : "") + (p && $.potatoMarked && $.potatoMarked(p.display) ? potatoHtml() : "") + (p && $.vegetableMarked && $.vegetableMarked(p.display) ? vegetableHtml() : "");
     if (!mk.mark) return poop;
     return `<span class="pad-mark mark-${mk.kind}" title="${escapeHtml(mk.tip)}">${mk.mark}</span>${poop}`;
   }
@@ -1026,6 +1029,16 @@ export function createStatsTable($) {
   /** 🩼 Crutch badge (crutch.mjs): Tier B crutch item in top 3 weapons, stacks after 👿 (owner 2026-12-23). */
   function crutchHtml() {
     return `<span class="poop-mark crutch-mark" title="${escapeHtml(CRUTCH_TIP)}" aria-label="${escapeHtml(CRUTCH_TIP)}">${CRUTCH_MARK}</span>`;
+  }
+
+  /** 🥔 Potato (aim-marks.mjs): low acc, HSR and KPM, infantry main only, stacks after 🩼 (owner 2026-12-23). */
+  function potatoHtml() {
+    return `<span class="poop-mark potato-mark" title="${escapeHtml(POTATO_TIP)}" aria-label="${escapeHtml(POTATO_TIP)}">${POTATO_MARK}</span>`;
+  }
+
+  /** 🥦 Vegetable (aim-marks.mjs): bottom 10% acc and HSR, infantry main only, stacks after 🥔 (owner 2026-12-23). */
+  function vegetableHtml() {
+    return `<span class="poop-mark vegetable-mark" title="${escapeHtml(VEGETABLE_TIP)}" aria-label="${escapeHtml(VEGETABLE_TIP)}">${VEGETABLE_MARK}</span>`;
   }
 
   /** 💩 confirmed padder (padding.mjs POOP_TIP): −10% adjusted iVi; owner override in data/reviewed.json. */

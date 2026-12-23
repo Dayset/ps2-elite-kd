@@ -40,6 +40,7 @@ import { vehDiffStart, vehDiffFactor, vehDiffCleared } from "../diff-vehicle.mjs
 import { statueMarked, statueCleared, STATUE_RATE_MAX, STATUE_HOURS_MIN } from "../statue.mjs";
 import { soreSnapshot, soreSnapshotStale, soreCleared, SORE_TOP_N, SORE_SNAPSHOT_DAYS } from "../sore.mjs";
 import { crutchTop3, crutchCleared } from "../crutch.mjs";
+import { potatoMarked, vegetableMarked, aimCleared, AIM_CUTS, AIM_INF_MIN } from "../aim-marks.mjs";
 import { chainScores, applyChainColumn, CHAIN_MIN_XP_KILLS } from "../chain.mjs";
 import { twinScores, applyTwinsColumns } from "../twins.mjs";
 import { percentileOf } from "../dist.mjs";
@@ -548,6 +549,7 @@ export function buildRanksWithGuard(dataDir, { known = KNOWN_EXTREMES, zergCharg
   const hut = applyHutColumn(ranks, reviewedJson, { playMin, hsSlugs: readHeavySupportSlugs(dataDir), safeBy, statueBy: readCaptureRate(dataDir) }); // 🛖 trailing "hut" column (damping factor on positive 🔀 Diff)
   const sore = applySoreColumn(ranks, reviewedJson, readSoreTop(dataDir)); // 👿 trailing "soreMk" column (monthly top-100 snapshot, sore.mjs)
   const crutch = applyCrutchColumn(ranks, reviewedJson, crutchBy); // 🩼 trailing "crm" column (Tier B top 3, crutch.mjs)
+  const aim = applyAimColumns(ranks, reviewedJson, path.basename(dataDir) === "data-ps" ? "ps" : "pc"); // 🥔🥦 trailing "ptm"/"vgm" columns (aim-marks.mjs)
   const chainScoreMap = chainScores(chainIn);
   const chain = applyChainColumn(ranks, chainScoreMap); // ⛓ trailing "chain" debug column (chain.mjs)
   const twinEntries = new Map();
@@ -570,6 +572,7 @@ export function buildRanksWithGuard(dataDir, { known = KNOWN_EXTREMES, zergCharg
     hut,
     sore,
     crutch,
+    aim,
     chain,
     twins,
     vehDiff,
@@ -814,6 +817,43 @@ export function applyCrutchColumn(ranks, reviewed, crutchBy) {
     marked: players.length,
     rule: `🩼 Crutch badge: a Tier B broad non-bullet crutch item in the top 3 weapons by kills wears 🩼 next to the name in Rankings, even at place 2 or 3, because it is not a weapon you shoot. C-4, mines, stationary turrets (MANA and Phalanx), Spitfire, Orbital Strike, Flail, Glaive, grenades, rocket launchers, knives, crossbows and MAX AV/AA arms count; vehicle weapons and bullet guns do not. Elite mocks, Honu and FISU list neutrally. Badge only, no score change; stacks next to 🛖 / 🗿 / 👿. Owner override: "crutch": "cleared" on the data/reviewed.json entry.`,
     players,
+  };
+}
+
+/**
+ * 🥔🥦 trailing columns "ptm" / "vgm" = 1 where an infantry main cannot
+ * aim (aim-marks.mjs, owner 2026-12-23; badge only, stack with the other
+ * badges). Vehicle mains are excluded by the infantry share gate, they
+ * are a different kind of spammer and 🚜 already marks them. Per room
+ * cuts, never carried across. Returns the status.json "aim" block.
+ */
+export function applyAimColumns(ranks, reviewed, room = "pc") {
+  const ix = Object.fromEntries(ranks.cols.map((c, i) => [c, i]));
+  const get = (r, k) => (ix[k] != null ? r[ix[k]] : null);
+  const potato = [], vegetable = [];
+  ranks.cols.push("ptm", "vgm"); // 🥔 Potato / 🥦 Vegetable (aim-marks.mjs, owner 2026-12-23)
+  for (const r of ranks.rows) {
+    const slug = get(r, "slug");
+    const m = { acc: get(r, "acc"), hsr: get(r, "hsr"), kpm: get(r, "kpm"), inf: get(r, "inf") };
+    const pt = potatoMarked(m, room) && !aimCleared(reviewed, slug, "potato") ? 1 : null;
+    const vg = vegetableMarked(m, room) && !aimCleared(reviewed, slug, "vegetable") ? 1 : null;
+    if (pt) potato.push({ name: get(r, "name"), slug, acc: m.acc, hsr: m.hsr, kpm: m.kpm, inf: m.inf });
+    if (vg) vegetable.push({ name: get(r, "name"), slug, acc: m.acc, hsr: m.hsr, kpm: m.kpm, inf: m.inf });
+    r.push(pt, vg);
+  }
+  const cuts = AIM_CUTS[room] || AIM_CUTS.pc;
+  return {
+    room,
+    potato: {
+      marked: potato.length,
+      rule: `🥔 Potato badge: infantry main (infantry share at least ${AIM_INF_MIN}%, vehicle mains excluded) with accuracy under ${cuts.potato.acc}%, headshot rate under ${cuts.potato.hsr}% and KPM under ${cuts.potato.kpm} together wears 🥔 next to the name in Rankings. Elite mocks, Honu and FISU list neutrally. Badge only, no score change; stacks next to the other badges. Owner override: "potato": "cleared" on the data/reviewed.json entry.`,
+      players: potato.sort((a, b) => a.acc - b.acc),
+    },
+    vegetable: {
+      marked: vegetable.length,
+      rule: `🥦 Vegetable badge: infantry main (infantry share at least ${AIM_INF_MIN}%, vehicle mains excluded) in the bottom 10% for accuracy (under ${cuts.vegetable.acc}%) and headshot rate (under ${cuts.vegetable.hsr}%) wears 🥦 next to the name in Rankings. Pure aim failure, no KPM condition. Badge only, no score change; stacks next to the other badges. Owner override: "vegetable": "cleared" on the data/reviewed.json entry.`,
+      players: vegetable.sort((a, b) => a.acc - b.acc),
+    },
   };
 }
 
@@ -1549,8 +1589,8 @@ export function buildNames(index, { withFile = false } = {}) {
  * "inflation" rides along for 🪳 Zerg (owner 2026-10-21, trait-scores.mjs): the
  * lower of the 🎈 Inflation and 🤝 Assists percentiles needs the Inflation pool.
  */
-export const LITE_COLS = ["name", "slug", "adjs", "adjs0", "zat", "cons", "apk", "revk", "chain", "twin", "twinPct", "twinGroup", "inf", "infMax", "infVeh", "ivi", "inflation", "hut", "hutMk", "stm", "soreMk", "crm", "vdf", "rvp", "crp", "nbd", "nbh", "trc"];
-const LITE_DIGITS = { adjs: 1, adjs0: 1, zat: 0, cons: 4, apk: 3, revk: 1, chain: 2, twinPct: 1, twinGroup: 0, inf: 1, infMax: 1, infVeh: 1, ivi: 1, inflation: 2, hut: 3, hutMk: 0, stm: 0, soreMk: 0, crm: 0, vdf: 3, rvp: 0, crp: 0, nbd: 3, nbh: 1, trc: 0 };
+export const LITE_COLS = ["name", "slug", "adjs", "adjs0", "zat", "cons", "apk", "revk", "chain", "twin", "twinPct", "twinGroup", "inf", "infMax", "infVeh", "ivi", "inflation", "hut", "hutMk", "stm", "soreMk", "crm", "ptm", "vgm", "vdf", "rvp", "crp", "nbd", "nbh", "trc"];
+const LITE_DIGITS = { adjs: 1, adjs0: 1, zat: 0, cons: 4, apk: 3, revk: 1, chain: 2, twinPct: 1, twinGroup: 0, inf: 1, infMax: 1, infVeh: 1, ivi: 1, inflation: 2, hut: 3, hutMk: 0, stm: 0, soreMk: 0, crm: 0, ptm: 0, vgm: 0, vdf: 3, rvp: 0, crp: 0, nbd: 3, nbh: 1, trc: 0 };
 export function buildRanksLite(ranks) {
   const ix = LITE_COLS.map((k) => (ranks && Array.isArray(ranks.cols) ? ranks.cols.indexOf(k) : -1));
   if (ix.some((i) => i < 0) || !Array.isArray(ranks.rows)) return null;
@@ -1673,7 +1713,7 @@ if (isMain) {
     const marathonHidden = autoHideMarathonRampage(dataDir);
     if (marathonHidden.length) console.log(`auto-hide: ${marathonHidden.length} marathon rampage account(s) added to hidden.json: ${marathonHidden.map((a) => a.name).join(", ")}`);
   }
-  const { ranks: out, guard, hidden: hiddenInfo, bins, session, forensics: forensicsInfo, review, assistGroups: assistInfo, padderPenalty: padderInfo, vehicleCut: vehCutInfo, hut: hutInfo, sore: soreInfo, crutch: crutchInfo, vehDiff: vehDiffInfo, zergRevive: zrevInfo, tractor: tracInfo, newbieDiff: nbdInfo, assistGap: gapInfo, factions: facInfo, serverInputs } = buildRanksWithGuard(dataDir, room === "ps" ? { known: {}, zergCharge: false } : undefined);
+  const { ranks: out, guard, hidden: hiddenInfo, bins, session, forensics: forensicsInfo, review, assistGroups: assistInfo, padderPenalty: padderInfo, vehicleCut: vehCutInfo, hut: hutInfo, sore: soreInfo, crutch: crutchInfo, aim: aimInfo, vehDiff: vehDiffInfo, zergRevive: zrevInfo, tractor: tracInfo, newbieDiff: nbdInfo, assistGap: gapInfo, factions: facInfo, serverInputs } = buildRanksWithGuard(dataDir, room === "ps" ? { known: {}, zergCharge: false } : undefined);
   if (room === "ps") addServerColumn(out, JSON.parse(fs.readFileSync(path.join(dataDir, "index.json"), "utf8")));
   else addPcServerColumn(out, serverInputs && serverInputs.worldBy, serverInputs && serverInputs.worldByOutfit, serverInputs && serverInputs.worldByOpp);
   fs.writeFileSync(path.join(dataDir, "ranks.json"), JSON.stringify(out) + "\n");
@@ -1746,6 +1786,8 @@ if (isMain) {
   st.sore = soreInfo; // 👿 build-log list (ranks.json "soreMk" column has the marks)
   st.crutch = crutchInfo; // 🩼 build-log list (ranks.json "crm" column has the marks)
   console.log(`🩼 Crutch badge: ${crutchInfo.marked} marked (Tier B crutch item in top 3 weapons, exact positives file first)`);
+  st.aim = aimInfo; // 🥔🥦 build-log lists (ranks.json "ptm"/"vgm" columns have the marks)
+  console.log(`🥔 Potato: ${aimInfo.potato.marked} marked, 🥦 Vegetable: ${aimInfo.vegetable.marked} marked (infantry mains only, vehicle mains excluded)`);
   console.log(`👿 Sore badge: ${soreInfo.marked} marked from the ${soreInfo.snapshotAt || "missing"} snapshot (cut ${soreInfo.cut}%, ${soreInfo.measured} measured)`);
   st.newbieDiff = nbdInfo; // 🐣 build-log list (ranks.json "nbd")
   console.log(`🐣 newbie softening: ${nbdInfo.loH} h → ${nbdInfo.hiH} h; ${nbdInfo.softened} negative Diffs softened, Impostors ${nbdInfo.impBefore} → ${nbdInfo.impAfter}, ${nbdInfo.cleared.length} cleared; new players < ${nbdInfo.newH} h: ${nbdInfo.newCount}; 🐣 shown: ${nbdInfo.marked}; 🐣 hidden by 🪦: ${nbdInfo.graveHiddenCount}`);

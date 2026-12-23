@@ -12,6 +12,7 @@ import { POOP_MARK, POOP_TIP, isPenalizedPadder } from "./padding.mjs?v=20261023
 import { hutMarkOf } from "./hut.mjs?v=20261213-statue1";
 import { STATUE_MARK, STATUE_TIP } from "./statue.mjs?v=20261213-statue1";
 import { CRUTCH_MARK, CRUTCH_TIP } from "./crutch.mjs?v=20261223-crutch1";
+import { POTATO_MARK, POTATO_TIP, VEGETABLE_MARK, VEGETABLE_TIP } from "./aim-marks.mjs?v=20261223-aim1";
 import { t as tr } from "./i18n.mjs";
 import { chartFontScale } from "./desk-scale.mjs?v=20261010-sav1";
 import { PURE_IVI_CHARGE } from "./pure-ivi.mjs?v=20261029-purevis1";
@@ -440,10 +441,10 @@ export function createChart($) {
       num.setAttribute("font-size", fz(14));
       num.setAttribute("font-weight", "800");
       num.setAttribute("text-anchor", "end");
-      num.textContent = String(lab.i + 1) + lab.mark.mark + (lab.poop ? POOP_MARK : "") + (lab.hut ? hutMarkOf(lab.hut).mark : "") + (lab.statue ? STATUE_MARK : "") + (lab.crutch ? CRUTCH_MARK : "");
-      if (lab.mark.mark || lab.poop || lab.hut || lab.statue || lab.crutch) {
+      num.textContent = String(lab.i + 1) + lab.mark.mark + (lab.poop ? POOP_MARK : "") + (lab.hut ? hutMarkOf(lab.hut).mark : "") + (lab.statue ? STATUE_MARK : "") + (lab.crutch ? CRUTCH_MARK : "") + (lab.potato ? POTATO_MARK : "") + (lab.vegetable ? VEGETABLE_MARK : "");
+      if (lab.mark.mark || lab.poop || lab.hut || lab.statue || lab.crutch || lab.potato || lab.vegetable) {
         const t = $.ns("title");
-        t.textContent = [lab.mark.mark ? `${lab.display}${lab.mark.mark}: ${lab.mark.tip}` : "", lab.poop ? `${lab.display} ${POOP_TIP}` : "", lab.hut ? `${lab.display} ${hutMarkOf(lab.hut).tip}` : "", lab.statue ? `${lab.display} ${STATUE_TIP}` : "", lab.crutch ? `${lab.display} ${CRUTCH_TIP}` : ""].filter(Boolean).join("\n");
+        t.textContent = [lab.mark.mark ? `${lab.display}${lab.mark.mark}: ${lab.mark.tip}` : "", lab.poop ? `${lab.display} ${POOP_TIP}` : "", lab.hut ? `${lab.display} ${hutMarkOf(lab.hut).tip}` : "", lab.statue ? `${lab.display} ${STATUE_TIP}` : "", lab.crutch ? `${lab.display} ${CRUTCH_TIP}` : "", lab.potato ? `${lab.display} ${POTATO_TIP}` : "", lab.vegetable ? `${lab.display} ${VEGETABLE_TIP}` : ""].filter(Boolean).join("\n");
         num.appendChild(t);
       }
       g.appendChild(num);
@@ -975,7 +976,7 @@ export function createChart($) {
         if (!best || (easy && !bestEasy) || (easy === bestEasy && pt.kpm < best.kpm)) ak = k;
       }
       if (ak >= 0) {
-        rs.anchor = { i, col, k: ak, display: p.display, mark: $.playerMark(p), poop: isPenalizedPadder(p.display), hut: $.hutMarked(p.display), statue: !!($.statueMarked && $.statueMarked(p.display)), crutch: !!($.crutchMarked && $.crutchMarked(p.display)) };
+        rs.anchor = { i, col, k: ak, display: p.display, mark: $.playerMark(p), poop: isPenalizedPadder(p.display), hut: $.hutMarked(p.display), statue: !!($.statueMarked && $.statueMarked(p.display)), crutch: !!($.crutchMarked && $.crutchMarked(p.display)), potato: !!($.potatoMarked && $.potatoMarked(p.display)), vegetable: !!($.vegetableMarked && $.vegetableMarked(p.display)) };
         labelAnchors.push({ ...rs.anchor, x: pts[ak].kpm, y: pts[ak].kd });
       }
     });
