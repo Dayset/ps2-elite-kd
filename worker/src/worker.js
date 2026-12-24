@@ -862,7 +862,7 @@ export default {
     if (event && event.cron === RELAY_CRON) { ctx.waitUntil(pcRelay(env)); return; }
     const t = event && event.scheduledTime ? event.scheduledTime : Date.now();
     // PlayStation room (#55): its own workflow + data-ps/schedule.json; never throws, no KV.
-    ctx.waitUntil(Promise.all([backupCheck(env, t), monitorTick(env), oracleTick(env, cfg(env)), roomTick(env, cfg(env), t)]));
+    ctx.waitUntil(Promise.all([backupCheck(env, t), monitorTick(env), oracleTick(env, cfg(env), fetch, t), roomTick(env, cfg(env), t)]));
   },
   async fetch(request, env, ctx) {
     bindData(env);

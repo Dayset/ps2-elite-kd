@@ -1822,9 +1822,10 @@ async function measureSize() {
 }
 
 /** Gap between refresh-only runs (keeps Census load and Pages commits ~hourly). */
-export const REFRESH_RUN_GAP_MS = 55 * 60 * 1000;
+export const REFRESH_RUN_GAP_MS = 110 * 60 * 1000; // doubled (owner 2026-12-24): halve chain rate, about 29 to 14 runs a day
 /** Shorter gap while the one-time format sync backlog lasts (Honu stays paced at <= 20/min inside a run). */
-export const SYNC_RUN_GAP_MS = 20 * 60 * 1000;
+export const GROWTH_RUN_GAP_MS = 30 * 60 * 1000;
+export const SYNC_RUN_GAP_MS = 40 * 60 * 1000; // doubled with the chain rate (owner 2026-12-24)
 
 /** Last time a cached player was saved or tried (ms; 0 = never). */
 function lastTouched(p, state) {
@@ -1919,7 +1920,9 @@ export function computeSchedule({ growthLeft = false, staleLeft = 0, backlogLeft
   if (outageStop && (growthLeft || staleLeft)) return { nextDueAt: iso(now + 30 * 60_000), reason: "retry after outage" };
   // While the format sync lasts, new names only get leftover time: keep its pace.
   if (backlogLeft > 0 && staleLeft > 0) return { nextDueAt: iso(now + SYNC_RUN_GAP_MS), reason: `format sync (${backlogLeft} left)` };
-  if (growthLeft) return { nextDueAt: iso(now), reason: "growth" };
+  // Growth used to chain immediately after a roughly 27 min run. A 30 min
+  // idle gap halves the chain rate (owner 2026-12-24).
+  if (growthLeft) return { nextDueAt: iso(now + GROWTH_RUN_GAP_MS), reason: "growth" };
   const sweep = sweepAt != null && Number.isFinite(sweepAt) ? Math.max(sweepAt, now) : null;
   if (staleLeft > 0) {
     const t = now + REFRESH_RUN_GAP_MS;

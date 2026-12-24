@@ -219,9 +219,9 @@ describe("weekly refresh + format sync backlog + schedule.json", () => {
     assert.equal(syncBacklog(tidx), 0);
   });
   it("computeSchedule: growth now, due players in ~1 h, else next due time (deterministic), else idle", () => {
-    assert.deepEqual(computeSchedule({ growthLeft: true, now: NOW }), { nextDueAt: new Date(NOW).toISOString(), reason: "growth" });
+    assert.deepEqual(computeSchedule({ growthLeft: true, now: NOW }), { nextDueAt: new Date(NOW + 30 * 60e3).toISOString(), reason: "growth" });
     assert.equal(computeSchedule({ staleLeft: 5, now: NOW }).nextDueAt, new Date(NOW + REFRESH_RUN_GAP_MS).toISOString());
-    assert.deepEqual(computeSchedule({ staleLeft: 5, backlogLeft: 3, now: NOW }), { nextDueAt: new Date(NOW + 20 * 60e3).toISOString(), reason: "format sync (3 left)" });
+    assert.deepEqual(computeSchedule({ staleLeft: 5, backlogLeft: 3, now: NOW }), { nextDueAt: new Date(NOW + 40 * 60e3).toISOString(), reason: "format sync (3 left)" });
     assert.equal(computeSchedule({ staleLeft: 5, now: NOW }).reason, "tiered refresh (5 left)");
     // Format sync keeps its pace even with queued new names (they only get leftover time).
     assert.equal(computeSchedule({ growthLeft: true, staleLeft: 5, backlogLeft: 3, now: NOW }).reason, "format sync (3 left)");

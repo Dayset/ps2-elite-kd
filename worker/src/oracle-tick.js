@@ -9,8 +9,15 @@
  */
 export const ORACLE_WORKFLOW = "oracle-honu.yml";
 
-export async function oracleTick(env, c, fetchImpl = fetch) {
+export const ORACLE_BATCH_MS = 15 * 60 * 1000;
+
+export async function oracleTick(env, c, fetchImpl = fetch, now = Date.now()) {
   if (!env || !env.ORACLE || !env.GH_TOKEN) return { decision: "off" };
+  // Batch Honu work to one dispatch per 15 min (owner 2026-12-24): the Worker
+  // cron ticks every 5 min, but only quarter-hour ticks may dispatch. Each
+  // tiny run bills a full minute, so batching cuts billed minutes about 3x
+  // while population and reports arrive at most 10 min later.
+  if (Math.floor(now / (5 * 60 * 1000)) % 3 !== 0) return { decision: "idle", reason: "batched_15m" };
   try {
     const r = await env.ORACLE.fetch("https://ps2-oracle/honu/pending");
     if (!r.ok) return { decision: "error", reason: `pending_http_${r.status}` };

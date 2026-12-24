@@ -86,7 +86,7 @@ const P = {
 /** PS cap ladder: the PC style (stay until the index reaches a step), smaller steps for a smaller population. */
 export const PS_CAP_STEPS = [1000, 2000, 4000, 8000, 16000];
 /** Modest cadence: at least this long between PS runs while growing (shares the Census service id with PC). */
-export const PS_GROWTH_GAP_MS = 30 * 60 * 1000;
+export const PS_GROWTH_GAP_MS = 60 * 60 * 1000; // raised 30 to 60 (owner 2026-12-24): short PS runs merge, fewer billed minutes
 const BETWEEN_PLAYERS_MS = 1500;
 const MAX_CONSECUTIVE_OUTAGES = 4;
 const MAX_EXPLICIT = 40;
